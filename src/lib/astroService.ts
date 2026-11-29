@@ -10,7 +10,8 @@ import { DateTime } from 'luxon';
 import tzlookup from 'tz-lookup';
 import { calculateChart, calculateTaraNirnayData } from '@/lib/astrology';
 import { DEFAULT_NDS_WEIGHTS } from '@/lib/nds_engine';
-import { calculateTimingOfEvents } from '@/lib/timing_engine';
+import { calculateTimingOfEvents, type CustomQuestion } from '@/lib/timing_engine';
+import { evaluateCustomQuestion } from '@/lib/customTiming';
 import { scoreTransitPoint, type TransitDataPoint } from '@/lib/transitScore';
 import { resolvePlace, type Place } from '@/lib/places';
 import { buildChartLink, type ChartTab, type TimingQuestion } from '@/lib/chartLink';
@@ -429,6 +430,25 @@ export function summarizeTaraNirnay(b: BirthInput, c: Computed & { taraNirnay: T
 
 export const TIMING_QUESTIONS = ['job', 'wealth', 'goodTime'] as const;
 
+const TIMING_EXPLANATION =
+  'Per month, as on the Uttar (Timing of Events) graph. ' + SCORE_FORMULA +
+  ' multipliers.timing is the part from the question rules; factors lists each rule that applied, with its multiplier and in how many of the month samples it applied. ' +
+  'bestWindows are the strongest stretches of consecutive months, ranked by uncappedScore. get_timing_method explains every multiplier.';
+
+/** Month-by-month summary of transit points that already carry a timing multiplier. */
+function timingSummary(points: TransitDataPoint[], fromIso: string | undefined, months: number) {
+  const { from, to } = monthWindow(fromIso, months);
+  const scored = points.map((p) => scoreTransitPoint(p, DEFAULT_NDS_WEIGHTS));
+  const series = monthly(scored, from, to, true);
+  return {
+    explanation: TIMING_EXPLANATION,
+    multipliersInScore: { ...MULTIPLIERS_IN_SCORE, timing: true },
+    window: { from: day(from.toISOString()), to: day(to.toISOString()) },
+    bestWindows: bestWindows(series),
+    monthlyScore: series,
+  };
+}
+
 export function summarizeTiming(
   b: BirthInput,
   c: Computed & { taraNirnay: TaraNirnay },
@@ -451,23 +471,35 @@ export function summarizeTiming(
     (DEFAULT_NDS_WEIGHTS.timingOptions ?? {}) as any,
     question,
   ) as TransitDataPoint[];
-
-  const { from, to } = monthWindow(fromIso, months);
-  const scored = timed.map((p) => scoreTransitPoint(p, DEFAULT_NDS_WEIGHTS));
-  const series = monthly(scored, from, to, true);
   const labels = { job: 'getting a job or career progress', wealth: 'gaining wealth', goodTime: 'a generally good period' };
 
   return {
     question: labels[question],
-    explanation:
-      'Per month, as on the Uttar (Timing of Events) graph. ' + SCORE_FORMULA +
-      ' multipliers.timing is the part from the question rules; factors lists each rule that applied, with its multiplier and in how many of the month samples it applied. ' +
-      'bestWindows are the strongest stretches of consecutive months, ranked by uncappedScore.',
-    multipliersInScore: { ...MULTIPLIERS_IN_SCORE, timing: true },
-    window: { from: day(from.toISOString()), to: day(to.toISOString()) },
-    bestWindows: bestWindows(series),
-    monthlyScore: series,
+    ...timingSummary(timed, fromIso, months),
     chartLink: chartLinkFor(b, c.location, 'Uttar', question),
+  };
+}
+
+/** Timing of Events for a question defined in the Custom Question Builder format. */
+export function summarizeCustomTiming(
+  b: BirthInput,
+  c: Computed & { taraNirnay: TaraNirnay },
+  question: CustomQuestion,
+  fromIso?: string,
+  months = 36,
+) {
+  const { points, warnings } = evaluateCustomQuestion(c.taraNirnay.transitTimeSeries, c.chart, question);
+  const usable = question.dashaRules.length + question.transitRules.length - warnings.length;
+  if (usable <= 0) {
+    throw new UserFacingError(`None of the rules could be used. ${warnings.join(' ')} Call get_timing_method for the rule format.`);
+  }
+  return {
+    question: question.name,
+    rules: { dashaRules: question.dashaRules, transitRules: question.transitRules },
+    ...(warnings.length ? { warnings } : {}),
+    ...timingSummary(points as TransitDataPoint[], fromIso, months),
+    chartLink: chartLinkFor(b, c.location, 'TaraNirnay'),
+    note: 'Custom questions are calculated by Tara Nirnay\'s engine; the website can\'t show them on the Uttar tab yet, so the link opens the Tara Nirnay graph.',
   };
 }
 

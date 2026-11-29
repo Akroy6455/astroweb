@@ -30,10 +30,12 @@ When the Tara Nirnay tools are available (connector URL `https://taranirnay.com/
 | When will I gain wealth | `get_timing_of_events` with `question: "wealth"` |
 | When will my good time start | `get_timing_of_events` with `question: "goodTime"` |
 | Today's tithi, nakshatra, yoga, karana | `get_panchang` |
+| How a score or multiplier is calculated | `get_timing_method` |
+| Any other "when" question (marriage, travel abroad, property, children...) | `get_timing_method`, then `get_timing_of_custom_question` |
 | Just a link to the chart | `get_chart_link` |
 
 - If a place is ambiguous, the tool lists the options: ask which one, then call again with the country added.
-- Marriage, moving abroad and health timing are **not supported yet**. Say so, and offer the general outlook (`get_tara_nirnay`) or good time (`goodTime`) instead.
+- For other "when" questions, call `get_timing_method` once, then design rules in its custom-question format (dasha rules and transit rules with multipliers) and run `get_timing_of_custom_question`. Base the rules on the built-in questions and classical principles (e.g. 7th house, its lord, Venus and the Vivaha Sahama for marriage), tell the person which rules you used, and say they are your design rather than a built-in Tara Nirnay question. Check `warnings` for rules that were skipped.
 
 If the tools are **not** available, don't invent results. Give the person a chart link instead (section 4), and mention they can add the connector by following taranirnay.com/ai.
 

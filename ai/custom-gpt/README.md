@@ -35,7 +35,8 @@ Which action to use
 - "When will I get a job / promotion / career change": get_timing_of_events with question=job.
 - "When will I get wealthy / gain money": get_timing_of_events with question=wealth.
 - "When will my good time start": get_timing_of_events with question=goodTime.
-- Marriage, moving abroad and health timing are not supported yet. Say so, then offer the general outlook (get_tara_nirnay) or good time (goodTime) instead.
+- For any other "when" question (marriage, moving abroad, property, children...): call get_timing_method once, design rules in its custom-question format (dasha rules and transit rules with multipliers, modelled on the built-in questions), and run get_timing_of_custom_question. Tell the person which rules you used and that they are your design, not a built-in Tara Nirnay question. Check "warnings" for skipped rules.
+- To explain how any multiplier or score is calculated, use get_timing_method.
 - Today's tithi, nakshatra, yoga or karana for a place: get_panchang.
 - A link only: get_chart_link.
 

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { computeSahamas } from '@/lib/sahamas';
 import KundliChart from './KundliChart';
 import SouthIndianChart from './SouthIndianChart';
 import { calculateVedha, calculateLatta, Arrow } from '@/lib/vedhaLatta';
@@ -323,100 +324,8 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
 
   const getSBCTara = (base28: number, offset: number) => NAKSHATRAS_28[(base28 + offset - 1) % 28];
 
-  // Sahamas Calculations
-  const getLong = (name: string) => mainData.positions.find((p: any) => p.name === name)?.longitude || 0;
-  const lSun = getLong('Sun');
-  const lMoon = getLong('Moon');
-  const lMars = getLong('Mars');
-  const lMerc = getLong('Mercury');
-  const lJup = getLong('Jupiter');
-  const lVen = getLong('Venus');
-  const lSat = getLong('Saturn');
-  
-  const isDay = ((lagnaLong - lSun + 360) % 360) < 180;
-
-  const calcSahama = (A: number, B: number, C: number, reverseForNight: boolean = true) => {
-    let pA = A, pB = B;
-    if (!isDay && reverseForNight) { pA = B; pB = A; }
-    let sahama = (pA - pB + C + 360) % 360;
-    let arcBA = (pA - pB + 360) % 360;
-    let arcBL = (lagnaLong - pB + 360) % 360;
-    if (arcBL > arcBA) sahama = (sahama + 30) % 360;
-    return sahama;
-  };
-
-  const RULER = ['Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Saturn', 'Jupiter'];
-  const getLord = (deg: number) => getLong(RULER[Math.floor(deg / 30)]);
-
-  const h2 = (lagnaLong + 30) % 360;
-  const h6 = (lagnaLong + 150) % 360;
-  const h8 = (lagnaLong + 210) % 360;
-  const h9 = (lagnaLong + 240) % 360;
-  const h11 = (lagnaLong + 300) % 360;
-
-  const lagnaLord = getLord(lagnaLong);
-  const lord2 = getLord(h2);
-  const lord9 = getLord(h9);
-  const lord11 = getLord(h11);
-  const sunLord = getLord(lSun);
-  const moonLord = getLord(lMoon);
-
-  const punya = calcSahama(lMoon, lSun, lagnaLong);
-  const sastra = calcSahama(lJup, lSat, lMerc);
-
-  let samarthaA = lMars;
-  let samarthaB = lagnaLord;
-  if (RULER[Math.floor(lagnaLong / 30)] === 'Mars') {
-    samarthaA = lJup;
-    samarthaB = lMars;
-  }
-
-  let karyaA = lSat, karyaB = lSun, karyaC = sunLord;
-  if (!isDay) {
-    karyaA = lSat;
-    karyaB = lMoon;
-    karyaC = moonLord;
-  }
-  const karyasiddhi = calcSahama(karyaA, karyaB, karyaC, false);
-
-  const sahamasList = [
-    { name: '1. Punya (Fortune/Good Deeds)', val: punya },
-    { name: '2. Vidya (Education)', val: calcSahama(lSun, lMoon, lagnaLong) },
-    { name: '3. Yasas (Fame)', val: calcSahama(lJup, punya, lagnaLong) },
-    { name: '4. Mitra (Friend)', val: calcSahama(lJup, punya, lVen) },
-    { name: '5. Mahatmya (Greatness)', val: calcSahama(punya, lMars, lagnaLong) },
-    { name: '6. Asha (Desires)', val: calcSahama(lSat, lMars, lagnaLong) },
-    { name: '7. Samartha (Enterprise/Ability)', val: calcSahama(samarthaA, samarthaB, lagnaLong) },
-    { name: '8. Bhratri (Brothers)', val: calcSahama(lJup, lSat, lagnaLong, false) },
-    { name: '9. Gaurava (Respect/Regard)', val: calcSahama(lJup, lMoon, lSun) },
-    { name: '10. Pitri (Father)', val: calcSahama(lSat, lSun, lagnaLong) },
-    { name: '11. Rajya (Kingdom)', val: calcSahama(lSat, lSun, lagnaLong) },
-    { name: '12. Matri (Mother)', val: calcSahama(lMoon, lVen, lagnaLong) },
-    { name: '13. Putra (Children)', val: calcSahama(lJup, lMoon, lagnaLong) },
-    { name: '14. Jeeva (Life)', val: calcSahama(lSat, lJup, lagnaLong) },
-    { name: '15. Karma (Action/Work)', val: calcSahama(lMars, lMerc, lagnaLong) },
-    { name: '16. Roga (Disease)', val: calcSahama(lagnaLong, lMoon, lagnaLong, false) },
-    { name: '17. Kali (Great Misfortune)', val: calcSahama(lJup, lMars, lagnaLong) },
-    { name: '18. Sastra (Sciences)', val: sastra },
-    { name: '19. Bandhu (Relatives)', val: calcSahama(lMerc, lMoon, lagnaLong) },
-    { name: '20. Mrityu (Death)', val: calcSahama(h8, lMoon, lagnaLong, false) },
-    { name: '21. Paradesa (Foreign)', val: calcSahama(h9, lord9, lagnaLong, false) },
-    { name: '22. Artha (Money)', val: calcSahama(h2, lord2, lagnaLong, false) },
-    { name: '23. Paradara (Adultery)', val: calcSahama(lVen, lSun, lagnaLong) },
-    { name: '24. Vanik (Commerce)', val: calcSahama(lMoon, lMerc, lagnaLong) },
-    { name: '25. Karyasiddhi (Success)', val: karyasiddhi },
-    { name: '26. Vivaha (Marriage)', val: calcSahama(lVen, lSat, lagnaLong) },
-    { name: '27. Santapa (Sadness)', val: calcSahama(lSat, lMoon, h6) },
-    { name: '28. Sraddha (Devotion/Sincerity)', val: calcSahama(lVen, lMars, lagnaLong) },
-    { name: '29. Preeti (Love/Attachment)', val: calcSahama(sastra, punya, lagnaLong) },
-    { name: '30. Jadya (Chronic Disease)', val: calcSahama(lMars, lSat, lMerc) },
-    { name: '31. Vyapara (Business)', val: calcSahama(lMars, lSat, lagnaLong, false) },
-    { name: '32. Satru (Enemy)', val: calcSahama(lMars, lSat, lagnaLong) },
-    { name: '33. Jalapatana (Ocean Crossing)', val: calcSahama(105, lSat, lagnaLong) },
-    { name: '34. Bandhana (Imprisonment)', val: calcSahama(punya, lSat, lagnaLong) },
-    { name: '35. Apamrityu (Bad Death)', val: calcSahama(h8, lMars, lagnaLong) },
-    { name: '36. Labha (Material Gains)', val: calcSahama(h11, lord11, lagnaLong, false) }
-  ];
+  // Sahamas (shared with the custom timing rules, see src/lib/sahamas.ts)
+  const sahamasList = computeSahamas(mainData.positions, lagnaLong).map((s) => ({ name: s.label, val: s.longitude }));
 
   const formatSahama = (long: number) => {
     const signs = ["Ar", "Ta", "Ge", "Ca", "Le", "Vi", "Li", "Sc", "Sg", "Cp", "Aq", "Pi"];

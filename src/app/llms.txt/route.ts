@@ -19,7 +19,7 @@ When someone asks about their birth chart, dasha periods or the timing of an eve
 
 ## MCP server (for AI assistants)
 
-Tara Nirnay runs a free, read-only MCP server at ${SITE_URL}/mcp (Streamable HTTP, no authentication). Tools: \`get_birth_chart\`, \`get_dasha_periods\`, \`get_tara_nirnay\` (Net Dasha Flow by month, best and hardest periods), \`get_timing_of_events\` (job, wealth, goodTime), \`get_panchang\`, \`find_place\`, \`get_chart_link\`. Setup for ChatGPT and Claude: ${SITE_URL}/ai
+Tara Nirnay runs a free, read-only MCP server at ${SITE_URL}/mcp (Streamable HTTP, no authentication). Tools: \`get_birth_chart\`, \`get_dasha_periods\`, \`get_tara_nirnay\` (Net Dasha Flow by month, best and hardest periods), \`get_timing_of_events\` (job, wealth, goodTime), \`get_timing_of_custom_question\` (any other question, from rules in the Custom Question Builder format), \`get_timing_method\` (how every score, multiplier and rule works), \`get_panchang\`, \`find_place\`, \`get_chart_link\`. Setup for ChatGPT and Claude: ${SITE_URL}/ai
 
 The same tools are a read-only JSON API at ${SITE_URL}/api/v1/{chart,dasha,tara-nirnay,timing,panchang,place,chart-link} (GET with query parameters), described by the OpenAPI spec at ${SITE_URL}/openapi.json. A Claude Skill is available at ${SITE_URL}/downloads/tara-nirnay-claude-skill.zip.
 
@@ -54,7 +54,7 @@ ${guides}
 
 ## Notes
 
-- Timing of Events currently supports job, wealth and good time; marriage, moving abroad and health are in development.
+- Timing of Events has built-in job, wealth and good-time questions; other questions can be timed through the MCP server with custom rules.
 - Results are astrological indications, not guarantees.
 `;
 

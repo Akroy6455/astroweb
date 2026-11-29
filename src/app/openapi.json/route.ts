@@ -13,18 +13,24 @@ type JsonSchema = { properties?: Record<string, Record<string, unknown>>; requir
 function buildSpec() {
   const paths: Record<string, unknown> = {};
   for (const tool of AI_TOOLS) {
-    const schema = z.toJSONSchema(tool.input) as JsonSchema;
+    const schema = z.toJSONSchema(tool.input, { io: 'input' }) as JsonSchema & Record<string, unknown>;
     const required = new Set(schema.required ?? []);
+    // Tools with nested inputs (the custom question) take a JSON body; the rest use query parameters
+    const nested = Object.values(schema.properties ?? {}).some((p) => p.type === 'object' || p.type === 'array');
     const parameters = Object.entries(schema.properties ?? {}).map(([name, prop]) => {
       const { description, ...rest } = prop;
       return { name, in: 'query', required: required.has(name), description, schema: rest };
     });
+    const { $schema: _ignored, ...bodySchema } = schema;
+    void _ignored;
     paths[`/api/v1/${tool.path}`] = {
-      get: {
+      [nested ? 'post' : 'get']: {
         operationId: tool.name,
         summary: tool.title,
         description: tool.description,
-        parameters,
+        ...(nested
+          ? { requestBody: { required: true, content: { 'application/json': { schema: bodySchema } } } }
+          : { parameters }),
         responses: {
           '200': { description: 'Result', content: { 'application/json': { schema: { type: 'object' } } } },
           '400': { description: 'Invalid input', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
