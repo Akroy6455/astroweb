@@ -2,15 +2,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Admins carry the `admin: true` custom claim (set with
-    // scripts/set-admin-claim.mjs). The email list is a temporary fallback
-    // until both admins have signed in again with the claim; remove it then.
+    // Admins carry the `admin: true` custom claim, set with
+    // scripts/set-admin-claim.mjs.
     function isAdmin() {
-      return request.auth != null && (
-        request.auth.token.admin == true ||
-        (request.auth.token.email_verified == true &&
-          request.auth.token.email in ['adarsh6455@gmail.com', 'akroy6455@gmail.com'])
-      );
+      return request.auth != null && request.auth.token.admin == true;
     }
 
     function isOwner(userId) {
