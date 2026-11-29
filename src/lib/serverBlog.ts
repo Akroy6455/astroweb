@@ -1,0 +1,94 @@
+// Blog reads for server code (pages, sitemap).
+//
+// With FIREBASE_SERVICE_ACCOUNT_KEY set (the service-account JSON, pasted
+// whole into the env var), reads go through the Firebase Admin SDK. The
+// Admin SDK isn't subject to App Check or security rules, so these reads keep
+// working once App Check is enforced for Firestore. Without the env var it
+// falls back to the browser SDK, which works until enforcement is turned on.
+
+import 'server-only';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore, type Firestore } from 'firebase-admin/firestore';
+
+export type BlogPost = {
+  slug: string;
+  title: string;
+  description?: string;
+  date?: string;
+  content?: string;
+  likes?: number;
+};
+
+const SERVER_APP = 'server-reads';
+let adminDb: Firestore | null | undefined;
+
+function getAdminDb(): Firestore | null {
+  if (adminDb !== undefined) return adminDb;
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+  if (!raw) {
+    adminDb = null;
+    return adminDb;
+  }
+  try {
+    const account = JSON.parse(raw);
+    const app =
+      getApps().find((a) => a.name === SERVER_APP) ??
+      initializeApp({ credential: cert(account), projectId: account.project_id }, SERVER_APP);
+    adminDb = getFirestore(app);
+  } catch (err) {
+    console.error('FIREBASE_SERVICE_ACCOUNT_KEY is set but invalid:', err);
+    adminDb = null;
+  }
+  return adminDb;
+}
+
+/** Keep only published posts (a doc holding just a like counter isn't one). */
+function toPost(slug: string, data: Record<string, unknown> | undefined): BlogPost | null {
+  if (!data || typeof data.title !== 'string' || !data.title) return null;
+  return {
+    slug,
+    title: data.title,
+    description: typeof data.description === 'string' ? data.description : undefined,
+    date: typeof data.date === 'string' ? data.date : undefined,
+    content: typeof data.content === 'string' ? data.content : undefined,
+    likes: typeof data.likes === 'number' ? data.likes : undefined,
+  };
+}
+
+async function clientDb() {
+  const [{ db }, firestore] = await Promise.all([import('@/lib/firebaseClient'), import('firebase/firestore')]);
+  return { db, ...firestore };
+}
+
+/** Published posts, newest first. */
+export async function listBlogPosts(): Promise<BlogPost[]> {
+  try {
+    const admin = getAdminDb();
+    if (admin) {
+      const snap = await admin.collection('blogs').orderBy('date', 'desc').get();
+      return snap.docs.map((d) => toPost(d.id, d.data())).filter((p): p is BlogPost => p !== null);
+    }
+    const { db, collection, getDocs, orderBy, query } = await clientDb();
+    const snap = await getDocs(query(collection(db, 'blogs'), orderBy('date', 'desc')));
+    return snap.docs.map((d) => toPost(d.id, d.data())).filter((p): p is BlogPost => p !== null);
+  } catch (err) {
+    console.error('Error fetching blog posts:', err);
+    return [];
+  }
+}
+
+export async function getBlogPost(slug: string): Promise<BlogPost | null> {
+  try {
+    const admin = getAdminDb();
+    if (admin) {
+      const snap = await admin.collection('blogs').doc(slug).get();
+      return toPost(snap.id, snap.data());
+    }
+    const { db, doc, getDoc } = await clientDb();
+    const snap = await getDoc(doc(db, 'blogs', slug));
+    return toPost(snap.id, snap.data());
+  } catch (err) {
+    console.error(`Error fetching blog post "${slug}":`, err);
+    return null;
+  }
+}

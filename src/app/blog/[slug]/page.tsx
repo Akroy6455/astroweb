@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { db } from '@/lib/firebaseClient';
-import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
+import { getBlogPost, listBlogPosts } from '@/lib/serverBlog';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import Link from 'next/link';
 import BlogInteractions from '@/components/BlogInteractions';
@@ -16,26 +15,12 @@ export const dynamicParams = true;
 export const revalidate = 60; // Revalidate every minute
 
 export async function generateStaticParams() {
-  try {
-    const snap = await getDocs(collection(db, 'blogs'));
-    return snap.docs.map((d) => ({ slug: d.id }));
-  } catch {
-    return [];
-  }
+  const posts = await listBlogPosts();
+  return posts.map((p) => ({ slug: p.slug }));
 }
 
 // One Firestore read per request, shared by generateMetadata and the page.
-const getPost = cache(async (slug: string) => {
-  try {
-    const docSnap = await getDoc(doc(db, 'blogs', slug));
-    const data = docSnap.exists() ? docSnap.data() : null;
-    // A doc holding only a like counter is not a published post.
-    return data && data.title ? data : null;
-  } catch (e) {
-    console.error(e);
-    return null;
-  }
-});
+const getPost = cache(getBlogPost);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;

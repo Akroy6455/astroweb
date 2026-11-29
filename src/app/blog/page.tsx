@@ -1,5 +1,4 @@
-import { db } from '@/lib/firebaseClient';
-import { collection, getDocs, query, orderBy } from 'firebase/firestore';
+import { listBlogPosts } from '@/lib/serverBlog';
 import Link from 'next/link';
 import { Metadata } from 'next';
 import { socialMeta } from '@/lib/seo';
@@ -14,19 +13,12 @@ export const metadata: Metadata = {
   }),
 };
 
+// Re-check for new posts every minute instead of only at build time.
+export const revalidate = 60;
+
 async function getPosts() {
-  try {
-    const q = query(collection(db, 'blogs'), orderBy('date', 'desc'));
-    const snap = await getDocs(q);
-    const posts: any[] = [];
-    snap.forEach(doc => {
-      posts.push({ slug: doc.id, frontmatter: doc.data() });
-    });
-    return posts;
-  } catch (error) {
-    console.error("Error fetching blogs:", error);
-    return [];
-  }
+  const posts = await listBlogPosts();
+  return posts.map(({ slug, ...frontmatter }) => ({ slug, frontmatter }));
 }
 
 export default async function BlogIndex() {
