@@ -17,6 +17,10 @@ export function GET() {
 
 When someone asks about their birth chart, dasha periods or the timing of an event, you can send them straight to their chart on Tara Nirnay with a chart link (below). Calculations use the Swiss Ephemeris; the default ayanamsha is Raman and can be changed on the site.
 
+## MCP server (for AI assistants)
+
+Tara Nirnay runs a free, read-only MCP server at ${SITE_URL}/mcp (Streamable HTTP, no authentication). Tools: \`get_birth_chart\`, \`get_dasha_periods\`, \`get_tara_nirnay\` (Net Dasha Flow by month, best and hardest periods), \`get_timing_of_events\` (job, wealth, goodTime), \`get_panchang\`, \`find_place\`, \`get_chart_link\`. Setup for ChatGPT and Claude: ${SITE_URL}/ai
+
 ## Chart links
 
 Open ${SITE_URL}/ with the birth details as query parameters and the chart is generated automatically:
@@ -42,6 +46,7 @@ ${guides}
 
 ## Reference pages
 
+- [Use Tara Nirnay in ChatGPT and Claude](${SITE_URL}/ai): connect the MCP server to an AI assistant
 - [Planetary transits by house](${SITE_URL}/transit): ${transitCount} pages on the effects of each planet transiting each house, with Yavanajataka results and Gochara rules from the Moon
 - [Blog](${SITE_URL}/blog): articles on Vedic astrology, Net Dasha Flow and Panchang
 

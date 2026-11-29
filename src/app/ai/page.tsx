@@ -1,0 +1,97 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { JsonLd, SITE_URL, socialMeta } from '@/lib/seo';
+
+const title = 'Use Tara Nirnay in ChatGPT, Claude and other AI assistants';
+const description =
+  'Connect the Tara Nirnay MCP server to ChatGPT, Claude or any MCP client so your AI assistant can calculate Vedic charts, dashas, Tara Nirnay and Timing of Events.';
+const MCP_URL = `${SITE_URL}/mcp`;
+
+export const metadata: Metadata = { title, description, ...socialMeta({ url: '/ai', title, description }) };
+
+const h2: React.CSSProperties = { fontSize: '1.8rem', fontFamily: 'var(--font-cormorant), serif', color: 'var(--primary)', margin: '2.5rem 0 1rem' };
+const code: React.CSSProperties = { background: 'var(--card-bg)', padding: '0.15rem 0.4rem', borderRadius: '4px', fontSize: '0.95rem', wordBreak: 'break-all' };
+
+const TOOLS = [
+  ['get_birth_chart', 'Ascendant and planets with sign, degree, nakshatra, house and navamsha, the Panchang at birth and the running dasha'],
+  ['get_dasha_periods', 'Vimshottari Mahadasha and Antardasha dates'],
+  ['get_tara_nirnay', 'Net Dasha Flow: how favourable the coming months are, from -100 to +100, with best and hardest periods'],
+  ['get_timing_of_events', 'Uttar: best months for a job, wealth or a generally good period'],
+  ['get_panchang', 'Tithi, nakshatra, yoga and karana for any date and place'],
+  ['find_place', 'Coordinates and timezone for a birth place'],
+  ['get_chart_link', 'A link that opens the chart on taranirnay.com'],
+];
+
+export default function AiPage() {
+  return (
+    <main className="app-container" style={{ display: 'block', maxWidth: '800px', margin: '0 auto', padding: '4rem 2rem' }}>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: [
+            {
+              '@type': 'Question',
+              name: 'Can ChatGPT or Claude calculate my Vedic birth chart with Tara Nirnay?',
+              acceptedAnswer: { '@type': 'Answer', text: `Yes. Add the Tara Nirnay MCP server (${MCP_URL}) as a connector in ChatGPT or Claude. The assistant can then calculate your birth chart, dashas, Tara Nirnay and Timing of Events and link you to the full chart on taranirnay.com.` },
+            },
+            {
+              '@type': 'Question',
+              name: 'Does the Tara Nirnay MCP server need an account or API key?',
+              acceptedAnswer: { '@type': 'Answer', text: 'No. It is free, read-only and needs no login. Birth details are used only to calculate the answer; they are kept briefly in memory for follow-up questions and never saved.' },
+            },
+          ],
+        }}
+      />
+      <article style={{ color: 'var(--foreground)', fontSize: '1.1rem', lineHeight: 1.8 }}>
+        <h1 style={{ fontSize: '3rem', fontFamily: 'var(--font-cormorant), serif', margin: '0 0 1rem', lineHeight: 1.15 }}>{title}</h1>
+        <p>
+          Tara Nirnay runs a free <strong>MCP server</strong> (Model Context Protocol), the standard way AI assistants use
+          outside tools. Once connected, you can ask your assistant things like &ldquo;When is a good time for a job change?
+          I was born on 15 May 1990 at 2:30 pm in Delhi&rdquo;, and it will calculate the answer with Tara Nirnay and send
+          you a link to your chart.
+        </p>
+        <p>Server address: <code style={code}>{MCP_URL}</code></p>
+
+        <h2 style={h2}>Add it to Claude</h2>
+        <ol>
+          <li>Open <strong>Settings → Connectors</strong> and choose <strong>Add custom connector</strong>.</li>
+          <li>Name it <em>Tara Nirnay</em> and paste <code style={code}>{MCP_URL}</code> as the URL. No sign-in is needed.</li>
+          <li>Start a new chat and ask about your chart. Claude will ask for anything it needs.</li>
+        </ol>
+
+        <h2 style={h2}>Add it to ChatGPT</h2>
+        <ol>
+          <li>Open <strong>Settings → Apps &amp; Connectors</strong> and, under <strong>Advanced</strong>, turn on <strong>Developer mode</strong>.</li>
+          <li>Create a new connector, name it <em>Tara Nirnay</em>, paste <code style={code}>{MCP_URL}</code> and choose no authentication.</li>
+          <li>In a chat, enable Tara Nirnay from the tools menu and ask your question.</li>
+        </ol>
+        <p style={{ fontSize: '0.95rem', color: 'var(--text-muted)' }}>
+          Menu names change from time to time; look for &ldquo;connectors&rdquo; or &ldquo;MCP&rdquo; in your assistant&rsquo;s settings.
+          Other MCP clients (Cursor, VS Code, Claude Desktop and more) can use the same address.
+        </p>
+
+        <h2 style={h2}>What the assistant can do</h2>
+        <ul>
+          {TOOLS.map(([name, text]) => (
+            <li key={name}><code style={code}>{name}</code>: {text}</li>
+          ))}
+        </ul>
+        <p>
+          Every answer includes a link to the full chart and graphs on taranirnay.com. Calculations use the Swiss Ephemeris
+          and the website&rsquo;s default Tara Nirnay settings. Timing of Events currently covers job, wealth and good time.
+        </p>
+
+        <h2 style={h2}>Privacy</h2>
+        <p>
+          The server is read-only. Birth details are used to calculate the answer, kept briefly in memory so follow-up questions
+          are fast, and never saved to a database. Results are astrological indications, not certainties.
+        </p>
+
+        <p style={{ marginTop: '2rem' }}>
+          <Link href="/learn" style={{ color: 'var(--primary)' }}>How Tara Nirnay and Timing of Events work →</Link>
+        </p>
+      </article>
+    </main>
+  );
+}

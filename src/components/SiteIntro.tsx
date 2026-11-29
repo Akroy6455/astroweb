@@ -59,6 +59,7 @@ export default function SiteIntro() {
       <h3 style={h3}>Learn more</h3>
       <ul>
         <li><Link href="/learn">Guides to Tara Nirnay, Net Dasha Flow and Timing of Events</Link></li>
+        <li><Link href="/ai">Use Tara Nirnay inside ChatGPT, Claude and other AI assistants</Link> (MCP server at taranirnay.com/mcp)</li>
         <li><Link href="/transit">Planetary transits through each house</Link></li>
         <li><Link href="/blog">Blog</Link></li>
       </ul>
