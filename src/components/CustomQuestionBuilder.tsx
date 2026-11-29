@@ -127,6 +127,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
         <div style={{ marginBottom: '1.5rem' }}>
           <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>Question Name</label>
           <input 
+            aria-label="Question name"
             type="text" 
             value={name} 
             onChange={e => setName(e.target.value)} 
@@ -143,6 +144,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
               <div key={rule.id} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(255,255,255,0.03)', padding: '0.75rem', borderRadius: '8px', flexWrap: 'wrap' }}>
                 <span>IF <strong>Transit</strong></span>
                 <select 
+                  aria-label="Transit planet"
                   value={rule.target} 
                   onChange={e => {
                     const newRules = [...transitRules];
@@ -155,6 +157,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
                 </select>
                 <span>is</span>
                 <select 
+                  aria-label="Relation"
                   value={rule.relation} 
                   onChange={e => {
                     const newRules = [...transitRules];
@@ -168,6 +171,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
                 <span>the</span>
                   {rule.referenceType === 'Rasi' ? (
                     <select
+                      aria-label="Sign"
                       value={rule.referenceValue || RASI_OPTIONS[0]}
                       onChange={e => {
                         const newRules = [...transitRules];
@@ -182,6 +186,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
                     </select>
                   ) : rule.referenceType === 'Sahama' ? (
                     <select
+                      aria-label="Sahama"
                       value={rule.referenceValue || SAHAMA_NAMES[0]}
                       onChange={e => {
                         const newRules = [...transitRules];
@@ -198,6 +203,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
                     <input 
                       type="number"
                       min="1" max={getMaxForType(rule.referenceType)}
+                      aria-label="Reference number"
                       value={rule.referenceValue || 1}
                       onChange={e => {
                         const newRules = [...transitRules];
@@ -212,6 +218,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
                     />
                   )}
                 <select
+                  aria-label="Reference type"
                   value={rule.referenceType}
                   onChange={e => {
                     const newRules = [...transitRules];
@@ -242,6 +249,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
 
                 <span>THEN Multiplier =</span>
                 <input 
+                  aria-label="Transit multiplier"
                   type="number" 
                   step="0.1" 
                   min="0.0" 
@@ -280,6 +288,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
               <div key={rule.id} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', background: 'rgba(255,255,255,0.03)', padding: '0.75rem', borderRadius: '8px', flexWrap: 'wrap' }}>
                 <span>IF</span>
                 <select 
+                  aria-label="Dasha level"
                   value={rule.level} 
                   onChange={e => {
                     const newRules = [...dashaRules];
@@ -297,6 +306,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
                 </select>
                 <span>is</span>
                 <select 
+                  aria-label="Dasha planet"
                   value={rule.target} 
                   onChange={e => {
                     const newRules = [...dashaRules];
@@ -309,6 +319,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
                 </select>
                 <span>THEN Multiplier =</span>
                 <input 
+                  aria-label="Dasha multiplier"
                   type="number" 
                   step="0.1" 
                   min="0.0" 

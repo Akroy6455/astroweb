@@ -43,7 +43,7 @@ export default function CookieConsent() {
                   Cookie Consent & Legal Terms
                 </h4>
                 <p className="text-xs md:text-sm text-stone-300 leading-relaxed max-w-3xl">
-                  We use essential cookies to manage your sessions, save calculation preferences (like ayanamsha), and sync profiles. 
+                  We use essential cookies to manage your sessions, save calculation preferences (like ayanamsha), and sync profiles. Google AdSense may also use cookies to show and measure ads. 
                   By continuing, you agree to our{' '}
                   <button 
                     onClick={() => { setShowModal(true); setActiveTab('privacy'); }}
@@ -168,7 +168,10 @@ export default function CookieConsent() {
                     <li>Consent status to prevent showing this notification banner once accepted.</li>
                   </ul>
                   <p className="text-stone-400">
-                    We do <strong className="text-stone-300">not</strong> use cookies for third-party advertising, commercial tracking, or behavioral targeting.
+                    <strong className="text-stone-300">Advertising:</strong> We show ads through Google AdSense. Google and its partners may use cookies to serve ads based on your visits to this and other websites, and to measure ad performance. You can turn off personalised ads at <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" className="text-[#C9A86A] underline">adssettings.google.com</a>.
+                  </p>
+                  <p className="text-stone-400">
+                    <strong className="text-stone-300">Analytics:</strong> We use Vercel Web Analytics and Speed Insights to count page views and measure loading speed. They do not use cookies and do not identify you.
                   </p>
 
                   <h5 className="font-semibold text-[#C9A86A] mt-4 font-serif text-base">4. Your Control and Rights</h5>

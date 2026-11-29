@@ -470,24 +470,24 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
       <form onSubmit={handleSubmit} style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', background: 'var(--card-bg)', padding: '1.5rem', borderRadius: '12px', border: '1px solid var(--border)' }}>
         <div className="form-group" style={{ marginBottom: 0, flex: 1 }}>
-          <label>Transit Date</label>
-          <input type="date" name="date" value={tDate} onChange={(e) => setTDate(e.target.value)} required />
+          <label htmlFor="transit-date">Transit Date</label>
+          <input id="transit-date" type="date" name="date" value={tDate} onChange={(e) => setTDate(e.target.value)} required />
         </div>
         <div className="form-group" style={{ marginBottom: 0, flex: 1 }}>
-          <label>Transit Time</label>
-          <input type="time" name="time" value={tTime} onChange={(e) => setTTime(e.target.value)} required />
+          <label htmlFor="transit-time">Transit Time</label>
+          <input id="transit-time" type="time" name="time" value={tTime} onChange={(e) => setTTime(e.target.value)} required />
         </div>
         <div className="form-group" style={{ marginBottom: 0, flex: 1 }}>
-          <label>Latitude</label>
-          <input type="number" step="any" name="lat" value={tLat} onChange={(e) => setTLat(e.target.value)} required />
+          <label htmlFor="transit-lat">Latitude</label>
+          <input id="transit-lat" type="number" step="any" name="lat" value={tLat} onChange={(e) => setTLat(e.target.value)} required />
         </div>
         <div className="form-group" style={{ marginBottom: 0, flex: 1 }}>
-          <label>Longitude</label>
-          <input type="number" step="any" name="lon" value={tLon} onChange={(e) => setTLon(e.target.value)} required />
+          <label htmlFor="transit-lon">Longitude</label>
+          <input id="transit-lon" type="number" step="any" name="lon" value={tLon} onChange={(e) => setTLon(e.target.value)} required />
         </div>
         <div className="form-group" style={{ marginBottom: 0, flex: 1 }}>
-          <label>Timezone Offset</label>
-          <input type="number" step="any" name="tzOffset" value={tTz} onChange={(e) => setTTz(e.target.value)} required />
+          <label htmlFor="transit-tz">Timezone Offset</label>
+          <input id="transit-tz" type="number" step="any" name="tzOffset" value={tTz} onChange={(e) => setTTz(e.target.value)} required />
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-end' }}>
           <button type="submit" className="submit-btn" disabled={loading} style={{ padding: '0.75rem 1.5rem' }}>
@@ -544,8 +544,8 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
             </p>
             <div style={{ display: 'flex', gap: '1rem', alignItems: 'flex-end', flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                <label>Start Date</label>
-                <input type="date" value={ausStartDate} onChange={e => setAusStartDate(e.target.value)} className="input" />
+                <label htmlFor="aus-start-date">Start Date</label>
+                <input id="aus-start-date" type="date" value={ausStartDate} onChange={e => setAusStartDate(e.target.value)} className="input" />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 <label>Duration</label>
@@ -601,7 +601,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                         <label style={{ fontWeight: 'bold' }}>Enable Nakshtrashtakvarga (Added to BAV)</label>
                         <input 
                           type="checkbox" 
-                          checked={navtaraPointsEnabled}
+                          aria-label={"Enable Nakshtrashtakvarga"} checked={navtaraPointsEnabled}
                           onChange={e => setNavtaraPointsEnabled(e.target.checked)}
                           style={{ width: '1.2rem', height: '1.2rem', cursor: 'pointer' }}
                         />
@@ -619,7 +619,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                                 min="0" 
                                 max="10" 
                                 step="1"
-                                value={navtaraPointsMatrix[idx]}
+                                aria-label={`${tara} points`} value={navtaraPointsMatrix[idx]}
                                 onChange={e => {
                                   const newM = [...navtaraPointsMatrix];
                                   newM[idx] = parseInt(e.target.value);
@@ -639,7 +639,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                       <label style={{ fontWeight: 'bold' }}>Enable Basic Moon Navtara Multiplier</label>
                       <input 
                         type="checkbox" 
-                        checked={navtaraMoonMultiplierEnabled}
+                        aria-label={"Enable basic Moon Navtara multiplier"} checked={navtaraMoonMultiplierEnabled}
                         onChange={e => setNavtaraMoonMultiplierEnabled(e.target.checked)}
                         style={{ width: '1.2rem', height: '1.2rem', cursor: 'pointer' }}
                       />
@@ -652,7 +652,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                               <input 
                                 type="checkbox" 
-                                checked={basicTaraEnabled[idx]} 
+                                aria-label={`Use ${tara}`} checked={basicTaraEnabled[idx]} 
                                 onChange={e => {
                                   const newB = [...basicTaraEnabled];
                                   newB[idx] = e.target.checked;
@@ -669,7 +669,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                               min="-5" 
                               max="5" 
                               step="0.1" 
-                              value={navtaraMoonWeights[idx]}
+                              aria-label={`${tara} multiplier`} value={navtaraMoonWeights[idx]}
                               onChange={e => {
                                 const newW = [...navtaraMoonWeights];
                                 newW[idx] = parseFloat(e.target.value);
@@ -694,7 +694,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                       <label style={{ fontWeight: 'bold' }}>Matrix 1: Planets/Lagna vs Moon's Navtara</label>
                       <input 
                         type="checkbox" 
-                        checked={moonNavtaraMatrixEnabled}
+                        aria-label={"Enable Matrix 1"} checked={moonNavtaraMatrixEnabled}
                         onChange={e => setMoonNavtaraMatrixEnabled(e.target.checked)}
                         style={{ width: '1.2rem', height: '1.2rem', cursor: 'pointer' }}
                       />
@@ -711,7 +711,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                                     <span>{p}</span>
                                     <input 
                                       type="checkbox" 
-                                      checked={moonMatrixPlanetsEnabled[p]} 
+                                      aria-label={`Matrix 1: include ${p}`} checked={moonMatrixPlanetsEnabled[p]} 
                                       onChange={e => setMoonMatrixPlanetsEnabled({...moonMatrixPlanetsEnabled, [p]: e.target.checked})}
                                       style={{ cursor: 'pointer' }}
                                     />
@@ -727,7 +727,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                     <input 
                                       type="checkbox" 
-                                      checked={moonMatrixTaraEnabled[idx]} 
+                                      aria-label={`Matrix 1: include ${tara}`} checked={moonMatrixTaraEnabled[idx]} 
                                       onChange={e => {
                                         const newT = [...moonMatrixTaraEnabled];
                                         newT[idx] = e.target.checked;
@@ -744,7 +744,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                                       <span style={{ fontWeight: 600 }}>x{moonNavtaraMatrix[p][idx].toFixed(1)}</span>
                                       <input 
                                         type="range" min="-5" max="5" step="0.1" 
-                                        value={moonNavtaraMatrix[p][idx]}
+                                        aria-label={`Matrix 1: ${p} in ${tara}`} value={moonNavtaraMatrix[p][idx]}
                                         onChange={e => {
                                           const newM = { ...moonNavtaraMatrix };
                                           newM[p] = [...newM[p]];
@@ -770,7 +770,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                       <label style={{ fontWeight: 'bold' }}>Matrix 2: Planets/Lagna vs Their Own Natal Navtara</label>
                       <input 
                         type="checkbox" 
-                        checked={ownNavtaraMatrixEnabled}
+                        aria-label={"Enable Matrix 2"} checked={ownNavtaraMatrixEnabled}
                         onChange={e => setOwnNavtaraMatrixEnabled(e.target.checked)}
                         style={{ width: '1.2rem', height: '1.2rem', cursor: 'pointer' }}
                       />
@@ -787,7 +787,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                                     <span>{p}</span>
                                     <input 
                                       type="checkbox" 
-                                      checked={ownMatrixPlanetsEnabled[p]} 
+                                      aria-label={`Matrix 2: include ${p}`} checked={ownMatrixPlanetsEnabled[p]} 
                                       onChange={e => setOwnMatrixPlanetsEnabled({...ownMatrixPlanetsEnabled, [p]: e.target.checked})}
                                       style={{ cursor: 'pointer' }}
                                     />
@@ -803,7 +803,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                     <input 
                                       type="checkbox" 
-                                      checked={ownMatrixTaraEnabled[idx]} 
+                                      aria-label={`Matrix 2: include ${tara}`} checked={ownMatrixTaraEnabled[idx]} 
                                       onChange={e => {
                                         const newT = [...ownMatrixTaraEnabled];
                                         newT[idx] = e.target.checked;
@@ -820,7 +820,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                                       <span style={{ fontWeight: 600 }}>x{ownNavtaraMatrix[p][idx].toFixed(1)}</span>
                                       <input 
                                         type="range" min="-5" max="5" step="0.1" 
-                                        value={ownNavtaraMatrix[p][idx]}
+                                        aria-label={`Matrix 2: ${p} in ${tara}`} value={ownNavtaraMatrix[p][idx]}
                                         onChange={e => {
                                           const newM = { ...ownNavtaraMatrix };
                                           newM[p] = [...newM[p]];
@@ -846,7 +846,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                       <label style={{ fontWeight: 'bold' }}>Matrix 3: Planets/Lagna vs Lagna Nakshatra Navtara</label>
                       <input 
                         type="checkbox" 
-                        checked={lagnaNavtaraMatrixEnabled}
+                        aria-label={"Enable Matrix 3"} checked={lagnaNavtaraMatrixEnabled}
                         onChange={e => setLagnaNavtaraMatrixEnabled(e.target.checked)}
                         style={{ width: '1.2rem', height: '1.2rem', cursor: 'pointer' }}
                       />
@@ -863,7 +863,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                                     <span>{p}</span>
                                     <input 
                                       type="checkbox" 
-                                      checked={lagnaMatrixPlanetsEnabled[p]} 
+                                      aria-label={`Matrix 3: include ${p}`} checked={lagnaMatrixPlanetsEnabled[p]} 
                                       onChange={e => setLagnaMatrixPlanetsEnabled({...lagnaMatrixPlanetsEnabled, [p]: e.target.checked})}
                                       style={{ cursor: 'pointer' }}
                                     />
@@ -879,7 +879,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                     <input 
                                       type="checkbox" 
-                                      checked={lagnaMatrixTaraEnabled[idx]} 
+                                      aria-label={`Matrix 3: include ${tara}`} checked={lagnaMatrixTaraEnabled[idx]} 
                                       onChange={e => {
                                         const newT = [...lagnaMatrixTaraEnabled];
                                         newT[idx] = e.target.checked;
@@ -896,7 +896,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                                       <span style={{ fontWeight: 600 }}>x{lagnaNavtaraMatrix[p][idx].toFixed(1)}</span>
                                       <input 
                                         type="range" min="-5" max="5" step="0.1" 
-                                        value={lagnaNavtaraMatrix[p][idx]}
+                                        aria-label={`Matrix 3: ${p} in ${tara}`} value={lagnaNavtaraMatrix[p][idx]}
                                         onChange={e => {
                                           const newM = { ...lagnaNavtaraMatrix };
                                           newM[p] = [...newM[p]];
@@ -1071,7 +1071,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
           <div style={{ background: 'var(--card-bg)', padding: '1rem', borderRadius: '12px', border: '1px solid var(--border)', width: '100%', maxWidth: '600px' }}>
              <h3 style={{ textAlign: 'center', marginBottom: '0.5rem', color: 'var(--primary)' }}>Transit Chart</h3>
              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
-                <select value={transitChartType} onChange={e => setTransitChartType(e.target.value)} style={{ padding: '0.4rem', borderRadius: '6px', background: 'var(--bg)', color: 'var(--foreground)', border: '1px solid var(--border)', outline: 'none' }}>
+                <select aria-label="Transit chart type" value={transitChartType} onChange={e => setTransitChartType(e.target.value)} style={{ padding: '0.4rem', borderRadius: '6px', background: 'var(--bg)', color: 'var(--foreground)', border: '1px solid var(--border)', outline: 'none' }}>
                     <option value="D1">D1 Chart</option>
                     <option value="D2">D2 Chart</option>
                     <option value="D3">D3 Chart</option>
@@ -1430,30 +1430,30 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
           <h2 style={{ color: 'var(--primary)', marginBottom: '1.5rem' }}>Transit Prediction Finder</h2>
           <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '2rem' }}>
             <div className="form-group" style={{ flex: 1, minWidth: '150px' }}>
-              <label>Search From Date</label>
-              <input type="date" value={fSearchDate} onChange={e => setFSearchDate(e.target.value)} />
+              <label htmlFor="finder-date">Search From Date</label>
+              <input id="finder-date" type="date" value={fSearchDate} onChange={e => setFSearchDate(e.target.value)} />
             </div>
             <div className="form-group" style={{ flex: 1, minWidth: '120px' }}>
-              <label>Search Time</label>
-              <input type="time" value={fSearchTime} onChange={e => setFSearchTime(e.target.value)} />
+              <label htmlFor="finder-time">Search Time</label>
+              <input id="finder-time" type="time" value={fSearchTime} onChange={e => setFSearchTime(e.target.value)} />
             </div>
             <div className="form-group" style={{ flex: 1, minWidth: '120px' }}>
-              <label>Direction</label>
-              <select value={fDirection} onChange={e => setFDirection(parseInt(e.target.value))}>
+              <label htmlFor="finder-direction">Direction</label>
+              <select id="finder-direction" value={fDirection} onChange={e => setFDirection(parseInt(e.target.value))}>
                 <option value={1}>Future</option>
                 <option value={-1}>Past</option>
               </select>
             </div>
             <div style={{ flexBasis: '100%', height: 0 }}></div>
             <div className="form-group" style={{ flex: 1, minWidth: '200px' }}>
-              <label>Target Planet</label>
-              <select value={fPlanet} onChange={(e) => { setFPlanet(e.target.value); setFAspect('0'); }}>
+              <label htmlFor="finder-planet">Target Planet</label>
+              <select id="finder-planet" value={fPlanet} onChange={(e) => { setFPlanet(e.target.value); setFAspect('0'); }}>
                 {['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'].map(p => <option key={p} value={p}>{p}</option>)}
               </select>
             </div>
             <div className="form-group" style={{ flex: 1, minWidth: '200px' }}>
-              <label>Aspect / View</label>
-              <select value={fAspect} onChange={(e) => setFAspect(e.target.value)}>
+              <label htmlFor="finder-aspect">Aspect / View</label>
+              <select id="finder-aspect" value={fAspect} onChange={(e) => setFAspect(e.target.value)}>
                 <option value="0">Direct (Self)</option>
                 <option value="180">7th Aspect</option>
                 {fPlanet === 'Saturn' && <option value="60">3rd Aspect</option>}
@@ -1465,8 +1465,8 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
               </select>
             </div>
             <div className="form-group" style={{ flex: 1, minWidth: '200px' }}>
-              <label>Transit Through</label>
-              <select value={fEvent} onChange={(e) => { setFEvent(e.target.value); setFValue('0'); }}>
+              <label htmlFor="finder-event">Transit Through</label>
+              <select id="finder-event" value={fEvent} onChange={(e) => { setFEvent(e.target.value); setFValue('0'); }}>
                 <option value="Rasi">Rasi</option>
                 <option value="Nakshatra">Nakshatra</option>
                 <option value="NavtaraLagna">Navtara (from Lagna)</option>
@@ -1477,8 +1477,8 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
               </select>
             </div>
             <div className="form-group" style={{ flex: 2, minWidth: '300px' }}>
-              <label>Specific Target</label>
-              <select value={fValue} onChange={(e) => setFValue(e.target.value)}>
+              <label htmlFor="finder-value">Specific Target</label>
+              <select id="finder-value" value={fValue} onChange={(e) => setFValue(e.target.value)}>
                 {fEvent === 'Rasi' && ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"].map((v, i) => <option key={i} value={i}>{v}</option>)}
                 {fEvent === 'Nakshatra' && NAKSHATRAS_27.map((v, i) => <option key={i} value={i}>{v}</option>)}
                 {(fEvent === 'NavtaraLagna' || fEvent === 'NavtaraMoon') && Array.from({length: 27}).map((_, i) => <option key={i} value={i}>{taraNames[i % 9]} ({Math.floor(i / 9) + 1})</option>)}

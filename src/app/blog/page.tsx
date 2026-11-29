@@ -2,10 +2,16 @@ import { db } from '@/lib/firebaseClient';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import Link from 'next/link';
 import { Metadata } from 'next';
+import { socialMeta } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Blog | Tara Nirnay',
+  title: 'Blog',
   description: 'Learn about advanced astrology calculations, Dasha tracking, and Planetary Transits.',
+  ...socialMeta({
+    url: '/blog',
+    title: 'Tara Nirnay Blog',
+    description: 'Learn about advanced astrology calculations, Dasha tracking, and Planetary Transits.',
+  }),
 };
 
 async function getPosts() {
@@ -27,7 +33,7 @@ export default async function BlogIndex() {
   const posts = await getPosts();
 
   return (
-    <main className="app-container" style={{ maxWidth: '800px', margin: '0 auto', padding: '4rem 2rem' }}>
+    <main className="app-container" style={{ display: 'block', maxWidth: '800px', margin: '0 auto', padding: '4rem 2rem' }}>
       <h1 style={{ fontSize: '3rem', fontFamily: 'var(--font-cormorant), serif', color: 'var(--primary)', marginBottom: '1rem' }}>Tara Nirnay Blog</h1>
       <p style={{ color: 'var(--text-muted)', marginBottom: '3rem', fontSize: '1.1rem' }}>
         Deep dives into Vedic Astrology, Transit Weighted Net Dasha Flow, and Panchang.

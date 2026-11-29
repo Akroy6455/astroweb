@@ -613,7 +613,8 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
     <main className="app-container" style={{ display: 'flex', flexDirection: 'column', gap: '2rem', maxWidth: '1400px' }}>
       <header className="header" style={{ borderBottom: 'none', paddingBottom: '0', marginBottom: '0' }}>
         <div className="header-brand">
-          <div style={{
+          <h1 style={{
+            margin: 0,
             fontSize: '64px', 
             fontWeight: 800, 
             lineHeight: 1.4,
@@ -627,14 +628,14 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
             letterSpacing: '1px'
           }}>
             Tara Nirnay
-          </div>
+          </h1>
           <p style={{ color: 'var(--text-muted)' }}>{t('header.subtitle')}</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
           {/* Settings Dropdown */}
           <div style={{ position: 'relative' }}>
             <button 
-              onClick={() => setIsSettingsOpen(!isSettingsOpen)} 
+              onClick={() => setIsSettingsOpen(!isSettingsOpen)} aria-expanded={isSettingsOpen} aria-haspopup="true" 
               className="submit-btn" 
               style={{ background: 'var(--card-bg)', color: 'var(--foreground)', border: '1px solid var(--border)', padding: '0.5rem 1rem', height: '42px', width: 'auto', display: 'flex', alignItems: 'center', gap: '0.5rem', borderRadius: '24px' }}
             >
@@ -662,9 +663,9 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase', fontWeight: 600 }}>Chart Style</div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--card-bg)', padding: '0.5rem', borderRadius: '16px', border: '1px solid var(--border)' }}>
                     <span style={{ fontSize: '0.8rem', fontWeight: chartStyle === 'North' ? 600 : 400, color: chartStyle === 'North' ? 'var(--primary)' : 'var(--text-muted)' }}>North</span>
-                    <div onClick={toggleChartStyle} style={{ width: '40px', height: '22px', background: chartStyle === 'North' ? 'var(--primary)' : '#8b5cf6', borderRadius: '11px', position: 'relative', cursor: 'pointer', transition: 'background 0.3s ease' }}>
+                    <button type="button" role="switch" aria-checked={chartStyle === 'South'} aria-label="Use South Indian chart style" onClick={toggleChartStyle} style={{ border: 'none', padding: 0, flexShrink: 0, width: '40px', height: '22px', background: chartStyle === 'North' ? 'var(--primary)' : '#8b5cf6', borderRadius: '11px', position: 'relative', cursor: 'pointer', transition: 'background 0.3s ease' }}>
                       <div style={{ position: 'absolute', top: '2px', left: chartStyle === 'North' ? '2px' : '20px', width: '18px', height: '18px', background: '#fff', borderRadius: '50%', transition: 'left 0.3s cubic-bezier(0.4, 0.0, 0.2, 1)', boxShadow: '0 2px 4px rgba(0,0,0,0.2)' }} />
-                    </div>
+                    </button>
                     <span style={{ fontSize: '0.8rem', fontWeight: chartStyle === 'South' ? 600 : 400, color: chartStyle === 'South' ? '#8b5cf6' : 'var(--text-muted)' }}>South</span>
                   </div>
                 </div>
@@ -673,7 +674,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                   <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase', fontWeight: 600 }}>Ayanamsha</div>
                   <div style={{ background: 'var(--card-bg)', padding: '0.5rem', borderRadius: '16px', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     <select 
-                      value={ayanamsha.id} 
+                      aria-label="Ayanamsha" value={ayanamsha.id} 
                       onChange={(e) => updateAyanamshaSetting({ id: e.target.value })}
                       style={{ padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--background)', color: 'var(--foreground)', fontSize: '0.8rem' }}
                     >
@@ -704,7 +705,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.2rem' }}>
                       <select 
-                        value={ayanamsha.sign} 
+                        aria-label="Add or subtract ayanamsha offset" value={ayanamsha.sign} 
                         onChange={(e) => updateAyanamshaSetting({ sign: parseInt(e.target.value) })}
                         style={{ padding: '0.2rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--background)', color: 'var(--foreground)', fontSize: '0.75rem' }}
                       >
@@ -713,11 +714,11 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                       </select>
                       
                       <div style={{ display: 'flex', gap: '0.2rem', alignItems: 'center' }}>
-                        <input type="number" min="0" max="360" value={ayanamsha.deg} onChange={(e) => updateAyanamshaSetting({ deg: parseInt(e.target.value) || 0 })} style={{ width: '40px', padding: '0.2rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--background)', color: 'var(--foreground)', fontSize: '0.75rem', textAlign: 'center' }} title="Deg" />
+                        <input type="number" min="0" max="360" value={ayanamsha.deg} onChange={(e) => updateAyanamshaSetting({ deg: parseInt(e.target.value) || 0 })} style={{ width: '40px', padding: '0.2rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--background)', color: 'var(--foreground)', fontSize: '0.75rem', textAlign: 'center' }} title="Deg" aria-label="Offset degrees" />
                         <span style={{ fontSize: '0.75rem' }}>°</span>
-                        <input type="number" min="0" max="59" value={ayanamsha.min} onChange={(e) => updateAyanamshaSetting({ min: parseInt(e.target.value) || 0 })} style={{ width: '35px', padding: '0.2rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--background)', color: 'var(--foreground)', fontSize: '0.75rem', textAlign: 'center' }} title="Min" />
+                        <input type="number" min="0" max="59" value={ayanamsha.min} onChange={(e) => updateAyanamshaSetting({ min: parseInt(e.target.value) || 0 })} style={{ width: '35px', padding: '0.2rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--background)', color: 'var(--foreground)', fontSize: '0.75rem', textAlign: 'center' }} title="Min" aria-label="Offset minutes" />
                         <span style={{ fontSize: '0.75rem' }}>'</span>
-                        <input type="number" min="0" max="59" value={ayanamsha.sec} onChange={(e) => updateAyanamshaSetting({ sec: parseInt(e.target.value) || 0 })} style={{ width: '35px', padding: '0.2rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--background)', color: 'var(--foreground)', fontSize: '0.75rem', textAlign: 'center' }} title="Sec" />
+                        <input type="number" min="0" max="59" value={ayanamsha.sec} onChange={(e) => updateAyanamshaSetting({ sec: parseInt(e.target.value) || 0 })} style={{ width: '35px', padding: '0.2rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--background)', color: 'var(--foreground)', fontSize: '0.75rem', textAlign: 'center' }} title="Sec" aria-label="Offset seconds" />
                         <span style={{ fontSize: '0.75rem' }}>"</span>
                       </div>
                     </div>
@@ -803,10 +804,10 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
             <button type="submit" className="submit-btn" disabled={loading} style={{ padding: '0.5rem 1rem', flex: 2, height: '38px', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {loading ? t('form.generating') : "Generate Chart"}
             </button>
-            <button type="button" className="submit-btn save-btn" onClick={handleSaveProfileClick} style={{ padding: '0.5rem 1rem', flex: 1, backgroundColor: 'var(--border)', color: 'var(--foreground)', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Save Profile">
+            <button type="button" className="submit-btn save-btn" onClick={handleSaveProfileClick} style={{ padding: '0.5rem 1rem', flex: 1, backgroundColor: 'var(--border)', color: 'var(--foreground)', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Save Profile" aria-label="Save profile">
               <Save size={18} />
             </button>
-            <button type="button" className="submit-btn list-btn" onClick={() => setShowKundliListModal(true)} style={{ padding: '0.5rem 1rem', flex: 1, backgroundColor: 'var(--border)', color: 'var(--foreground)', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Kundli List">
+            <button type="button" className="submit-btn list-btn" onClick={() => setShowKundliListModal(true)} style={{ padding: '0.5rem 1rem', flex: 1, backgroundColor: 'var(--border)', color: 'var(--foreground)', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} title="Kundli List" aria-label="Saved kundlis">
               <List size={18} />
             </button>
           </div>
@@ -822,12 +823,12 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
         <h3 style={{ marginTop: 0, color: 'var(--primary)', marginBottom: '1rem' }}>Save Profile</h3>
         <p style={{ margin: '0 0 1rem 0', fontWeight: 600 }}>{saveName}</p>
         <div className="form-group">
-          <label>Query</label>
-          <input type="text" value={saveQuery} onChange={e => setSaveQuery(e.target.value)} placeholder="E.g., Career prospects" className="form-input" />
+          <label htmlFor="save-query">Query</label>
+          <input id="save-query" type="text" value={saveQuery} onChange={e => setSaveQuery(e.target.value)} placeholder="E.g., Career prospects" className="form-input" />
         </div>
         <div className="form-group" style={{ marginTop: '1rem' }}>
-          <label>Notes</label>
-          <textarea value={saveNotes} onChange={e => setSaveNotes(e.target.value)} placeholder="Any additional notes..." className="form-input" style={{ minHeight: '80px', resize: 'vertical' }} />
+          <label htmlFor="save-notes">Notes</label>
+          <textarea id="save-notes" value={saveNotes} onChange={e => setSaveNotes(e.target.value)} placeholder="Any additional notes..." className="form-input" style={{ minHeight: '80px', resize: 'vertical' }} />
         </div>
         <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
           <button type="button" onClick={() => setShowSaveModal(false)} className="submit-btn" style={{ flex: 1, backgroundColor: 'var(--border)', color: 'var(--foreground)' }}>Cancel</button>
@@ -842,11 +843,11 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
       <div style={{ background: 'var(--background)', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '600px', maxHeight: '80vh', display: 'flex', flexDirection: 'column', border: '1px solid var(--border)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
           <h3 style={{ margin: 0, color: 'var(--primary)' }}>Saved Kundlis</h3>
-          <button type="button" onClick={() => setShowKundliListModal(false)} style={{ background: 'none', border: 'none', color: 'var(--foreground)', fontSize: '1.2rem', cursor: 'pointer' }}><X size={24} /></button>
+          <button type="button" onClick={() => setShowKundliListModal(false)} aria-label="Close" style={{ background: 'none', border: 'none', color: 'var(--foreground)', fontSize: '1.2rem', cursor: 'pointer' }}><X size={24} /></button>
         </div>
         <input 
           type="text" 
-          placeholder="Search by name, query or notes..." 
+          placeholder="Search by name, query or notes..." aria-label="Search saved kundlis" 
           className="form-input" 
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
@@ -861,7 +862,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                 <h4 style={{ margin: '0 0 0.2rem 0', color: 'var(--primary)' }}>{p.name}</h4>
                 {p.query && <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}><strong>Query:</strong> {p.query}</p>}
               </div>
-              <button type="button" onClick={(e) => { e.stopPropagation(); deleteProfile(p.name); }} className="profile-delete" title="Delete Profile" style={{ padding: '0.4rem', marginLeft: '1rem', cursor: 'pointer', zIndex: 10 }}><Trash2 size={18} /></button>
+              <button type="button" onClick={(e) => { e.stopPropagation(); deleteProfile(p.name); }} className="profile-delete" title="Delete Profile" aria-label={`Delete ${p.name}`} style={{ padding: '0.4rem', marginLeft: '1rem', cursor: 'pointer', zIndex: 10 }}><Trash2 size={18} /></button>
             </div>
           ))}
           {savedProfiles.length === 0 && <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>No saved Kundlis found.</p>}
@@ -907,7 +908,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                        <div style={{ flex: '1 1 300px', maxWidth: '450px', width: '100%' }}>
                           <div style={{ marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'center' }}>
                             <select
-                              value={activeChartLeft}
+                              aria-label="Chart (left)" value={activeChartLeft}
                               onChange={(e) => setActiveChartLeft(e.target.value)}
                               style={{ padding: '0.65rem 1rem', fontSize: '0.95rem', background: 'var(--card-bg)', color: 'var(--foreground)', border: '1px solid var(--border)', borderRadius: '8px', cursor: 'pointer', width: '100%', maxWidth: '300px' }}
                             >
@@ -920,7 +921,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                                 <option value="ShadbalaAspectMatrix">Shadbala Multiplied Drishti</option>
                             </select>
                             <select
-                              value={referencePlanetLeft}
+                              aria-label="Reference planet (left)" value={referencePlanetLeft}
                               onChange={(e) => setReferencePlanetLeft(e.target.value)}
                               style={{ padding: '0.4rem 0.75rem', fontSize: '0.85rem', background: 'var(--card-bg)', color: 'var(--text-muted)', border: '1px solid var(--border)', borderRadius: '8px', cursor: 'pointer', width: '100%', maxWidth: '250px' }}
                             >
@@ -977,7 +978,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                        <div className="desktop-only" style={{ flex: '1 1 300px', maxWidth: '450px', width: '100%' }}>
                           <div style={{ marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', alignItems: 'center' }}>
                             <select
-                              value={activeChartRight}
+                              aria-label="Chart (right)" value={activeChartRight}
                               onChange={(e) => setActiveChartRight(e.target.value)}
                               style={{ padding: '0.65rem 1rem', fontSize: '0.95rem', background: 'var(--card-bg)', color: 'var(--foreground)', border: '1px solid var(--border)', borderRadius: '8px', cursor: 'pointer', width: '100%', maxWidth: '300px' }}
                             >
@@ -990,7 +991,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                                 <option value="ShadbalaAspectMatrix">Shadbala Multiplied Drishti</option>
                             </select>
                             <select
-                              value={referencePlanetRight}
+                              aria-label="Reference planet (right)" value={referencePlanetRight}
                               onChange={(e) => setReferencePlanetRight(e.target.value)}
                               style={{ padding: '0.4rem 0.75rem', fontSize: '0.85rem', background: 'var(--card-bg)', color: 'var(--text-muted)', border: '1px solid var(--border)', borderRadius: '8px', cursor: 'pointer', width: '100%', maxWidth: '250px' }}
                             >
@@ -1305,8 +1306,8 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                       {taraNirnayData.transitTimeSeries && taraNirnayData.transitTimeSeries.length > 0 && (
                         <div style={{ marginBottom: '2rem' }}>
                           <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginBottom: '1rem', padding: '1rem', background: 'var(--card-bg)', borderRadius: '12px', border: '1px solid var(--border)' }}>
-                            <label style={{ fontWeight: 600, color: 'var(--foreground)' }}>Timing of Events:</label>
-                            <select 
+                            <label htmlFor="timing-question" style={{ fontWeight: 600, color: 'var(--foreground)' }}>Timing of Events:</label>
+                            <select id="timing-question"
                               value={timingQuestion || ''} 
                               onChange={e => setTimingQuestion(e.target.value as any)}
                               style={{ padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--foreground)', minWidth: '250px' }}

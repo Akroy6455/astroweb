@@ -1,37 +1,28 @@
 import { MetadataRoute } from 'next';
-import fs from 'fs';
-import path from 'path';
-import seoData from '@/data/seo-combinations.json';
+import { collection, getDocs } from 'firebase/firestore';
+import { db } from '@/lib/firebaseClient';
+import { SITE_URL } from '@/lib/seo';
+import { TRANSIT_PAGES } from '@/lib/transitPages';
+
+export const revalidate = 3600; // Pick up new blog posts hourly
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://taranirnay.com'; // Replace with actual domain
-
-  // Base routes
   const routes: MetadataRoute.Sitemap = [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 1,
-    },
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
-    },
+    { url: SITE_URL, lastModified: new Date(), changeFrequency: 'daily', priority: 1 },
+    { url: `${SITE_URL}/blog`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${SITE_URL}/transit`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.7 },
   ];
 
-  // Dynamic Blog routes
+  // Blog posts (skip docs that only hold a like counter)
   try {
-    const { db } = require('@/lib/firebaseClient');
-    const { collection, getDocs } = require('firebase/firestore');
     const snap = await getDocs(collection(db, 'blogs'));
-    snap.forEach((d: any) => {
-      const slug = d.id;
+    snap.forEach((d) => {
+      const data = d.data();
+      if (!data.title) return;
+      const published = data.date ? new Date(data.date) : undefined;
       routes.push({
-        url: `${baseUrl}/blog/${slug}`,
-        lastModified: new Date(),
+        url: `${SITE_URL}/blog/${d.id}`,
+        ...(published && !isNaN(published.getTime()) ? { lastModified: published } : {}),
         changeFrequency: 'monthly',
         priority: 0.7,
       });
@@ -40,16 +31,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('Sitemap blog error', e);
   }
 
-  // Dynamic SEO Transit routes
-  seoData.forEach((item) => {
-    routes.push({
-      url: `${baseUrl}/transit/${item.slug}`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    });
-  });
+  // Transit pages
+  for (const page of TRANSIT_PAGES) {
+    routes.push({ url: `${SITE_URL}/transit/${page.slug}`, changeFrequency: 'monthly', priority: 0.6 });
+  }
 
   return routes;
 }
-

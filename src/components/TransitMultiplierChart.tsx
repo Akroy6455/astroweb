@@ -162,6 +162,7 @@ export default function TransitMultiplierChart({ data, weights }: TransitMultipl
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Zoom:</span>
             <select 
+              aria-label="Zoom"
               value={zoom} 
               onChange={e => setZoom(parseFloat(e.target.value))}
               style={{ padding: '0.2rem 0.5rem', borderRadius: '4px', background: 'var(--bg)', color: 'var(--foreground)', border: '1px solid var(--border)', fontSize: '0.8rem' }}

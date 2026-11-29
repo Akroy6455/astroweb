@@ -104,12 +104,13 @@ export default function LocationAutocomplete({ onSelect, defaultLabel = '' }: Lo
 
   return (
     <div ref={wrapperRef} style={{ position: 'relative', flex: '1 1 250px' }}>
-      <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.9rem', color: 'var(--primary)', fontWeight: 600 }}>{t('form.location')}</label>
+      <label htmlFor="birth-location" style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.9rem', color: 'var(--primary)', fontWeight: 600 }}>{t('form.location')}</label>
       <div style={{ position: 'relative', display: 'flex' }}>
         <div style={{ position: 'absolute', left: '10px', top: '10px', color: 'var(--text-muted)' }}>
           <Search size={18} />
         </div>
         <input
+          id="birth-location"
           type="text"
           value={query}
           onChange={(e) => {
@@ -125,7 +126,8 @@ export default function LocationAutocomplete({ onSelect, defaultLabel = '' }: Lo
         {query && (
           <button 
             type="button" 
-            onClick={() => { setQuery(''); setResults([]); setIsOpen(false); }} 
+            onClick={() => { setQuery(''); setResults([]); setIsOpen(false); }}
+            aria-label="Clear location" 
             style={{ position: 'absolute', right: '40px', top: '10px', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0 }}
           >
             <X size={18} />
@@ -135,6 +137,7 @@ export default function LocationAutocomplete({ onSelect, defaultLabel = '' }: Lo
           type="button" 
           onClick={handleGPS} 
           title="Use current GPS location"
+          aria-label="Use current GPS location"
           style={{ position: 'absolute', right: '10px', top: '10px', background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', padding: 0 }}
         >
           <Navigation size={18} />

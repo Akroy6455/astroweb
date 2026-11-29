@@ -131,6 +131,7 @@ export function DashaTab({ defaultDashas, chartData }: DashaTabProps) {
           <div className="form-group" style={{ marginBottom: 0, flex: '1 1 300px' }}>
             <label style={{ color: 'var(--primary)', fontWeight: 600, fontSize: '0.9rem' }}>Dasha System</label>
             <select
+              aria-label="Dasha system"
               value={dashaSystem}
               onChange={(e) => setDashaSystem(e.target.value)}
               style={{ padding: '0.65rem 1rem', width: '100%', fontSize: '0.95rem', background: 'var(--card-bg)', color: 'var(--foreground)', border: '1px solid var(--border)', borderRadius: '8px', cursor: 'pointer' }}
@@ -145,6 +146,7 @@ export function DashaTab({ defaultDashas, chartData }: DashaTabProps) {
             <div className="form-group" style={{ marginBottom: 0, flex: '1 1 300px' }}>
               <label style={{ color: 'var(--primary)', fontWeight: 600, fontSize: '0.9rem' }}>Vimshottari Seed Nakshatra</label>
               <select
+                aria-label="Vimshottari seed nakshatra"
                 value={seedOption}
                 onChange={(e) => setSeedOption(e.target.value)}
                 style={{ padding: '0.65rem 1rem', width: '100%', fontSize: '0.95rem', background: 'var(--card-bg)', color: 'var(--foreground)', border: '1px solid var(--border)', borderRadius: '8px', cursor: 'pointer' }}

@@ -317,6 +317,7 @@ export default function YogTab({ data }: Props) {
       {/* Filter Dropdown */}
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem' }}>
         <select 
+          aria-label="Filter yogas"
           value={selectedFilter} 
           onChange={(e) => setSelectedFilter(e.target.value)}
           style={{ 

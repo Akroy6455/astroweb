@@ -113,8 +113,9 @@ export default function TimingSettings({ weights, onSave, question }: Props) {
                     <label style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--foreground)' }}>
                       {key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
                     </label>
-                    <input 
-                      type="number" 
+                    <input
+                      aria-label={key.replace(/_/g, ' ')}
+                      type="number"
                       step="0.1"
                       value={value as number}
                       onChange={(e) => handleUpdateTuner(key, e.target.value)}
