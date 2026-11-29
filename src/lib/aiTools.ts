@@ -20,6 +20,7 @@ How to use:
 1. You need the birth date, the local birth time (24-hour) and the birth place. Ask for anything missing; if the time is unknown, say results will be less reliable.
 2. Pass the city as "place" (add the country when the name is common, e.g. "London, GB"), or pass lat/lon. If a place is ambiguous the tool says so; ask the person which one.
 3. Every result includes a chartLink. Share it so the person can see the full chart and graphs on taranirnay.com.
+4. Scores are clipped at ±100 like the website graph; compare uncappedScore when months tie at 100. baseDashaScore, multipliers (total and each part) and factors explain why a month scores as it does.
 Results are astrological indications, not certainties. Default ayanamsha is Raman (the website's default); others can be chosen.`;
 
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);

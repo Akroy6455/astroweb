@@ -40,6 +40,8 @@ If the tools are **not** available, don't invent results. Give the person a char
 ## 3. Explain the results
 
 - Net Dasha Flow and timing scores run from **-100** (very difficult) to **+100** (very favourable). Above about +50 is strong; below 0 is challenging.
+- `score` is clipped at ±100, like the website graph. When several months show 100, compare `uncappedScore` to tell them apart; best windows are already ranked by it.
+- To explain *why* a month scores as it does, use `baseDashaScore` (the dasha's own score) and `multipliers` (`total` plus each part: Ashtakavarga, Navtara and lordship transits, and `timing` for Uttar). Above 1 helps, below 1 hinders; `multipliersInScore` says which parts count. For Uttar, `factors` names each rule that applied (e.g. "Saturn in Karma Nak. (x1.5)"). For a dasha period, `mahadashaLord` and `antardashaLord` show the score components (lordship, dignity, mutual placement, Arudha, Navamsha, awasthas, pravesh, advanced rules).
 - Lead with the answer: the best windows (month ranges), then the running Mahadasha/Antardasha and why periods differ. Keep it short and offer more detail.
 - Use plain language and explain Sanskrit terms the first time.
 - Present results as astrological indications, not certainties. Never predict death, serious illness or disasters, and never give astrology as medical, legal or financial advice.

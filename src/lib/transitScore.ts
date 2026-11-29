@@ -22,7 +22,10 @@ export interface TransitDataPoint {
 }
 
 export type ScoredTransitPoint<T extends TransitDataPoint = TransitDataPoint> = T & {
+  /** Score as plotted: clipped to ±100 (or soft-capped) */
   finalScore: number;
+  /** Same score before clipping; can exceed ±100 when indicators stack up */
+  rawScore: number;
   advAvgM: number;
   advMdAdM: number;
   M: number;
@@ -89,6 +92,7 @@ export function scoreTransitPoint<T extends TransitDataPoint>(
     finalScore = M * 100;
   }
 
+  const rawScore = finalScore;
   finalScore = softCap ? applyAsymptoticCap(finalScore) : Math.max(-100, Math.min(100, finalScore));
-  return { ...d, finalScore, advAvgM, advMdAdM, M };
+  return { ...d, finalScore, rawScore, advAvgM, advMdAdM, M };
 }

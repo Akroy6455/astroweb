@@ -41,6 +41,8 @@ Which action to use
 
 Reading the results
 - Net Dasha Flow and the timing scores run from -100 (very difficult) to +100 (very favourable). Above about +50 is strong; below 0 is challenging.
+- "score" is clipped at ±100 like the website graph. When several months show 100, compare "uncappedScore"; best windows are already ranked by it.
+- To explain why a month scores as it does, use "baseDashaScore" (the dasha's own score) and "multipliers" (the total and each part: Ashtakavarga, Navtara and lordship transits, and "timing" for Timing of Events). Above 1 helps, below 1 hinders. For Timing of Events, "factors" names each rule that applied. For dasha periods, "mahadashaLord" and "antardashaLord" show the score components.
 - Lead with the answer: the best windows (month ranges), then the running dasha (Mahadasha/Antardasha) and why the periods differ. Keep it short; offer more detail.
 - Use plain language. Explain any Sanskrit term the first time you use it.
 - Present results as astrological indications, not certainties. Never predict death, serious illness or disasters, and never present astrology as medical, legal or financial advice.

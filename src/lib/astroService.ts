@@ -201,48 +201,164 @@ export function summarizeDasha(b: BirthInput, c: Computed, fromIso?: string, yea
   };
 }
 
-type Monthly = { month: string; score: number; dasha: string };
+type Multipliers = {
+  /** Total multiplier applied to the dasha score: 1 + sum of (each enabled multiplier - 1) */
+  total: number;
+  /** Ashtakavarga strength of all transiting planets (average) */
+  ashtakavargaTransitAvg: number;
+  /** Ashtakavarga strength of the Mahadasha lord's transit */
+  mdLordAshtakavarga: number;
+  /** Ashtakavarga strength of the Antardasha lord's transit */
+  adLordAshtakavarga: number;
+  /** Navtara (Tara) of all transiting planets (average) */
+  navtaraTransitAvg: number;
+  /** Navtara of the Mahadasha lord's transit */
+  mdLordNavtara: number;
+  /** Navtara of the Antardasha lord's transit */
+  adLordNavtara: number;
+  /** Benefic/malefic lordship transits over Ascendant and Moon (average of all planets) */
+  lordshipTransitAvg: number;
+  /** Same for the Mahadasha and Antardasha lords (combined) */
+  lordshipMdAd: number;
+  /** Question-specific rules (Uttar only) */
+  timing?: number;
+};
+
+type Monthly = {
+  month: string;
+  dasha: string;
+  /** As plotted on the graph: clipped to ±100 */
+  score: number;
+  /** Before clipping; above 100 means the indicators stack up beyond the graph's limit */
+  uncappedScore: number;
+  /** Net Dasha Score of the running dasha before transits and question rules */
+  baseDashaScore: number;
+  multipliers: Multipliers;
+  /** Question-specific factors seen this month (Uttar only), with how many of the month's samples they applied to */
+  factors?: { factor: string; multiplier: number; samples: string }[];
+};
+
+type ScoredPoint = {
+  date: string; finalScore: number; rawScore: number; baseNds: number; M: number;
+  avgMultiplier: number; mdLordMultiplier: number; adLordMultiplier: number;
+  avgNavtaraMultiplier?: number; mdLordNavtaraMultiplier?: number; adLordNavtaraMultiplier?: number;
+  advAvgM: number; advMdAdM: number;
+  timingMultiplier?: number; timingBreakdown?: { name: string; value: number }[];
+  mdPlanet?: string; adPlanet?: string;
+};
+
+const round2 = (x: number) => Math.round(x * 100) / 100;
+const factorName = (name: string) => name.replace(/^(Job|Wealth|GoodTime): /, '');
+
+/** Which multipliers the default method settings actually include in the score. */
+export const MULTIPLIERS_IN_SCORE = {
+  ashtakavargaTransitAvg: !!DEFAULT_NDS_WEIGHTS.enableTransitMultiplier,
+  mdAdLordAshtakavarga: !!DEFAULT_NDS_WEIGHTS.enableMdAdTransitMultiplier,
+  navtaraTransitAvg: !!DEFAULT_NDS_WEIGHTS.enableNavtaraTransit,
+  mdAdLordNavtara: !!DEFAULT_NDS_WEIGHTS.enableNavtaraMdAd,
+  lordshipTransitAvg: !!DEFAULT_NDS_WEIGHTS.enableLordshipTransit,
+  lordshipMdAd: !!DEFAULT_NDS_WEIGHTS.enableLordshipMdAdTransit,
+  baseDashaScore: DEFAULT_NDS_WEIGHTS.enableBaseNdsInTransit ?? true,
+};
+
+const SCORE_FORMULA =
+  'score = baseDashaScore x multipliers.total (or baseDashaScore / multipliers.total when the dasha score is negative), then clipped to -100..+100 for the graph; uncappedScore is before clipping. ' +
+  'multipliers.total = 1 + the sum of (each multiplier marked true in multipliersInScore - 1), plus (timing - 1) for Uttar. A multiplier above 1 helps, below 1 hinders.';
+
+const MONTH_KEYS = ['finalScore', 'rawScore', 'baseNds', 'M', 'avgMultiplier', 'mdLordMultiplier', 'adLordMultiplier',
+  'avgNavtaraMultiplier', 'mdLordNavtaraMultiplier', 'adLordNavtaraMultiplier', 'advAvgM', 'advMdAdM', 'timingMultiplier'] as const;
+type MonthKey = (typeof MONTH_KEYS)[number];
 
 /** Averages 15-day points into calendar months within [from, to). */
-function monthly(points: { date: string; finalScore: number; mdPlanet?: string; adPlanet?: string }[], from: Date, to: Date): Monthly[] {
-  const buckets = new Map<string, { sum: number; n: number; dasha: string }>();
+function monthly(points: ScoredPoint[], from: Date, to: Date, withTiming = false): Monthly[] {
+  type Bucket = { n: number; sums: Record<MonthKey, number>; dasha: string; factors: Map<string, { n: number; value: number }> };
+  const buckets = new Map<string, Bucket>();
   for (const p of points) {
     const t = new Date(p.date);
     if (t < from || t >= to) continue;
     const key = p.date.slice(0, 7);
-    const b = buckets.get(key) ?? { sum: 0, n: 0, dasha: `${p.mdPlanet}/${p.adPlanet}` };
-    b.sum += p.finalScore;
+    let b = buckets.get(key);
+    if (!b) {
+      b = { n: 0, sums: Object.fromEntries(MONTH_KEYS.map((k) => [k, 0])) as Record<MonthKey, number>, dasha: `${p.mdPlanet}/${p.adPlanet}`, factors: new Map() };
+      buckets.set(key, b);
+    }
     b.n++;
-    buckets.set(key, b);
+    for (const k of MONTH_KEYS) b.sums[k] += (p[k] as number | undefined) ?? 1;
+    for (const r of p.timingBreakdown ?? []) {
+      const prev = b.factors.get(r.name);
+      b.factors.set(r.name, { n: (prev?.n ?? 0) + 1, value: r.value });
+    }
   }
-  return [...buckets.entries()].map(([month, b]) => ({ month, score: round(b.sum / b.n), dasha: b.dasha }));
+  return [...buckets.entries()].map(([month, b]) => {
+    const avg = (k: MonthKey) => b.sums[k] / b.n;
+    return {
+      month,
+      dasha: b.dasha,
+      score: round(avg('finalScore')),
+      uncappedScore: round(avg('rawScore')),
+      baseDashaScore: round(avg('baseNds')),
+      multipliers: {
+        total: round2(avg('M')),
+        ashtakavargaTransitAvg: round2(avg('avgMultiplier')),
+        mdLordAshtakavarga: round2(avg('mdLordMultiplier')),
+        adLordAshtakavarga: round2(avg('adLordMultiplier')),
+        navtaraTransitAvg: round2(avg('avgNavtaraMultiplier')),
+        mdLordNavtara: round2(avg('mdLordNavtaraMultiplier')),
+        adLordNavtara: round2(avg('adLordNavtaraMultiplier')),
+        lordshipTransitAvg: round2(avg('advAvgM')),
+        lordshipMdAd: round2(avg('advMdAdM')),
+        ...(withTiming ? { timing: round2(avg('timingMultiplier')) } : {}),
+      },
+      ...(withTiming
+        ? {
+            factors: [...b.factors.entries()]
+              .sort((x, y) => y[1].n - x[1].n || Math.abs(y[1].value - 1) - Math.abs(x[1].value - 1))
+              .map(([name, f]) => ({ factor: factorName(name), multiplier: round2(f.value), samples: `${f.n}/${b.n}` })),
+          }
+        : {}),
+    };
+  });
 }
 
-/** Stretches of consecutive months at or above a threshold, best first. */
+/** Stretches of consecutive strong months, ranked by the uncapped score so capped months can still be told apart. */
 function bestWindows(months: Monthly[], limit = 5) {
   if (months.length === 0) return [];
-  const sorted = [...months].map((m) => m.score).sort((a, b) => b - a);
+  const sorted = months.map((m) => m.uncappedScore).sort((a, b) => b - a);
   const threshold = Math.max(10, sorted[Math.floor(sorted.length * 0.25)] ?? 0);
-  const windows: { from: string; to: string; averageScore: number; peakScore: number; dasha: string }[] = [];
+  const windows: {
+    from: string; to: string; averageScore: number; averageUncappedScore: number; peakUncappedScore: number;
+    averageMultiplier: number; dasha: string; mainFactors?: string[];
+  }[] = [];
   let run: Monthly[] = [];
   const flush = () => {
     if (run.length) {
+      const counts = new Map<string, number>();
+      for (const m of run) {
+        for (const f of m.factors ?? []) {
+          const label = `${f.factor} (x${f.multiplier})`;
+          counts.set(label, (counts.get(label) ?? 0) + 1);
+        }
+      }
+      const mainFactors = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([f]) => f);
       windows.push({
         from: run[0].month,
         to: run[run.length - 1].month,
         averageScore: round(run.reduce((s, m) => s + m.score, 0) / run.length),
-        peakScore: Math.max(...run.map((m) => m.score)),
+        averageUncappedScore: round(run.reduce((s, m) => s + m.uncappedScore, 0) / run.length),
+        peakUncappedScore: Math.max(...run.map((m) => m.uncappedScore)),
+        averageMultiplier: round2(run.reduce((s, m) => s + m.multipliers.total, 0) / run.length),
         dasha: [...new Set(run.map((m) => m.dasha))].join(', '),
+        ...(mainFactors.length ? { mainFactors } : {}),
       });
     }
     run = [];
   };
   for (const m of months) {
-    if (m.score >= threshold) run.push(m);
+    if (m.uncappedScore >= threshold) run.push(m);
     else flush();
   }
   flush();
-  return windows.sort((a, b) => b.averageScore - a.averageScore).slice(0, limit);
+  return windows.sort((a, b) => b.averageUncappedScore - a.averageUncappedScore).slice(0, limit);
 }
 
 function monthWindow(fromIso: string | undefined, months: number) {
@@ -259,36 +375,54 @@ export function summarizeTaraNirnay(b: BirthInput, c: Computed & { taraNirnay: T
   const scored = c.taraNirnay.transitTimeSeries.map((p) => scoreTransitPoint(p, DEFAULT_NDS_WEIGHTS));
   const series = monthly(scored, from, to);
 
-  // Dasha-only Net Dasha Score, averaged per Mahadasha/Antardasha
-  const groups: { dasha: string; start: string; sum: number; n: number }[] = [];
+  // Dasha-only Net Dasha Score per Mahadasha/Antardasha, with how each
+  // lord's score is made up (the same components as the Tara Nirnay table)
+  const groups: { dasha: string; start: string; sum: number; n: number; first: any }[] = [];
   for (const p of c.taraNirnay.dashaTimeSeries) {
     const label = `${p.mdPlanet}/${p.adPlanet}`;
     const last = groups[groups.length - 1];
     if (last && last.dasha === label) { last.sum += p.percentage; last.n++; }
-    else groups.push({ dasha: label, start: p.date, sum: p.percentage, n: 1 });
+    else groups.push({ dasha: label, start: p.date, sum: p.percentage, n: 1, first: p });
   }
+  const lordScore = (r: any) =>
+    r && {
+      percentage: round(r.percentage),
+      netScore: round(r.netScore),
+      maxPossible: round(r.maxPossible),
+      components: Object.fromEntries(Object.entries(r.breakdown ?? {}).map(([k, v]) => [k, round(v as number)])),
+    };
   const inWindow = groups
     .map((g, i) => ({ g, end: groups[i + 1]?.start }))
     .filter(({ g, end }) => new Date(g.start) < to && (!end || new Date(end) > from))
-    .map(({ g, end }) => ({ dasha: g.dasha, from: day(g.start), to: end ? day(end) : undefined, averageNds: round(g.sum / g.n) }));
+    .map(({ g, end }) => ({
+      dasha: g.dasha,
+      from: day(g.start),
+      to: end ? day(end) : undefined,
+      averageNds: round(g.sum / g.n),
+      mahadashaLord: lordScore(g.first.mdResult),
+      antardashaLord: lordScore(g.first.adResult),
+    }));
 
   const now = Date.now();
   const current = scored.reduce((best: any, p) => (Math.abs(new Date(p.date).getTime() - now) < Math.abs(new Date(best.date).getTime() - now) ? p : best), scored[0]);
 
   return {
     explanation:
-      'Net Dasha Flow (NDF) scores how favourable the running dasha is, from -100 (very difficult) to +100 (very favourable). ' +
-      'transitWeightedScore also weights it by the live transits of the dasha lords, as on the Tara Nirnay graph. Default method settings.',
+      'Net Dasha Flow (NDF) scores how favourable the running dasha is, from -100 (very difficult) to +100 (very favourable), weighted by the live transits as on the Tara Nirnay graph. ' +
+      SCORE_FORMULA + ' Default method settings.',
+    multipliersInScore: MULTIPLIERS_IN_SCORE,
     now: current && {
       dasha: `${current.mdPlanet}/${current.adPlanet}/${current.pdPlanet}`,
       transitWeightedScore: round(current.finalScore),
+      uncappedScore: round(current.rawScore),
       baseDashaScore: round(current.baseNds),
+      multiplierTotal: round2(current.M),
     },
     window: { from: day(from.toISOString()), to: day(to.toISOString()) },
     dashaPeriods: inWindow,
     monthlyTransitWeightedScore: series,
     bestWindows: bestWindows(series),
-    hardestMonths: [...series].sort((a, b) => a.score - b.score).slice(0, 3),
+    hardestMonths: [...series].sort((a, b) => a.uncappedScore - b.uncappedScore).slice(0, 3),
     chartLink: chartLinkFor(b, c.location, 'TaraNirnay'),
   };
 }
@@ -320,14 +454,16 @@ export function summarizeTiming(
 
   const { from, to } = monthWindow(fromIso, months);
   const scored = timed.map((p) => scoreTransitPoint(p, DEFAULT_NDS_WEIGHTS));
-  const series = monthly(scored, from, to);
+  const series = monthly(scored, from, to, true);
   const labels = { job: 'getting a job or career progress', wealth: 'gaining wealth', goodTime: 'a generally good period' };
 
   return {
     question: labels[question],
     explanation:
-      'Score per month from -100 to +100, as on the Uttar (Timing of Events) graph: Net Dasha Flow weighted by transits and by the rules for this question. ' +
-      'Higher means more supportive. bestWindows are the strongest stretches of consecutive months.',
+      'Per month, as on the Uttar (Timing of Events) graph. ' + SCORE_FORMULA +
+      ' multipliers.timing is the part from the question rules; factors lists each rule that applied, with its multiplier and in how many of the month samples it applied. ' +
+      'bestWindows are the strongest stretches of consecutive months, ranked by uncappedScore.',
+    multipliersInScore: { ...MULTIPLIERS_IN_SCORE, timing: true },
     window: { from: day(from.toISOString()), to: day(to.toISOString()) },
     bestWindows: bestWindows(series),
     monthlyScore: series,
