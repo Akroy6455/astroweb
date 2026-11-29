@@ -1,7 +1,7 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
     function isAdmin() {
       return request.auth != null && (
         request.auth.token.email == 'adarsh6455@gmail.com' ||
@@ -12,17 +12,46 @@ service cloud.firestore {
     function isOwner(userId) {
       return request.auth != null && request.auth.uid == userId;
     }
-    
+
+    // Fields this write changes (works for both create and update)
+    function changedKeys() {
+      return resource == null
+        ? request.resource.data.keys().toSet()
+        : request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // True when `field` goes up by exactly 1 (starting from 0 if missing)
+    function incrementsByOne(field) {
+      return request.resource.data[field] ==
+        (resource == null ? 0 : resource.data.get(field, 0)) + 1;
+    }
+
+    function hasLiked(blogId) {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/blogs/$(blogId)/likes/$(request.auth.uid));
+    }
+
     match /ml_datasets/{datasetId} {
       allow create: if request.auth != null;
       allow read, update, delete: if isAdmin();
     }
-    
+
+    // Counters: only admins read or edit freely; anyone (signed in or not)
+    // may bump a counter by exactly 1.
     match /stats/{statId} {
-      allow read: if isAdmin();
-      allow write: if request.auth != null;
+      allow read, write: if isAdmin();
+
+      // Charts generated (stats/global)
+      allow create, update: if statId == 'global'
+        && changedKeys().hasOnly(['chartsGenerated'])
+        && incrementsByOne('chartsGenerated');
+
+      // Daily visitors (stats/visitors_YYYY-MM-DD)
+      allow create, update: if statId.matches('visitors_[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && changedKeys().hasOnly(['count', 'date'])
+        && incrementsByOne('count');
     }
-    
+
     // Users: admin can read/write ANY user doc, user can read/write their own
     match /users/{userId} {
       allow read, write: if isAdmin() || isOwner(userId);
@@ -36,12 +65,35 @@ service cloud.firestore {
     match /blogs/{blogId} {
       allow read: if true;
       allow write: if isAdmin();
+
+      // A signed-in user who has recorded their like may raise `likes` by 1
+      allow create, update: if hasLiked(blogId)
+        && changedKeys().hasOnly(['likes'])
+        && incrementsByOne('likes');
     }
 
-    match /blogs/{blogId}/{document=**} {
-      allow read, write: if request.auth != null;
+    // One like document per user, written only by that user
+    match /blogs/{blogId}/likes/{userId} {
+      allow read: if request.auth != null;
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['likedAt']);
+      allow delete: if isAdmin();
     }
-    
+
+    // Comments: public to read; signed-in users post as themselves
+    match /blogs/{blogId}/comments/{commentId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['text', 'authorId', 'authorName', 'authorPhoto', 'timestamp'])
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.timestamp == request.time;
+      allow delete: if isAdmin()
+        || (request.auth != null && resource.data.authorId == request.auth.uid);
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

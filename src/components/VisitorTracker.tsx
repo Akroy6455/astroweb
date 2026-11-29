@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { db } from '@/lib/firebaseClient';
-import { doc, getDoc, setDoc, increment } from 'firebase/firestore';
+import { doc, setDoc, increment } from 'firebase/firestore';
 import { DateTime } from 'luxon';
 
 export default function VisitorTracker() {
@@ -17,12 +17,9 @@ export default function VisitorTracker() {
       const statRef = doc(db, 'stats', `visitors_${today}`);
 
       try {
-        const snap = await getDoc(statRef);
-        if (snap.exists()) {
-          await setDoc(statRef, { count: increment(1) }, { merge: true });
-        } else {
-          await setDoc(statRef, { count: 1, date: today });
-        }
+        // Single write: visitors can't read stats (admin only), so no getDoc first.
+        // increment(1) also creates the doc with count 1 on the first visit of the day.
+        await setDoc(statRef, { count: increment(1), date: today }, { merge: true });
         sessionStorage.setItem('tara_tracked_visitor', 'true');
       } catch (err) {
         console.error('Failed to track visitor', err);
