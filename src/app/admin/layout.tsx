@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { auth } from '@/lib/firebaseClient';
 import { onAuthStateChanged } from 'firebase/auth';
-
-const ADMIN_EMAILS = ['adarsh6455@gmail.com', 'akroy6455@gmail.com'];
+import { isAdminUser } from '@/lib/admin';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
@@ -16,8 +15,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       router.push('/');
       return;
     }
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user && user.email && ADMIN_EMAILS.includes(user.email)) {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (await isAdminUser(user)) {
         setIsAuthorized(true);
       } else {
         setIsAuthorized(false);

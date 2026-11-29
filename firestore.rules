@@ -2,10 +2,14 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Admins carry the `admin: true` custom claim (set with
+    // scripts/set-admin-claim.mjs). The email list is a temporary fallback
+    // until both admins have signed in again with the claim; remove it then.
     function isAdmin() {
       return request.auth != null && (
-        request.auth.token.email == 'adarsh6455@gmail.com' ||
-        request.auth.token.email == 'akroy6455@gmail.com'
+        request.auth.token.admin == true ||
+        (request.auth.token.email_verified == true &&
+          request.auth.token.email in ['adarsh6455@gmail.com', 'akroy6455@gmail.com'])
       );
     }
 
@@ -26,14 +30,62 @@ service cloud.firestore {
         (resource == null ? 0 : resource.data.get(field, 0)) + 1;
     }
 
-    function hasLiked(blogId) {
-      return request.auth != null &&
-        exists(/databases/$(database)/documents/blogs/$(blogId)/likes/$(request.auth.uid));
+    // A map field that exists and holds only the listed keys
+    function mapWithOnly(field, allowed) {
+      return request.resource.data[field] is map
+        && request.resource.data[field].keys().hasOnly(allowed);
     }
 
+    function blogPath(blogId) {
+      return /databases/$(database)/documents/blogs/$(blogId);
+    }
+
+    function likePath(blogId) {
+      return /databases/$(database)/documents/blogs/$(blogId)/likes/$(request.auth.uid);
+    }
+
+    function likesBefore(blogId) {
+      return exists(blogPath(blogId)) ? get(blogPath(blogId)).data.get('likes', 0) : 0;
+    }
+
+    // Chart feature snapshots saved by signed-in users for model training.
+    // Only the exact shape produced by src/lib/ml_features.ts is accepted.
     match /ml_datasets/{datasetId} {
-      allow create: if request.auth != null;
       allow read, update, delete: if isAdmin();
+      allow create: if request.auth != null
+        // Document ID is the ISO timestamp, e.g. 2026-11-29T06:34:58.356Z
+        && datasetId.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z')
+        && request.resource.data.keys().hasOnly([
+             'timestamp_id', 'dynamic_anchors', 'relative_placements', 'bhavat_bhavam',
+             'ashtakavarga', 'motion_state', 'shadbala_strength', 'dispositor_chain',
+             'savedBy', 'savedAt'])
+        && request.resource.data.timestamp_id == datasetId
+        && request.resource.data.savedBy == request.auth.uid
+        && request.resource.data.savedAt == request.time
+        && mapWithOnly('dynamic_anchors', [
+             'd1_ascendant_pada', 'd9_ascendant_rasi', 'sun_pada', 'moon_pada', 'mars_pada',
+             'mercury_pada', 'jupiter_pada', 'venus_pada', 'saturn_pada', 'rahu_pada', 'ketu_pada'])
+        && mapWithOnly('relative_placements', [
+             'sun_house', 'moon_house', 'mars_house', 'mercury_house', 'jupiter_house',
+             'venus_house', 'saturn_house', 'rahu_house', 'ketu_house'])
+        && mapWithOnly('bhavat_bhavam', [
+             'lord_1_in_house', 'lord_2_in_house', 'lord_3_in_house', 'lord_4_in_house',
+             'lord_5_in_house', 'lord_6_in_house', 'lord_7_in_house', 'lord_8_in_house',
+             'lord_9_in_house', 'lord_10_in_house', 'lord_11_in_house', 'lord_12_in_house'])
+        && mapWithOnly('ashtakavarga', ['sav_scores'])
+        && request.resource.data.ashtakavarga.get('sav_scores', []) is list
+        && request.resource.data.ashtakavarga.get('sav_scores', []).size() <= 12
+        && mapWithOnly('motion_state', [
+             'sun_speed', 'moon_speed', 'mars_speed', 'mercury_speed', 'jupiter_speed',
+             'venus_speed', 'saturn_speed'])
+        && mapWithOnly('shadbala_strength', [
+             'sun_strength', 'moon_strength', 'mars_strength', 'mercury_strength',
+             'jupiter_strength', 'venus_strength', 'saturn_strength'])
+        && mapWithOnly('dispositor_chain', [
+             'sun_dispositor_in_house', 'moon_dispositor_in_house', 'mars_dispositor_in_house',
+             'mercury_dispositor_in_house', 'jupiter_dispositor_in_house',
+             'venus_dispositor_in_house', 'saturn_dispositor_in_house',
+             'rahu_dispositor_in_house', 'ketu_dispositor_in_house']);
     }
 
     // Counters: only admins read or edit freely; anyone (signed in or not)
@@ -66,17 +118,24 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
 
-      // A signed-in user who has recorded their like may raise `likes` by 1
-      allow create, update: if hasLiked(blogId)
+      // The like counter may only go up by 1, and only in the same batched
+      // write that creates this user's like record. Like records can't be
+      // changed or re-created, so each user adds at most one like per post.
+      allow create, update: if request.auth != null
+        && !exists(likePath(blogId))
+        && existsAfter(likePath(blogId))
         && changedKeys().hasOnly(['likes'])
         && incrementsByOne('likes');
     }
 
-    // One like document per user, written only by that user
+    // One like record per user, written only by that user, together with
+    // the +1 on the post's counter.
     match /blogs/{blogId}/likes/{userId} {
       allow read: if request.auth != null;
       allow create: if isOwner(userId)
-        && request.resource.data.keys().hasOnly(['likedAt']);
+        && request.resource.data.keys().hasOnly(['likedAt'])
+        && request.resource.data.likedAt == request.time
+        && getAfter(blogPath(blogId)).data.get('likes', 0) == likesBefore(blogId) + 1;
       allow delete: if isAdmin();
     }
 

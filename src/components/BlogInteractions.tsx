@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { db, auth, googleProvider } from '@/lib/firebaseClient';
-import { doc, getDoc, setDoc, collection, query, orderBy, onSnapshot, increment, addDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, writeBatch, collection, query, orderBy, onSnapshot, increment, addDoc, serverTimestamp } from 'firebase/firestore';
 import { signInWithPopup, onAuthStateChanged, User } from 'firebase/auth';
 import { Heart, MessageCircle, LogIn, Send } from 'lucide-react';
 import { DateTime } from 'luxon';
@@ -69,8 +69,13 @@ export default function BlogInteractions({ slug, initialLikes }: { slug: string,
     setLikes(prev => prev + 1); // Optimistic UI
 
     try {
-      await setDoc(doc(db, `blogs/${slug}/likes`, user.uid), { likedAt: serverTimestamp() });
-      await setDoc(doc(db, 'blogs', slug), { likes: increment(1) }, { merge: true });
+      // The like record and the +1 must be saved together: the Firestore
+      // rules only allow the counter to rise in the same write that creates
+      // this user's like record, which limits everyone to one like per post.
+      const batch = writeBatch(db);
+      batch.set(doc(db, `blogs/${slug}/likes`, user.uid), { likedAt: serverTimestamp() });
+      batch.set(doc(db, 'blogs', slug), { likes: increment(1) }, { merge: true });
+      await batch.commit();
     } catch (err) {
       console.error(err);
       setHasLiked(false);

@@ -7,8 +7,7 @@ import { collection, doc, getDoc, getDocs, query, orderBy, updateDoc } from 'fir
 import { ShieldAlert, Users, Activity, LogIn, Clock, Eye, LayoutDashboard, FileText, Sparkles } from 'lucide-react';
 import { DateTime } from 'luxon';
 import BlogManager from '@/components/admin/BlogManager';
-
-const ADMIN_EMAILS = ['adarsh6455@gmail.com', 'akroy6455@gmail.com'];
+import { isAdminUser } from '@/lib/admin';
 
 interface UserData {
   uid: string;
@@ -23,6 +22,7 @@ interface UserData {
 export default function AdminDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
   
   const [activeTab, setActiveTab] = useState<'dashboard' | 'blogs'>('dashboard');
 
@@ -34,7 +34,9 @@ export default function AdminDashboard() {
     if (!auth) return;
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
-      if (currentUser && ADMIN_EMAILS.includes(currentUser.email || '')) {
+      const admin = await isAdminUser(currentUser);
+      setIsAdmin(admin);
+      if (admin) {
         await fetchAdminData();
       }
       setLoading(false);
@@ -107,7 +109,7 @@ export default function AdminDashboard() {
     );
   }
 
-  if (!ADMIN_EMAILS.includes(user.email || '')) {
+  if (!isAdmin) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
         <div className="glass-panel p-8 rounded-xl max-w-md w-full text-center border-red-500/30 border">
