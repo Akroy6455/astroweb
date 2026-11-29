@@ -51,7 +51,6 @@ export interface NDSWeights {
   navtaraPoints?: number[];
   beneficShastiamsaPoints?: number;
   maleficShastiamsaPoints?: number;
-  advancedJupSatConjunctPoints?: number;
   advanced8th9thLordPoints?: number;
   advancedYamaDispositorPoints?: number;
   advancedGulikaDispositorPoints?: number;
@@ -59,6 +58,7 @@ export interface NDSWeights {
   advancedKendraYogaPoints?: number;
   advancedBadhakaPoints?: number;
   advancedBadhakaWithNodePoints?: number;
+  advancedDhrishtiMultiplier?: number;
   rahuKetuMoonConjunct?: number;
   version?: number;
   timingOptions?: TimingOptions;
@@ -184,7 +184,6 @@ export const DEFAULT_NDS_WEIGHTS: NDSWeights = {
   navamshaBenefic: 50,
   navamshaMalefic: -50,
   rahuKetuMoonConjunct: -50,
-  advancedJupSatConjunctPoints: 100,
   advanced8th9thLordPoints: 100,
   advancedYamaDispositorPoints: 100,
   advancedGulikaDispositorPoints: -100,
@@ -192,6 +191,7 @@ export const DEFAULT_NDS_WEIGHTS: NDSWeights = {
   advancedKendraYogaPoints: 80,
   advancedBadhakaPoints: -80,
   advancedBadhakaWithNodePoints: -80,
+  advancedDhrishtiMultiplier: 1.0,
   version: 4,
   dashaNavtaraBasePoint: 'Moon',
   lordshipBaseAscendant: 'Lagna',
@@ -915,7 +915,6 @@ export function getMutualPlacement(mdLord: Planet, adLord: Planet, yogaState: Yo
     const adHouse = yogaState.planets[adLord].house;
 
     const forward = ((adHouse - mdHouse + 12) % 12) + 1;
-    const reverse = ((mdHouse - adHouse + 12) % 12) + 1;
 
     const scoreDistance = (d: number): { key: keyof NDSWeights, val: number } => {
       switch (d) {
@@ -935,14 +934,11 @@ export function getMutualPlacement(mdLord: Planet, adLord: Planet, yogaState: Yo
       }
     };
 
-    const fwd = scoreDistance(forward);
-    const rev = scoreDistance(reverse);
-
-    const selected = Math.abs(fwd.val) >= Math.abs(rev.val) ? { dist: forward, ...fwd } : { dist: reverse, ...rev };
+    const selected = { dist: forward, ...scoreDistance(forward) };
     
     if (selected.val !== 0) {
       score += selected.val;
-      conditions.push({ key: selected.key as keyof NDSWeights, name: `Mutual Placement (${selected.dist} houses apart)`, value: selected.val });
+      conditions.push({ key: selected.key as keyof NDSWeights, name: `Mutual Placement (${selected.dist} houses from MD)`, value: selected.val });
     }
   }
 
@@ -1278,6 +1274,46 @@ function isShubhaKartari(planetObj: any, positions: any[]): boolean {
   
   return false;
 }
+function getAspectPercentage(aspector: string, aspectorLong: number, aspectedLong: number): number {
+  let a = (aspectedLong - aspectorLong) % 360;
+  if (a < 0) a += 360;
+
+  let val = 0;
+  if (a >= 30 && a < 60) {
+    val = (a - 30) / 2;
+  } else if (a >= 60 && a < 90) {
+    val = (a - 60) + 15;
+  } else if (a >= 90 && a < 120) {
+    val = (120 - a) / 2 + 30;
+  } else if (a >= 120 && a < 150) {
+    val = 150 - a;
+  } else if (a >= 150 && a < 180) {
+    val = (a - 150) * 2;
+  } else if (a >= 180 && a < 300) {
+    val = (300 - a) / 2;
+  }
+
+  if (aspector === 'Mars') {
+    if (a >= 60 && a < 90) val = 15 + (a - 60) * 1.5;
+    else if (a >= 90 && a < 120) val = 60 - (a - 90);
+    else if (a >= 180 && a < 210) val = 60;
+    else if (a >= 210 && a < 240) val = 60 - (a - 210);
+  } else if (aspector === 'Jupiter' || aspector === 'Rahu' || aspector === 'Ketu') {
+    if (a >= 90 && a < 120) val = 45 + (a - 90) / 2;
+    else if (a >= 120 && a < 150) val = 60 - 2 * (a - 120);
+    else if (a >= 210 && a < 240) val = 45 + (a - 210) / 2;
+    else if (a >= 240 && a < 270) val = 60 - 1.5 * (a - 240);
+  } else if (aspector === 'Saturn') {
+    if (a >= 30 && a < 60) val = 2 * (a - 30);
+    else if (a >= 60 && a < 90) val = 60 - (a - 60) / 2;
+    else if (a >= 240 && a < 270) val = 30 + (a - 240);
+    else if (a >= 270 && a < 300) val = 2 * (300 - a);
+  }
+
+  val = Math.min(60, Math.max(0, val));
+  return Math.round((val / 60) * 100);
+}
+
 export function getAdvancedModifiers(planet: Planet, positions: any[], w: NDSWeights, dashaLevel?: 'MD' | 'AD' | 'PD', yogaState?: YogaState): { score: number, conditions: AppliedCondition[] } {
   if (w.disabledParams?.advancedRules) return { score: 0, conditions: [] };
   let score = 0;
@@ -1409,84 +1445,9 @@ export function getAdvancedModifiers(planet: Planet, positions: any[], w: NDSWei
     }
   }
 
-  // Advanced Jup/Sat Conjunct Rule
-  if ((planet === 'Jupiter' || planet === 'Saturn') && w.advancedJupSatConjunctPoints) {
-    if (isConjunctWithoutPlanetBetween('Jupiter', 'Saturn', positions, 10)) {
-      const pts = planet === 'Saturn' ? w.advancedJupSatConjunctPoints : -w.advancedJupSatConjunctPoints;
-      score += pts;
-      conditions.push({ key: 'advancedJupSatConjunctPoints', name: 'Jup/Sat Close Conjunction', value: pts });
-    }
-  }
 
 
 
-  if (yogaState && (w.advancedBeneficAsc || w.advancedMaleficAsc || w.advancedBeneficMoon || w.advancedMaleficMoon)) {
-    const planetInfo = yogaState.planets[planet];
-    if (planetInfo) {
-      const pDignity = planetInfo.dignity;
-      const pHouseAsc = planetInfo.house;
-      const isExalted = pDignity === 'Exaltation' || pDignity === 'Deep Exaltation';
-      const isDebilitated = pDignity === 'Debilitation' || pDignity === 'Deep Debilitation';
-      const isOwn = pDignity === 'Own Sign' || pDignity === 'Moolatrikona';
-
-      // --- Ascendant Check ---
-      let is159LordAsc = false;
-      let is6812LordAsc = false;
-      for (const h of [1, 5, 9]) { if (yogaState.houses[h as House]?.lord === planet) is159LordAsc = true; }
-      for (const h of [6, 8, 12]) { if (yogaState.houses[h as House]?.lord === planet) is6812LordAsc = true; }
-
-      const in159Asc = [1, 5, 9].includes(pHouseAsc);
-      const in6812Asc = [6, 8, 12].includes(pHouseAsc);
-
-      if (w.advancedBeneficAsc) {
-        if ((is159LordAsc && (isExalted || isOwn || in159Asc)) || (is6812LordAsc && (isDebilitated || in6812Asc))) {
-          score += w.advancedBeneficAsc;
-          conditions.push({ key: 'advancedBeneficAsc', name: 'Benefic Placement from Ascendant', value: w.advancedBeneficAsc });
-        }
-      }
-      if (w.advancedMaleficAsc) {
-        if ((is6812LordAsc && (isExalted || in159Asc)) || (is159LordAsc && (isDebilitated || in6812Asc))) {
-          score += w.advancedMaleficAsc;
-          conditions.push({ key: 'advancedMaleficAsc', name: 'Malefic Placement from Ascendant', value: w.advancedMaleficAsc });
-        }
-      }
-
-      // --- Moon Check ---
-      const moonPos = positions.find(p => (p.planet || p.name) === 'Moon');
-      if (moonPos && typeof moonPos.longitude === 'number' && typeof pPos?.longitude === 'number') {
-        const moonRasi = Math.floor(moonPos.longitude / 30);
-        const pRasi = Math.floor(pPos.longitude / 30);
-        const pHouseMoon = ((pRasi - moonRasi + 12) % 12) + 1;
-        const in159Moon = [1, 5, 9].includes(pHouseMoon);
-        const in6812Moon = [6, 8, 12].includes(pHouseMoon);
-
-        const ZODIAC_LORDS = ['Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Saturn', 'Jupiter'];
-        let is159LordMoon = false;
-        let is6812LordMoon = false;
-
-        for (let i = 0; i < 12; i++) {
-          if (ZODIAC_LORDS[i] === planet) {
-            const hFromMoon = ((i - moonRasi + 12) % 12) + 1;
-            if ([1, 5, 9].includes(hFromMoon)) is159LordMoon = true;
-            if ([6, 8, 12].includes(hFromMoon)) is6812LordMoon = true;
-          }
-        }
-
-        if (w.advancedBeneficMoon) {
-          if ((is159LordMoon && (isExalted || isOwn || in159Moon)) || (is6812LordMoon && (isDebilitated || in6812Moon))) {
-            score += w.advancedBeneficMoon;
-            conditions.push({ key: 'advancedBeneficMoon', name: 'Benefic Placement from Moon', value: w.advancedBeneficMoon });
-          }
-        }
-        if (w.advancedMaleficMoon) {
-          if ((is6812LordMoon && (isExalted || in159Moon)) || (is159LordMoon && (isDebilitated || in6812Moon))) {
-            score += w.advancedMaleficMoon;
-            conditions.push({ key: 'advancedMaleficMoon', name: 'Malefic Placement from Moon', value: w.advancedMaleficMoon });
-          }
-        }
-      }
-    }
-  }
   // Advanced Yamaghantak Dispositor Rule
   if (w.advancedYamaDispositorPoints) {
     const yama = positions.find(p => p.name === 'Yamaghantak');
@@ -1584,6 +1545,46 @@ export function getAdvancedModifiers(planet: Planet, positions: any[], w: NDSWei
     if (w.advancedKendraYogaPoints && isMalefic && ownsKendra && placedInKendra) {
       score += w.advancedKendraYogaPoints;
       conditions.push({ key: 'advancedKendraYogaPoints', name: 'Kendra-Adhipati Yoga', value: w.advancedKendraYogaPoints });
+    }
+  }
+
+  const dhrishtiMult = w.advancedDhrishtiMultiplier ?? 1.0;
+  if (dhrishtiMult > 0 && !w.disabledParams?.advancedDhrishtiMultiplier && yogaState && pPos && planet !== 'Rahu' && planet !== 'Ketu') {
+    const SIGNS_ARRAY = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
+    const aspectorLong = pPos.longitude;
+    
+    for (let h = 1; h <= 12; h++) {
+      const targetSign = yogaState.houses[h as House]?.sign;
+      if (!targetSign) continue;
+
+      const isEx = isExalted(planet, targetSign);
+      const isOwn = isOwnSign(planet, targetSign);
+      const isDeb = isDebilitated(planet, targetSign);
+
+      if (isEx || isOwn || isDeb) {
+        const targetSignIdx = SIGNS_ARRAY.indexOf(targetSign);
+        if (targetSignIdx === -1) continue;
+        
+        const targetLong = targetSignIdx * 30 + 15; // Midpoint of the Rasi
+        const aspectPct = getAspectPercentage(planet, aspectorLong, targetLong);
+
+        if (aspectPct > 0) {
+          let rawPoints = aspectPct * dhrishtiMult;
+          if (planet === 'Saturn' || planet === 'Mars' || planet === 'Jupiter') {
+            rawPoints = parseFloat((rawPoints / 3).toFixed(2));
+          } else {
+            rawPoints = parseFloat(rawPoints.toFixed(2));
+          }
+
+          if (isEx || isOwn) {
+            score += rawPoints;
+            conditions.push({ key: 'advancedDhrishtiMultiplier', name: `Aspects ${targetSign} (${isEx ? 'Exalted' : 'Own'})`, value: rawPoints });
+          } else if (isDeb) {
+            score -= rawPoints;
+            conditions.push({ key: 'advancedDhrishtiMultiplier', name: `Aspects ${targetSign} (Debilitated)`, value: -rawPoints });
+          }
+        }
+      }
     }
   }
 

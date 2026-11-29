@@ -33,7 +33,6 @@ const DESCRIPTIONS: Partial<Record<keyof NDSWeights, string>> = {
   functionalBenefic: "Applied if the planet is a Functional Benefic for the Lagna.",
   functionalMalefic: "Applied if the planet is a Functional Malefic for the Lagna.",
   rahuKetuYogKaraka: "Applied to Rahu/Ketu if placed in Kendra and aspected/conjoined by Trikon lord, or in Trikon and aspected/conjoined by Kendra lord.",
-  advancedJupSatConjunctPoints: "When Jupiter is conjuct Saturn and difference is less than 10 degree and no planet is between them.",
   advanced8th9thLordPoints: "When 8th lord is conjuct 9th lord and no planet is between them and difference is less than 10 degrees OR they exchange rasis OR they aspect each other.",
   advancedYamaDispositorPoints: "Points added to the Dasha scores if the planet is the Dispositor of Yamaghantak.",
   advancedGulikaDispositorPoints: "Points added to the Dasha scores if the planet is the Dispositor of Gulika.",
@@ -231,7 +230,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
     {
       title: 'Module 9: Advanced Rules',
       keys: [
-        'rahuKetuMoonConjunct', 'advancedJupSatConjunctPoints', 'advanced8th9thLordPoints',
+        'rahuKetuMoonConjunct', 'advanced8th9thLordPoints',
         'advancedYamaDispositorPoints', 'advancedGulikaDispositorPoints',
         'advancedKendraDoshaPoints', 'advancedKendraYogaPoints'
       ]
@@ -671,6 +670,41 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                 </div>
               </div>
             )}
+            
+            <div style={{ padding: '1rem', background: 'var(--bg-secondary)', borderRadius: '8px', marginTop: '0.75rem', border: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem' }}>
+                <h5 style={{ margin: 0, fontSize: '0.85rem', color: 'var(--foreground)' }}>Advanced Sliders</h5>
+                <span title="Drishti (aspect) cast by the MD/AD lord onto its Exalted or Own sign is added to its score. Aspect onto its Debilitated sign is subtracted. Rahu/Ketu excluded. Saturn/Mars/Jupiter divided by 3 to equalize." style={{ cursor: 'help', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '16px', height: '16px', borderRadius: '50%', background: 'var(--border)', fontSize: '10px', fontWeight: 'bold' }}>i</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--foreground)' }}>Dignified Drishti Multiplier</span>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="0"
+                    max="5"
+                    value={localWeights.advancedDhrishtiMultiplier ?? 1.0}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value);
+                      if (!isNaN(val)) setLocalWeights(prev => ({ ...prev, advancedDhrishtiMultiplier: val }));
+                    }}
+                    style={{
+                      width: '60px', padding: '2px 4px', background: 'var(--bg)',
+                      border: '1px solid var(--border)', color: 'var(--foreground)',
+                      borderRadius: '4px', textAlign: 'right'
+                    }}
+                  />
+                </div>
+                <input 
+                  type="range" 
+                  min="0" max="5" step="0.1"
+                  value={localWeights.advancedDhrishtiMultiplier ?? 1.0} 
+                  onChange={(e) => setLocalWeights(prev => ({ ...prev, advancedDhrishtiMultiplier: parseFloat(e.target.value) }))}
+                  style={{ width: '100%', accentColor: 'var(--primary)' }}
+                />
+              </div>
+            </div>
 
           </div>
         </div>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import PanchangQuartzClock from './PanchangQuartzClock';
-import { getPanchangClockDataAction } from '@/app/actions';
+import { getPanchangClockDataAction, getTodayPanchangAction } from '@/app/actions';
 
 interface PanchangTabProps {
   data: any;
@@ -19,6 +19,9 @@ export default function PanchangTab({ data, lat, lon, ayanamsha }: PanchangTabPr
   const [clockLat, setClockLat] = useState<number>(lat);
   const [clockLon, setClockLon] = useState<number>(lon);
 
+  const [todayPanchang, setTodayPanchang] = useState<any>(null);
+  const [loadingToday, setLoadingToday] = useState(false);
+
   // Sync clock location if the main chart location changes
   useEffect(() => {
     setClockLat(lat);
@@ -35,6 +38,23 @@ export default function PanchangTab({ data, lat, lon, ayanamsha }: PanchangTabPr
       setClockDate(`${yyyy}-${mm}-${dd}`);
     }
   }, [clockDate, data]);
+
+  // Fetch today's panchang
+  useEffect(() => {
+    async function loadTodayPanchang() {
+      if (!lat || !lon) return;
+      setLoadingToday(true);
+      try {
+        const result = await getTodayPanchangAction(lat, lon, ayanamsha);
+        setTodayPanchang(result);
+      } catch (err) {
+        console.error("Failed to load today's panchang", err);
+      } finally {
+        setLoadingToday(false);
+      }
+    }
+    loadTodayPanchang();
+  }, [lat, lon, ayanamsha]);
 
   useEffect(() => {
     async function loadClocks() {
@@ -71,112 +91,180 @@ export default function PanchangTab({ data, lat, lon, ayanamsha }: PanchangTabPr
 
   const { vaar, tithi, nakshatra, yoga, karana } = data.panchang;
 
+  const cardStyle = {
+    background: 'linear-gradient(135deg, rgba(201,168,106,0.1), rgba(94,124,123,0.05))',
+    padding: '1.25rem',
+    borderRadius: '12px',
+    border: '1px solid rgba(201,168,106,0.2)'
+  };
+
+  const todayCardStyle = {
+    background: 'linear-gradient(135deg, rgba(56,189,248,0.08), rgba(34,211,238,0.04))',
+    padding: '1.25rem',
+    borderRadius: '12px',
+    border: '1px solid rgba(56,189,248,0.25)'
+  };
+
+  const sectionHeaderStyle = {
+    margin: '0 0 0.5rem 0',
+    color: 'var(--text-muted)',
+    fontSize: '0.85rem',
+    textTransform: 'uppercase' as const,
+    letterSpacing: '1px'
+  };
+
+  const valueStyle = {
+    fontSize: '1.2rem',
+    fontWeight: 600,
+    color: 'var(--primary)',
+    marginBottom: '0.5rem'
+  };
+
+  const subTextStyle = {
+    fontSize: '0.85rem',
+    color: 'var(--foreground)'
+  };
+
+  const miniTextStyle = {
+    fontSize: '0.75rem',
+    color: 'var(--text-muted)',
+    marginTop: '0.25rem'
+  };
+
+  const formatTime = (isoStr: string) => {
+    if (!isoStr) return '—';
+    try {
+      const d = new Date(isoStr);
+      return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+    } catch { return '—'; }
+  };
+
   return (
     <div style={{ padding: '1rem' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
+
+      {/* Today's Panchang Section */}
+      <div style={{ marginBottom: '2.5rem' }}>
+        <h3 style={{ color: 'var(--primary)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          🕉️ Today&apos;s Panchang
+          <span style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--text-muted)', background: 'rgba(56,189,248,0.1)', padding: '0.2rem 0.6rem', borderRadius: '20px' }}>
+            Live
+          </span>
+        </h3>
         
-        {/* Vaar */}
-        <div style={{
-          background: 'linear-gradient(135deg, rgba(201,168,106,0.1), rgba(94,124,123,0.05))',
-          padding: '1.25rem',
-          borderRadius: '12px',
-          border: '1px solid rgba(201,168,106,0.2)'
-        }}>
-          <h4 style={{ margin: '0 0 0.5rem 0', color: 'var(--text-muted)', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px' }}>
-            Vaar (Day of Week)
-          </h4>
-          <div style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--primary)', marginBottom: '0.5rem' }}>
-            {vaar.name}
-          </div>
-          <div style={{ fontSize: '0.85rem', color: 'var(--foreground)' }}>
-            Ruler: <strong>{vaar.ruler}</strong>
-          </div>
-        </div>
+        {loadingToday && <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>Calculating today&apos;s panchang...</p>}
+        
+        {todayPanchang && (
+          <>
+            {/* Sunrise/Sunset + Lagna Row */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
+              <div style={todayCardStyle}>
+                <h4 style={sectionHeaderStyle}>🌅 Sunrise</h4>
+                <div style={valueStyle}>{formatTime(todayPanchang.sunrise)}</div>
+              </div>
+              <div style={todayCardStyle}>
+                <h4 style={sectionHeaderStyle}>🌇 Sunset</h4>
+                <div style={valueStyle}>{formatTime(todayPanchang.sunset)}</div>
+              </div>
+              <div style={todayCardStyle}>
+                <h4 style={sectionHeaderStyle}>⬆ Lagna (Ascendant)</h4>
+                <div style={valueStyle}>{todayPanchang.lagna?.sign}</div>
+                <div style={miniTextStyle}>{todayPanchang.lagna?.degrees}°</div>
+              </div>
+              <div style={todayCardStyle}>
+                <h4 style={sectionHeaderStyle}>☀ Sun Sign</h4>
+                <div style={valueStyle}>{todayPanchang.sunSign}</div>
+              </div>
+              <div style={todayCardStyle}>
+                <h4 style={sectionHeaderStyle}>🌙 Moon Sign</h4>
+                <div style={valueStyle}>{todayPanchang.moonSign}</div>
+              </div>
+            </div>
 
-        {/* Tithi */}
-        <div style={{
-          background: 'linear-gradient(135deg, rgba(201,168,106,0.1), rgba(94,124,123,0.05))',
-          padding: '1.25rem',
-          borderRadius: '12px',
-          border: '1px solid rgba(201,168,106,0.2)'
-        }}>
-          <h4 style={{ margin: '0 0 0.5rem 0', color: 'var(--text-muted)', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px' }}>
-            Tithi (Lunar Day)
-          </h4>
-          <div style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--primary)', marginBottom: '0.5rem' }}>
-            {tithi.name}
-          </div>
-          <div style={{ fontSize: '0.85rem', color: 'var(--foreground)' }}>
-            Completed: <strong>{tithi.percentCompleted.toFixed(2)}%</strong>
-          </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            Index: {tithi.index + 1}/30
-          </div>
-        </div>
+            {/* Today's Panchanga Angas */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+              <div style={todayCardStyle}>
+                <h4 style={sectionHeaderStyle}>Vaar (Day)</h4>
+                <div style={valueStyle}>{todayPanchang.vaar?.name}</div>
+                <div style={subTextStyle}>Ruler: <strong>{todayPanchang.vaar?.ruler}</strong></div>
+              </div>
+              <div style={todayCardStyle}>
+                <h4 style={sectionHeaderStyle}>Tithi (Lunar Day)</h4>
+                <div style={valueStyle}>{todayPanchang.tithi?.name}</div>
+                <div style={subTextStyle}>Completed: <strong>{todayPanchang.tithi?.percentCompleted?.toFixed(2)}%</strong></div>
+                <div style={miniTextStyle}>Index: {(todayPanchang.tithi?.index ?? 0) + 1}/30</div>
+              </div>
+              <div style={todayCardStyle}>
+                <h4 style={sectionHeaderStyle}>Nakshatra (Lunar Mansion)</h4>
+                <div style={valueStyle}>
+                  {todayPanchang.nakshatra?.name} <span style={{ fontSize: '1rem', fontWeight: 400, color: 'var(--text-muted)' }}>(Pada {todayPanchang.nakshatra?.pada})</span>
+                </div>
+                <div style={subTextStyle}>Completed: <strong>{todayPanchang.nakshatra?.percentCompleted?.toFixed(2)}%</strong></div>
+                <div style={miniTextStyle}>Index: {(todayPanchang.nakshatra?.index ?? 0) + 1}/27</div>
+              </div>
+              <div style={todayCardStyle}>
+                <h4 style={sectionHeaderStyle}>Yoga</h4>
+                <div style={valueStyle}>{todayPanchang.yoga?.name}</div>
+                <div style={subTextStyle}>Completed: <strong>{todayPanchang.yoga?.percentCompleted?.toFixed(2)}%</strong></div>
+                <div style={miniTextStyle}>Index: {(todayPanchang.yoga?.index ?? 0) + 1}/27</div>
+              </div>
+              <div style={todayCardStyle}>
+                <h4 style={sectionHeaderStyle}>Karana (Half-Tithi)</h4>
+                <div style={valueStyle}>{todayPanchang.karana?.name}</div>
+                <div style={subTextStyle}>Completed: <strong>{todayPanchang.karana?.percentCompleted?.toFixed(2)}%</strong></div>
+                <div style={miniTextStyle}>Index: {(todayPanchang.karana?.index ?? 0) + 1}/60</div>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
 
-        {/* Nakshatra */}
-        <div style={{
-          background: 'linear-gradient(135deg, rgba(201,168,106,0.1), rgba(94,124,123,0.05))',
-          padding: '1.25rem',
-          borderRadius: '12px',
-          border: '1px solid rgba(201,168,106,0.2)'
-        }}>
-          <h4 style={{ margin: '0 0 0.5rem 0', color: 'var(--text-muted)', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px' }}>
-            Nakshatra (Lunar Mansion)
-          </h4>
-          <div style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--primary)', marginBottom: '0.5rem' }}>
-            {nakshatra.name} <span style={{ fontSize: '1rem', fontWeight: 400, color: 'var(--text-muted)' }}>(Pada {nakshatra.pada})</span>
+      {/* Birth Panchang Section */}
+      <div style={{ marginBottom: '2rem' }}>
+        <h3 style={{ color: 'var(--primary)', marginBottom: '1rem' }}>📜 Birth Panchang</h3>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem' }}>
+          
+          {/* Vaar */}
+          <div style={cardStyle}>
+            <h4 style={sectionHeaderStyle}>Vaar (Day of Week)</h4>
+            <div style={valueStyle}>{vaar.name}</div>
+            <div style={subTextStyle}>Ruler: <strong>{vaar.ruler}</strong></div>
           </div>
-          <div style={{ fontSize: '0.85rem', color: 'var(--foreground)' }}>
-            Completed: <strong>{nakshatra.percentCompleted.toFixed(2)}%</strong>
-          </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            Index: {nakshatra.index + 1}/27
-          </div>
-        </div>
 
-        {/* Yoga */}
-        <div style={{
-          background: 'linear-gradient(135deg, rgba(201,168,106,0.1), rgba(94,124,123,0.05))',
-          padding: '1.25rem',
-          borderRadius: '12px',
-          border: '1px solid rgba(201,168,106,0.2)'
-        }}>
-          <h4 style={{ margin: '0 0 0.5rem 0', color: 'var(--text-muted)', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px' }}>
-            Yoga
-          </h4>
-          <div style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--primary)', marginBottom: '0.5rem' }}>
-            {yoga.name}
+          {/* Tithi */}
+          <div style={cardStyle}>
+            <h4 style={sectionHeaderStyle}>Tithi (Lunar Day)</h4>
+            <div style={valueStyle}>{tithi.name}</div>
+            <div style={subTextStyle}>Completed: <strong>{tithi.percentCompleted.toFixed(2)}%</strong></div>
+            <div style={miniTextStyle}>Index: {tithi.index + 1}/30</div>
           </div>
-          <div style={{ fontSize: '0.85rem', color: 'var(--foreground)' }}>
-            Completed: <strong>{yoga.percentCompleted.toFixed(2)}%</strong>
-          </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            Index: {yoga.index + 1}/27
-          </div>
-        </div>
 
-        {/* Karana */}
-        <div style={{
-          background: 'linear-gradient(135deg, rgba(201,168,106,0.1), rgba(94,124,123,0.05))',
-          padding: '1.25rem',
-          borderRadius: '12px',
-          border: '1px solid rgba(201,168,106,0.2)'
-        }}>
-          <h4 style={{ margin: '0 0 0.5rem 0', color: 'var(--text-muted)', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '1px' }}>
-            Karana (Half-Tithi)
-          </h4>
-          <div style={{ fontSize: '1.2rem', fontWeight: 600, color: 'var(--primary)', marginBottom: '0.5rem' }}>
-            {karana.name}
+          {/* Nakshatra */}
+          <div style={cardStyle}>
+            <h4 style={sectionHeaderStyle}>Nakshatra (Lunar Mansion)</h4>
+            <div style={valueStyle}>
+              {nakshatra.name} <span style={{ fontSize: '1rem', fontWeight: 400, color: 'var(--text-muted)' }}>(Pada {nakshatra.pada})</span>
+            </div>
+            <div style={subTextStyle}>Completed: <strong>{nakshatra.percentCompleted.toFixed(2)}%</strong></div>
+            <div style={miniTextStyle}>Index: {nakshatra.index + 1}/27</div>
           </div>
-          <div style={{ fontSize: '0.85rem', color: 'var(--foreground)' }}>
-            Completed: <strong>{karana.percentCompleted.toFixed(2)}%</strong>
-          </div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
-            Index: {karana.index + 1}/60
-          </div>
-        </div>
 
+          {/* Yoga */}
+          <div style={cardStyle}>
+            <h4 style={sectionHeaderStyle}>Yoga</h4>
+            <div style={valueStyle}>{yoga.name}</div>
+            <div style={subTextStyle}>Completed: <strong>{yoga.percentCompleted.toFixed(2)}%</strong></div>
+            <div style={miniTextStyle}>Index: {yoga.index + 1}/27</div>
+          </div>
+
+          {/* Karana */}
+          <div style={cardStyle}>
+            <h4 style={sectionHeaderStyle}>Karana (Half-Tithi)</h4>
+            <div style={valueStyle}>{karana.name}</div>
+            <div style={subTextStyle}>Completed: <strong>{karana.percentCompleted.toFixed(2)}%</strong></div>
+            <div style={miniTextStyle}>Index: {karana.index + 1}/60</div>
+          </div>
+
+        </div>
       </div>
 
       {/* Moving Quartz Clocks */}

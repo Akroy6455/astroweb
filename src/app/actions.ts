@@ -124,6 +124,111 @@ export async function getAuspiciousTimeData(startDateISO: string, lat: number, l
 }
 
 import { generatePanchangClockData } from '@/lib/clock_engine';
+import { calculatePanchang } from '@/lib/panchang';
+
+export async function getTodayPanchangAction(lat: number, lon: number, ayanamshaStr: string) {
+  try {
+    const now = new Date();
+    const jd = sweph.julday(
+      now.getUTCFullYear(),
+      now.getUTCMonth() + 1,
+      now.getUTCDate(),
+      now.getUTCHours() + now.getUTCMinutes() / 60 + now.getUTCSeconds() / 3600,
+      sweph.constants.SE_GREG_CAL
+    );
+
+    // Set ayanamsha
+    const ayanamshaMap: Record<string, number> = {
+      'Lahiri': sweph.constants.SE_SIDM_LAHIRI,
+      'TrueCitra': sweph.constants.SE_SIDM_TRUE_CITRA,
+      'Raman': sweph.constants.SE_SIDM_RAMAN,
+      'KP': sweph.constants.SE_SIDM_KRISHNAMURTI,
+      'Pushya': sweph.constants.SE_SIDM_TRUE_PUSHYA,
+      'SuryaSiddhanta': sweph.constants.SE_SIDM_SURYASIDDHANTA,
+      'UshaShashi': sweph.constants.SE_SIDM_USHASHASHI,
+      'Yukteshwar': sweph.constants.SE_SIDM_YUKTESHWAR,
+    };
+    let ayaKey = 'Raman';
+    try { ayaKey = JSON.parse(ayanamshaStr); } catch { ayaKey = ayanamshaStr || 'Raman'; }
+    const sidMode = ayanamshaMap[ayaKey] ?? sweph.constants.SE_SIDM_RAMAN;
+    sweph.set_sid_mode(sidMode, 0, 0);
+
+    const flags = sweph.constants.SEFLG_SWIEPH | sweph.constants.SEFLG_SIDEREAL;
+
+    const sunCalc = sweph.calc_ut(jd, sweph.constants.SE_SUN, flags);
+    const moonCalc = sweph.calc_ut(jd, sweph.constants.SE_MOON, flags);
+    const sunLon = sunCalc.data[0];
+    const moonLon = moonCalc.data[0];
+
+    // Sunrise/Sunset for today at this location
+    const rsmiRise = sweph.constants.SE_CALC_RISE | sweph.constants.SE_BIT_DISC_CENTER;
+    const rsmiSet = sweph.constants.SE_CALC_SET | sweph.constants.SE_BIT_DISC_CENTER;
+
+    // Get today's local midnight JD
+    const localOffset = lon / 360.0; // approximate timezone offset in days
+    const approxLocalJd = jd + localOffset;
+    const localDow = Math.floor(approxLocalJd + 1.5) % 7;
+
+    let sunriseIso = '';
+    let sunsetIso = '';
+    try {
+      const scanJd = jd - 1;
+      let prevSunriseJd = sweph.rise_trans(scanJd, sweph.constants.SE_SUN, "", sweph.constants.SEFLG_SWIEPH, rsmiRise, [lon, lat, 0], 0, 0).data;
+      let nextSunriseJd = sweph.rise_trans(prevSunriseJd + 0.1, sweph.constants.SE_SUN, "", sweph.constants.SEFLG_SWIEPH, rsmiRise, [lon, lat, 0], 0, 0).data;
+      while (nextSunriseJd < jd) {
+        prevSunriseJd = nextSunriseJd;
+        nextSunriseJd = sweph.rise_trans(prevSunriseJd + 0.1, sweph.constants.SE_SUN, "", sweph.constants.SEFLG_SWIEPH, rsmiRise, [lon, lat, 0], 0, 0).data;
+      }
+      const sunsetJd = sweph.rise_trans(prevSunriseJd + 0.1, sweph.constants.SE_SUN, "", sweph.constants.SEFLG_SWIEPH, rsmiSet, [lon, lat, 0], 0, 0).data;
+
+      // Convert JD to ISO string
+      const jdToIso = (j: number) => {
+        const d = sweph.revjul(j, sweph.constants.SE_GREG_CAL);
+        const h = Math.floor(d.hour);
+        const m = Math.floor((d.hour - h) * 60);
+        const s = Math.floor(((d.hour - h) * 60 - m) * 60);
+        return `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}Z`;
+      };
+      sunriseIso = jdToIso(prevSunriseJd);
+      sunsetIso = jdToIso(sunsetJd);
+    } catch {}
+
+    // Lagna (Ascendant) for current moment
+    const houses = sweph.houses_ex(jd, sweph.constants.SEFLG_SWIEPH, lat, lon, 'P');
+    const housePoints = (houses as any).points || (houses as any).data?.points;
+    const ayanamsaVal = sweph.get_ayanamsa_ut(jd);
+    const lagnaLon = housePoints ? ((housePoints[0] - ayanamsaVal) % 360 + 360) % 360 : 0;
+
+    const SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
+    const lagnaSign = SIGNS[Math.floor(lagnaLon / 30)];
+    const lagnaDeg = (lagnaLon % 30).toFixed(2);
+
+    const NAKSHATRAS = [
+      "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra", "Punarvasu", "Pushya", "Ashlesha",
+      "Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyeshtha",
+      "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishta", "Shatabhisha", "Purva Bhadrapada", "Uttara Bhadrapada", "Revati"
+    ];
+    const moonNakIdx = Math.floor(moonLon / (360 / 27));
+    const moonSign = SIGNS[Math.floor(moonLon / 30)];
+    const sunSign = SIGNS[Math.floor(sunLon / 30)];
+
+    const panchang = calculatePanchang(sunLon, moonLon, localDow);
+
+    return {
+      ...panchang,
+      sunrise: sunriseIso,
+      sunset: sunsetIso,
+      lagna: { sign: lagnaSign, degrees: lagnaDeg, longitude: lagnaLon },
+      moonSign,
+      sunSign,
+      moonNakshatra: NAKSHATRAS[moonNakIdx],
+      timestamp: now.toISOString(),
+    };
+  } catch (err: any) {
+    console.error("Error computing today's panchang:", err);
+    return null;
+  }
+}
 
 export async function getPanchangClockDataAction(
   startTimestamp: number, 

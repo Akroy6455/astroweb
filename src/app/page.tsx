@@ -949,12 +949,12 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
           <div className="glass-card" style={{ padding: '0.5rem 1rem', display: 'flex', flexDirection: 'row', gap: '0.5rem', overflowX: 'auto', whiteSpace: 'nowrap', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             <button className={activeTab === 'D1' ? 'tab active' : 'tab'} onClick={() => setActiveTab('D1')}><LayoutTemplate size={18} /> Charts</button>
             <button className={activeTab === 'Panchang' ? 'tab active' : 'tab'} onClick={() => setActiveTab('Panchang')}><Clock size={18} /> {t('tabs.panchang')}</button>
+            <button className={activeTab === 'TaraNirnay' ? 'tab active' : 'tab'} onClick={() => setActiveTab('TaraNirnay')}><TrendingUp size={18} /> {t('tabs.taraNirnay')}</button>
             <button className={activeTab === 'Ashtakavarga' ? 'tab active' : 'tab'} onClick={() => setActiveTab('Ashtakavarga')}><Grid3X3 size={18} /> {t('tabs.ashtakavarga')}</button>
             <button className={activeTab === 'Strength' ? 'tab active' : 'tab'} onClick={() => setActiveTab('Strength')}><BarChart size={18} /> {t('tabs.strength')}</button>
             <button className={activeTab === 'Transit' ? 'tab active' : 'tab'} onClick={() => setActiveTab('Transit')}><Clock size={18} /> {t('tabs.transit')}</button>
             <button className={activeTab === 'Awasthas' ? 'tab active' : 'tab'} onClick={() => setActiveTab('Awasthas')}><Sparkles size={18} /> {t('tabs.awasthas')}</button>
             <button className={activeTab === 'Dasha' ? 'tab active' : 'tab'} onClick={() => setActiveTab('Dasha')}><Moon size={18} /> {t('tabs.dasha')}</button>
-            <button className={activeTab === 'TaraNirnay' ? 'tab active' : 'tab'} onClick={() => setActiveTab('TaraNirnay')}><TrendingUp size={18} /> {t('tabs.taraNirnay')}</button>
             <button className={activeTab === 'Uttar' ? 'tab active' : 'tab'} onClick={() => setActiveTab('Uttar')}><LayoutTemplate size={18} /> {t('tabs.uttar')}</button>
             <button className={activeTab === 'Yog' ? 'tab active' : 'tab'} onClick={() => setActiveTab('Yog')}><Sparkles size={18} /> {t('tabs.yog')}</button>
             <button className={activeTab === 'JsonData' ? 'tab active' : 'tab'} onClick={() => setActiveTab('JsonData')}><Database size={18} /> {t('tabs.jsonData')}</button>
