@@ -274,8 +274,9 @@ export default function PanchangTab({ data, lat, lon, ayanamsha }: PanchangTabPr
           
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', background: 'var(--card-bg)', padding: '0.75rem 1.5rem', borderRadius: '12px', border: '1px solid var(--border)', flexWrap: 'wrap', justifyContent: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <label style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 500 }}>Select Date:</label>
+              <label htmlFor="clock-date" style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 500 }}>Select Date:</label>
               <input 
+                id="clock-date"
                 type="date" 
                 value={clockDate} 
                 onChange={(e) => setClockDate(e.target.value)} 

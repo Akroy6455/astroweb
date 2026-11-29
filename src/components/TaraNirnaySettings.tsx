@@ -101,6 +101,9 @@ const DESCRIPTIONS: Partial<Record<keyof NDSWeights, string>> = {
   navamshaMalefic: "Penalty applied if the Navamsha sign lord is a natural Malefic.",
 };
 
+const PLANET_NAMES = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'];
+const NAVTARA_NAMES = ['Janma (1)', 'Sampat (2)', 'Vipat (3)', 'Kshema (4)', 'Pratyari (5)', 'Sadhaka (6)', 'Naidhana (7)', 'Mitra (8)', 'Ati Mitra (9)'];
+
 export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onSaveProfile, onDeleteProfile, mainData }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [currentProfileName, setCurrentProfileName] = useState<string>('V1 Setting (Default)');
@@ -273,6 +276,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
         <h3 style={{ margin: 0, color: 'var(--foreground)' }}>Engine Tuning Variables</h3>
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <select 
+              aria-label="Tuning profile"
               value={currentProfileName}
               onChange={(e) => {
                 const name = e.target.value;
@@ -399,8 +403,8 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
           <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary)' }}>Base Calculation Options</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem' }}>
             <div>
-               <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Nakshatra to consider (Dasha & Navtara)</label>
-               <select value={localWeights.dashaNavtaraBasePoint || 'Moon'} onChange={e => handleStringChange('dashaNavtaraBasePoint' as any, e.target.value)} style={{ width: '100%', padding: '0.5rem', marginTop: '0.5rem', background: 'var(--background)', border: '1px solid var(--border)', borderRadius: '4px', color: 'var(--foreground)' }}>
+               <label htmlFor="tn-nakshatra-base" style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Nakshatra to consider (Dasha & Navtara)</label>
+               <select id="tn-nakshatra-base" value={localWeights.dashaNavtaraBasePoint || 'Moon'} onChange={e => handleStringChange('dashaNavtaraBasePoint' as any, e.target.value)} style={{ width: '100%', padding: '0.5rem', marginTop: '0.5rem', background: 'var(--background)', border: '1px solid var(--border)', borderRadius: '4px', color: 'var(--foreground)' }}>
                   <option value="Moon">Moon (Default)</option>
                   <option value="Sun">Sun</option>
                   <option value="Lagna">Ascendant (Lagna)</option>
@@ -417,8 +421,8 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                </select>
             </div>
             <div>
-               <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Ascendant to consider (Lordship/Placements)</label>
-               <select value={localWeights.lordshipBaseAscendant || 'Lagna'} onChange={e => handleStringChange('lordshipBaseAscendant' as any, e.target.value)} style={{ width: '100%', padding: '0.5rem', marginTop: '0.5rem', background: 'var(--background)', border: '1px solid var(--border)', borderRadius: '4px', color: 'var(--foreground)' }}>
+               <label htmlFor="tn-ascendant-base" style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Ascendant to consider (Lordship/Placements)</label>
+               <select id="tn-ascendant-base" value={localWeights.lordshipBaseAscendant || 'Lagna'} onChange={e => handleStringChange('lordshipBaseAscendant' as any, e.target.value)} style={{ width: '100%', padding: '0.5rem', marginTop: '0.5rem', background: 'var(--background)', border: '1px solid var(--border)', borderRadius: '4px', color: 'var(--foreground)' }}>
                   <option value="Lagna">D1 Ascendant (Default)</option>
                   <option value="Moon">Moon</option>
                   <option value="Sun">Sun</option>
@@ -463,6 +467,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
             <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', width: '30px', textAlign: 'right' }}>MD</span>
             <input 
               type="range" min="0" max="100" 
+              aria-label="Maha Dasha (MD) weight"
               value={localWeights.mdWeightPercentage ?? 50} 
               onChange={(e) => setLocalWeights(prev => ({ ...prev, mdWeightPercentage: parseInt(e.target.value, 10) }))}
               style={{ flex: 1, accentColor: 'var(--primary)' }}
@@ -475,6 +480,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
             <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', width: '30px', textAlign: 'right' }}>AD</span>
             <input 
               type="range" min="0" max="100" 
+              aria-label="Antar Dasha (AD) weight"
               value={localWeights.adWeightPercentage ?? 45} 
               onChange={(e) => setLocalWeights(prev => ({ ...prev, adWeightPercentage: parseInt(e.target.value, 10) }))}
               style={{ flex: 1, accentColor: 'var(--primary)' }}
@@ -487,6 +493,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
             <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)', width: '30px', textAlign: 'right' }}>PD</span>
             <input 
               type="range" min="0" max="100" 
+              aria-label="Pratyantar Dasha (PD) weight"
               value={localWeights.pdWeightPercentage ?? 5} 
               onChange={(e) => setLocalWeights(prev => ({ ...prev, pdWeightPercentage: parseInt(e.target.value, 10) }))}
               style={{ flex: 1, accentColor: 'var(--primary)' }}
@@ -503,7 +510,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                 <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>(Locked: System samples every 30 days for 120 years)</p>
               </div>
               <label style={{ display: 'flex', alignItems: 'center', cursor: 'not-allowed' }}>
-                <input type="checkbox" checked={false} disabled style={{ accentColor: 'var(--primary)', transform: 'scale(1.2)' }} />
+                <input type="checkbox" aria-label="Disable Transit Sampling (locked)" checked={false} disabled style={{ accentColor: 'var(--primary)', transform: 'scale(1.2)' }} />
               </label>
             </div>
 
@@ -515,6 +522,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
               <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
                 <input 
                   type="checkbox" 
+                  aria-label="Transit BAV (Avg)"
                   checked={localWeights.enableTransitMultiplier ?? false} 
                   onChange={(e) => setLocalWeights(prev => ({ ...prev, enableTransitMultiplier: e.target.checked }))}
                   style={{ accentColor: 'var(--primary)', transform: 'scale(1.2)' }}
@@ -530,6 +538,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
               <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
                 <input 
                   type="checkbox" 
+                  aria-label="Enable Dasavarga Points"
                   checked={localWeights.enableDasavargaPoints ?? true} 
                   onChange={(e) => setLocalWeights(prev => ({ ...prev, enableDasavargaPoints: e.target.checked }))}
                   style={{ accentColor: 'var(--primary)', transform: 'scale(1.2)' }}
@@ -545,6 +554,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
               <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
                 <input 
                   type="checkbox" 
+                  aria-label="Include Base NDS in Transit Chart"
                   checked={localWeights.enableBaseNdsInTransit ?? true} 
                   onChange={(e) => setLocalWeights(prev => ({ ...prev, enableBaseNdsInTransit: e.target.checked }))}
                   style={{ accentColor: 'var(--primary)', transform: 'scale(1.2)' }}
@@ -560,6 +570,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
               <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
                 <input 
                   type="checkbox" 
+                  aria-label="Transit BAV (MD/AD)"
                   checked={localWeights.enableMdAdTransitMultiplier ?? false} 
                   onChange={(e) => setLocalWeights(prev => ({ ...prev, enableMdAdTransitMultiplier: e.target.checked }))}
                   style={{ accentColor: 'var(--primary)', transform: 'scale(1.2)' }}
@@ -575,6 +586,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
               <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
                 <input 
                   type="checkbox" 
+                  aria-label="Navtara (Avg)"
                   checked={localWeights.enableNavtaraTransit ?? false} 
                   onChange={(e) => setLocalWeights(prev => ({ ...prev, enableNavtaraTransit: e.target.checked }))}
                   style={{ accentColor: 'var(--primary)', transform: 'scale(1.2)' }}
@@ -590,6 +602,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
               <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
                 <input 
                   type="checkbox" 
+                  aria-label="Navtara (MD/AD)"
                   checked={localWeights.enableNavtaraMdAd ?? false} 
                   onChange={(e) => setLocalWeights(prev => ({ ...prev, enableNavtaraMdAd: e.target.checked }))}
                   style={{ accentColor: 'var(--primary)', transform: 'scale(1.2)' }}
@@ -604,6 +617,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
               <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
                 <input 
                   type="checkbox" 
+                  aria-label="Lordship (Avg)"
                   checked={localWeights.enableLordshipTransit ?? true} 
                   onChange={(e) => setLocalWeights(prev => ({ ...prev, enableLordshipTransit: e.target.checked }))}
                   style={{ accentColor: 'var(--primary)', transform: 'scale(1.2)' }}
@@ -619,6 +633,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
               <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
                 <input 
                   type="checkbox" 
+                  aria-label="Lordship (MD/AD)"
                   checked={localWeights.enableLordshipMdAdTransit ?? false} 
                   onChange={(e) => setLocalWeights(prev => ({ ...prev, enableLordshipMdAdTransit: e.target.checked }))}
                   style={{ accentColor: 'var(--primary)', transform: 'scale(1.2)' }}
@@ -642,6 +657,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                         <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--foreground)' }}>{slider.label}</span>
                         <input
                           type="number"
+                          aria-label={slider.label}
                           step="0.1"
                           min="0"
                           max="2"
@@ -659,6 +675,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                       </div>
                       <input 
                         type="range" 
+                        aria-label={`${slider.label} slider`}
                         min="0" max="2" step="0.1"
                         value={localWeights[slider.key as keyof typeof localWeights] as number ?? 1.0} 
                         onChange={(e) => setLocalWeights(prev => ({ ...prev, [slider.key]: parseFloat(e.target.value) }))}
@@ -681,6 +698,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                   <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--foreground)' }}>Dignified Drishti Multiplier</span>
                   <input
                     type="number"
+                    aria-label="Dignified Drishti Multiplier"
                     step="0.1"
                     min="0"
                     max="5"
@@ -698,6 +716,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                 </div>
                 <input 
                   type="range" 
+                  aria-label="Dignified Drishti Multiplier slider"
                   min="0" max="5" step="0.1"
                   value={localWeights.advancedDhrishtiMultiplier ?? 1.0} 
                   onChange={(e) => setLocalWeights(prev => ({ ...prev, advancedDhrishtiMultiplier: parseFloat(e.target.value) }))}
@@ -722,12 +741,16 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
           
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <span style={{ fontSize: '0.85rem', fontWeight: 600, color: !localWeights.disabledParams?.lordPlacementMatrix ? 'var(--primary)' : 'var(--text-muted)' }}>Enable</span>
-            <div 
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!localWeights.disabledParams?.lordPlacementMatrix}
+              aria-label="Enable Lordship Placement Matrix"
               onClick={() => handleToggle('lordPlacementMatrix')}
-              style={{ width: '42px', height: '22px', background: !localWeights.disabledParams?.lordPlacementMatrix ? 'var(--primary)' : 'rgba(46, 49, 49, 0.2)', borderRadius: '11px', position: 'relative', cursor: 'pointer', transition: 'background 0.3s ease' }}
+              style={{ width: '42px', height: '22px', background: !localWeights.disabledParams?.lordPlacementMatrix ? 'var(--primary)' : 'rgba(46, 49, 49, 0.2)', borderRadius: '11px', position: 'relative', cursor: 'pointer', transition: 'background 0.3s ease' , border: 'none', padding: 0, flexShrink: 0 }}
             >
               <div style={{ position: 'absolute', top: '2px', left: !localWeights.disabledParams?.lordPlacementMatrix ? '22px' : '2px', width: '18px', height: '18px', background: '#fff', borderRadius: '50%', transition: 'left 0.3s cubic-bezier(0.4, 0.0, 0.2, 1)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
-            </div>
+            </button>
           </div>
 
         </div>
@@ -749,6 +772,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                     <td key={cIdx} style={{ padding: '2px' }}>
                       <input
                         type="number"
+                        aria-label={`Lord of house ${rIdx + 1} in house ${cIdx + 1}`}
                         value={val}
                         onChange={(e) => {
                           const v = parseInt(e.target.value, 10);
@@ -792,12 +816,16 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
           
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <span style={{ fontSize: '0.85rem', fontWeight: 600, color: !localWeights.disabledParams?.planetPlacementMatrix ? 'var(--primary)' : 'var(--text-muted)' }}>Enable</span>
-            <div 
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!localWeights.disabledParams?.planetPlacementMatrix}
+              aria-label="Enable Planet Placement Matrix"
               onClick={() => handleToggle('planetPlacementMatrix')}
-              style={{ width: '42px', height: '22px', background: !localWeights.disabledParams?.planetPlacementMatrix ? 'var(--primary)' : 'rgba(46, 49, 49, 0.2)', borderRadius: '11px', position: 'relative', cursor: 'pointer', transition: 'background 0.3s ease' }}
+              style={{ width: '42px', height: '22px', background: !localWeights.disabledParams?.planetPlacementMatrix ? 'var(--primary)' : 'rgba(46, 49, 49, 0.2)', borderRadius: '11px', position: 'relative', cursor: 'pointer', transition: 'background 0.3s ease' , border: 'none', padding: 0, flexShrink: 0 }}
             >
               <div style={{ position: 'absolute', top: '2px', left: !localWeights.disabledParams?.planetPlacementMatrix ? '22px' : '2px', width: '18px', height: '18px', background: '#fff', borderRadius: '50%', transition: 'left 0.3s cubic-bezier(0.4, 0.0, 0.2, 1)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
-            </div>
+            </button>
           </div>
 
         </div>
@@ -821,6 +849,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                       <td key={cIdx} style={{ padding: '2px' }}>
                         <input
                           type="number"
+                          aria-label={`${planets[rIdx]} in house ${cIdx + 1}`}
                           value={val}
                           onChange={(e) => {
                             const v = parseInt(e.target.value, 10);
@@ -865,12 +894,16 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
             
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <span style={{ fontSize: '0.85rem', fontWeight: 600, color: !localWeights.disabledParams?.sayanadiAwasthaMatrix ? 'var(--primary)' : 'var(--text-muted)' }}>Enable</span>
-              <div 
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!localWeights.disabledParams?.sayanadiAwasthaMatrix}
+                aria-label="Enable Sayanadi Awastha Matrix"
                 onClick={() => handleToggle('sayanadiAwasthaMatrix')}
-                style={{ width: '42px', height: '22px', background: !localWeights.disabledParams?.sayanadiAwasthaMatrix ? 'var(--primary)' : 'rgba(46, 49, 49, 0.2)', borderRadius: '11px', position: 'relative', cursor: 'pointer', transition: 'background 0.3s ease' }}
+                style={{ width: '42px', height: '22px', background: !localWeights.disabledParams?.sayanadiAwasthaMatrix ? 'var(--primary)' : 'rgba(46, 49, 49, 0.2)', borderRadius: '11px', position: 'relative', cursor: 'pointer', transition: 'background 0.3s ease' , border: 'none', padding: 0, flexShrink: 0 }}
               >
                 <div style={{ position: 'absolute', top: '2px', left: !localWeights.disabledParams?.sayanadiAwasthaMatrix ? '22px' : '2px', width: '18px', height: '18px', background: '#fff', borderRadius: '50%', transition: 'left 0.3s cubic-bezier(0.4, 0.0, 0.2, 1)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
-              </div>
+              </button>
             </div>
           </div>
           <div style={{ overflowX: 'auto', paddingBottom: '1rem' }}>
@@ -878,7 +911,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
               <thead>
                 <tr>
                   <th style={{ padding: '4px', textAlign: 'left', color: 'var(--text-muted)' }}>Awastha \ Planet</th>
-                  {['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'].map((p, i) => (
+                  {PLANET_NAMES.map((p, i) => (
                     <th key={i} style={{ padding: '4px', textAlign: 'center', fontWeight: 600, color: 'var(--primary)' }}>{p}</th>
                   ))}
                 </tr>
@@ -893,6 +926,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                         <td key={cIdx} style={{ padding: '2px' }}>
                           <input
                             type="number"
+                            aria-label={`${PLANET_NAMES[cIdx]} in ${awasthas[rIdx]} awastha`}
                             value={val}
                             onChange={(e) => {
                               const v = parseInt(e.target.value, 10);
@@ -958,6 +992,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                           <td key={cIdx} style={{ padding: '2px' }}>
                             <input
                               type="number"
+                              aria-label={`${planets[pIdx]} as ${['MD', 'AD', 'PD'][cIdx]} lord`}
                               value={val}
                               onChange={(e) => {
                                 const v = parseInt(e.target.value, 10);
@@ -1009,7 +1044,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
               <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: '400px', fontSize: '0.8rem' }}>
                 <thead>
                   <tr>
-                    {['Janma (1)', 'Sampat (2)', 'Vipat (3)', 'Kshema (4)', 'Pratyari (5)', 'Sadhaka (6)', 'Naidhana (7)', 'Mitra (8)', 'Ati Mitra (9)'].map((tara, i) => (
+                    {NAVTARA_NAMES.map((tara, i) => (
                       <th key={i} style={{ padding: '4px', textAlign: 'center', fontWeight: 600, color: 'var(--primary)' }}>{tara}</th>
                     ))}
                   </tr>
@@ -1020,6 +1055,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                       <td key={i} style={{ padding: '2px' }}>
                         <input
                           type="number"
+                          aria-label={`${NAVTARA_NAMES[i]} points`}
                           value={val}
                           onChange={(e) => {
                             const v = parseInt(e.target.value, 10);
@@ -1062,7 +1098,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
               <div style={{ background: 'var(--bg)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                  <label style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--foreground)' }}>
+                  <label htmlFor="tn-benefic-shastiamsa" style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--foreground)' }}>
                     Benefic Shastiamsa Points
                   </label>
                   <span style={{ fontSize: '0.9rem', color: 'var(--primary)', fontWeight: 600 }}>
@@ -1071,6 +1107,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                 </div>
                 <input
                   type="range"
+                  id="tn-benefic-shastiamsa"
                   min="-200"
                   max="200"
                   step="5"
@@ -1082,7 +1119,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
 
               <div style={{ background: 'var(--bg)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                  <label style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--foreground)' }}>
+                  <label htmlFor="tn-malefic-shastiamsa" style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--foreground)' }}>
                     Malefic Shastiamsa Points
                   </label>
                   <span style={{ fontSize: '0.9rem', color: 'var(--primary)', fontWeight: 600 }}>
@@ -1091,6 +1128,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                 </div>
                 <input
                   type="range"
+                  id="tn-malefic-shastiamsa"
                   min="-200"
                   max="200"
                   step="5"
@@ -1114,12 +1152,16 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
             </h4>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <span style={{ fontSize: '0.85rem', fontWeight: 600, color: localWeights.enableTaraNirnayNatalMatrix !== false ? 'var(--primary)' : 'var(--text-muted)' }}>Enable</span>
-              <div 
+              <button
+                type="button"
+                role="switch"
+                aria-checked={localWeights.enableTaraNirnayNatalMatrix !== false}
+                aria-label="Enable Tara Nirnay NDF Natal Chart Matrix"
                 onClick={() => setLocalWeights(prev => ({ ...prev, enableTaraNirnayNatalMatrix: prev.enableTaraNirnayNatalMatrix === false ? true : false }))}
-                style={{ width: '42px', height: '22px', background: localWeights.enableTaraNirnayNatalMatrix !== false ? 'var(--primary)' : 'rgba(46, 49, 49, 0.2)', borderRadius: '11px', position: 'relative', cursor: 'pointer', transition: 'background 0.3s ease', pointerEvents: 'auto' }}
+                style={{ width: '42px', height: '22px', background: localWeights.enableTaraNirnayNatalMatrix !== false ? 'var(--primary)' : 'rgba(46, 49, 49, 0.2)', borderRadius: '11px', position: 'relative', cursor: 'pointer', transition: 'background 0.3s ease', pointerEvents: 'auto' , border: 'none', padding: 0, flexShrink: 0 }}
               >
                 <div style={{ position: 'absolute', top: '2px', left: localWeights.enableTaraNirnayNatalMatrix !== false ? '22px' : '2px', width: '18px', height: '18px', background: '#fff', borderRadius: '50%', transition: 'left 0.3s cubic-bezier(0.4, 0.0, 0.2, 1)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
-              </div>
+              </button>
             </div>
           </div>
           
@@ -1182,6 +1224,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                           <td key={idx} style={{ padding: '2px' }}>
                             <input
                               type="number"
+                              aria-label={`${selectedNdfNatalSettingsPlanet} in house ${houseNumber} from ${natalPlanet}`}
                               value={val}
                               onChange={(e) => {
                                 const v = parseInt(e.target.value, 10);
@@ -1226,12 +1269,16 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
             </h4>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <span style={{ fontSize: '0.85rem', fontWeight: 600, color: localWeights.enableTaraNirnayMatrix !== false ? 'var(--primary)' : 'var(--text-muted)' }}>Enable</span>
-              <div 
+              <button
+                type="button"
+                role="switch"
+                aria-checked={localWeights.enableTaraNirnayMatrix !== false}
+                aria-label="Enable Tara Nirnay NDF Transit Chart Matrix"
                 onClick={() => setLocalWeights(prev => ({ ...prev, enableTaraNirnayMatrix: prev.enableTaraNirnayMatrix === false ? true : false }))}
-                style={{ width: '42px', height: '22px', background: localWeights.enableTaraNirnayMatrix !== false ? 'var(--primary)' : 'rgba(46, 49, 49, 0.2)', borderRadius: '11px', position: 'relative', cursor: 'pointer', transition: 'background 0.3s ease', pointerEvents: 'auto' }}
+                style={{ width: '42px', height: '22px', background: localWeights.enableTaraNirnayMatrix !== false ? 'var(--primary)' : 'rgba(46, 49, 49, 0.2)', borderRadius: '11px', position: 'relative', cursor: 'pointer', transition: 'background 0.3s ease', pointerEvents: 'auto' , border: 'none', padding: 0, flexShrink: 0 }}
               >
                 <div style={{ position: 'absolute', top: '2px', left: localWeights.enableTaraNirnayMatrix !== false ? '22px' : '2px', width: '18px', height: '18px', background: '#fff', borderRadius: '50%', transition: 'left 0.3s cubic-bezier(0.4, 0.0, 0.2, 1)', boxShadow: '0 1px 3px rgba(0,0,0,0.2)' }} />
-              </div>
+              </button>
             </div>
           </div>
           
@@ -1280,6 +1327,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                         <td key={idx} style={{ padding: '2px' }}>
                           <input
                             type="number"
+                            aria-label={`${selectedNdfSettingsPlanet} in house ${idx + 1} from ${natalPlanet}`}
                             value={val}
                             onChange={(e) => {
                               const v = parseInt(e.target.value, 10);
@@ -1333,12 +1381,16 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', alignItems: 'center' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                    <div 
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={!isDisabled}
+                      aria-label={`Use ${String(k)}`}
                       onClick={() => handleToggle(k as string)}
-                      style={{ width: '32px', height: '16px', background: !isDisabled ? 'var(--primary)' : 'rgba(46, 49, 49, 0.4)', borderRadius: '8px', position: 'relative', cursor: 'pointer', transition: 'background 0.3s ease' }}
+                      style={{ width: '32px', height: '16px', background: !isDisabled ? 'var(--primary)' : 'rgba(46, 49, 49, 0.4)', borderRadius: '8px', position: 'relative', cursor: 'pointer', transition: 'background 0.3s ease' , border: 'none', padding: 0, flexShrink: 0 }}
                     >
                       <div style={{ position: 'absolute', top: '2px', left: !isDisabled ? '18px' : '2px', width: '12px', height: '12px', background: '#fff', borderRadius: '50%', transition: 'left 0.3s' }} />
-                    </div>
+                    </button>
                     <span style={{ color: 'var(--foreground)', fontWeight: 500 }}>{k}</span>
                     {DESCRIPTIONS[k] && (
                       <span title={DESCRIPTIONS[k]} style={{ display: 'inline-flex', cursor: 'help', color: 'var(--text-muted)' }}>
@@ -1348,6 +1400,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                   </div>
                   <input
                     type="number"
+                    aria-label={String(k)}
                     min="-100"
                     max="100"
                     value={localWeights[k] as number}
@@ -1371,6 +1424,7 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
                 <div style={{ pointerEvents: isDisabled ? 'none' : 'auto' }}>
                   <input 
                     type="range" 
+                    aria-label={`${String(k)} slider`}
                     min="-100" 
                     max="100" 
                     value={localWeights[k] as number} 
