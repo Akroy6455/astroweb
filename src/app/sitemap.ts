@@ -23,7 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Blog posts
   for (const post of await listBlogPosts()) {
-    const published = post.date ? new Date(post.date) : undefined;
+    const lastEdit = post.updatedAt || post.date;
+    const published = lastEdit ? new Date(lastEdit) : undefined;
     routes.push({
       url: `${SITE_URL}/blog/${post.slug}`,
       ...(published && !isNaN(published.getTime()) ? { lastModified: published } : {}),

@@ -55,6 +55,7 @@ export default async function BlogPost({ params }: Props) {
           headline: data.title,
           description: data.description,
           ...(data.date ? { datePublished: data.date } : {}),
+          ...(data.updatedAt ? { dateModified: data.updatedAt } : {}),
           mainEntityOfPage: `${SITE_URL}/blog/${slug}`,
           publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
         }}

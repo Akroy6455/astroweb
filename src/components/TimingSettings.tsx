@@ -83,10 +83,14 @@ export default function TimingSettings({ weights, onSave, question }: Props) {
   };
 
   const descriptions = DESCRIPTIONS[question] || {};
+  const panelId = `timing-tuners-${question}`;
 
   return (
     <div style={{ marginTop: '2rem', border: '1px solid var(--border)', borderRadius: '12px', background: 'var(--card-bg)', overflow: 'hidden' }}>
       <button 
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={panelId}
         onClick={() => setIsOpen(!isOpen)}
         style={{ 
           width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -98,23 +102,25 @@ export default function TimingSettings({ weights, onSave, question }: Props) {
           <Settings size={20} className="text-primary" />
           <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Timing Tuners: {question.charAt(0).toUpperCase() + question.slice(1)}</h3>
         </div>
-        <span>{isOpen ? '▼' : '▶'}</span>
+        <span aria-hidden="true">{isOpen ? '▼' : '▶'}</span>
       </button>
 
       {isOpen && (
-        <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+        <div id={panelId} style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1rem' }}>
             {Object.entries(questionConfig).filter(([k]) => k !== 'enabled').map(([key, value]) => {
               const desc = descriptions[key];
+              const inputId = `${panelId}-${key}`;
               
               return (
                 <div key={key} style={{ background: 'var(--bg)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                    <label style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--foreground)' }}>
+                    <label htmlFor={inputId} style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--foreground)' }}>
                       {key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
                     </label>
                     <input
-                      aria-label={key.replace(/_/g, ' ')}
+                      id={inputId}
+                      aria-describedby={desc ? `${inputId}-desc` : undefined}
                       type="number"
                       step="0.1"
                       value={value as number}
@@ -126,7 +132,7 @@ export default function TimingSettings({ weights, onSave, question }: Props) {
                     />
                   </div>
                   {desc && (
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
+                    <div id={`${inputId}-desc`} style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.4 }}>
                       {desc}
                     </div>
                   )}

@@ -33,8 +33,10 @@ import TaraNirnaySettings from '@/components/TaraNirnaySettings';
 import { generateDashaTimeSeries, DEFAULT_NDS_WEIGHTS, NDSWeights } from '@/lib/nds_engine';
 import { DashaTab } from '@/components/DashaTab';
 import PanchangTab from '@/components/PanchangTab';
-import { getVargaDevta, getDivisionalSign, getDivPart, getDivSignName, getDivSignShort, getD60Nature } from '@/lib/vargaDevtas';
-import { Settings, Save, LayoutTemplate, Aperture, Grid3X3, BarChart, Clock, Moon, Sparkles, Database, TrendingUp, List, X, Trash2 } from 'lucide-react';
+import { getVargaDevta, getDivisionalSign, getDivSignName, getD60Nature } from '@/lib/vargaDevtas';
+import { Settings, Save, LayoutTemplate, Grid3X3, BarChart, Clock, Moon, Sparkles, Database, TrendingUp, List, X, Trash2 } from 'lucide-react';
+import type { calculateChart } from '@/lib/astrology';
+import type { PlanetPosition } from '@/lib/yoga_engine/types';
 import LocationAutocomplete from '@/components/LocationAutocomplete';
 import ThemeSwitcher from '@/components/ThemeSwitcher';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
@@ -70,14 +72,60 @@ const DIVISIONAL_CHARTS_INFO = [
   { key: 'D60', name: 'Shashtyamsha', division: 60, meaning: 'Deep past-life karma; extremely important in classical astrology' },
 ];
 
+/** The chart returned by getKundliData (calculateChart's result, sent as JSON). */
+type ChartData = ReturnType<typeof calculateChart> & { birthDate?: string };
+type ChartPosition = ChartData['positions'][number];
+type TaraNirnayResult = Awaited<ReturnType<typeof getTaraNirnayData>>;
+
+/** A birth profile saved locally or in Firestore (users/{uid}/profiles). */
+type SavedProfile = {
+  name: string;
+  query?: string;
+  notes?: string;
+  date: string;
+  time: string;
+  lat: string;
+  lon: string;
+  tzOffset?: string;
+  ianaTz?: string;
+  locationLabel?: string;
+};
+
+/** A row of the planet details table: the Lagna or a planet. */
+type DetailsRow = Pick<ChartPosition, 'name' | 'longitude' | 'speed' | 'rasi' | 'nakshatra'> & {
+  id?: string;
+  isLagna?: boolean;
+  retrograde?: boolean;
+};
+
+type AyanamshaSetting = { id: string; offset: number; sign: number; deg: number; min: number; sec: number };
+
+type ChartHouse = { house: number; signIndex: number; planets?: { name: string }[] };
+
+/** Renumbers houses so `refName` (a planet, or "House N") becomes the 1st house. */
+function rotateHouses<H extends ChartHouse>(houses: H[], refName: string): H[] {
+  if (refName === 'Lagna' || refName === 'House 1') return houses;
+  let targetSignIndex = -1;
+  if (refName.startsWith('House ')) {
+    const targetHouse = parseInt(refName.replace('House ', ''));
+    const h = houses.find((h) => h.house === targetHouse);
+    if (h) targetSignIndex = h.signIndex;
+  } else {
+    const h = houses.find((h) => h.planets?.some((p) => p.name === refName));
+    if (h) targetSignIndex = h.signIndex;
+  }
+  if (targetSignIndex === -1) return houses;
+  return houses.map((h) => ({ ...h, house: (h.signIndex - targetSignIndex + 12) % 12 + 1 }));
+}
+
 export default function Home() {
   const { t } = useLanguage();
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<ChartData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [activeTab, setActiveTab] = useState<'D1' | 'Panchang' | 'Divisional' | 'Chakra' | 'Ashtakavarga' | 'Strength' | 'Transit' | 'Awasthas' | 'Dasha' | 'TaraNirnay' | 'Uttar' | 'Yog' | 'JsonData'>('D1');
   const [isPrinting, setIsPrinting] = useState(false);
-  const [savedProfiles, setSavedProfiles] = useState<any[]>([]);
+  const [savedProfiles, setSavedProfiles] = useState<SavedProfile[]>([]);
   const [savedTuningSettings, setSavedTuningSettings] = useState<{name: string, weights: NDSWeights}[]>([]);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [showKundliListModal, setShowKundliListModal] = useState(false);
@@ -94,29 +142,29 @@ export default function Home() {
   const [referencePlanetLeft, setReferencePlanetLeft] = useState('Lagna');
   const [referencePlanetRight, setReferencePlanetRight] = useState('Lagna');
   const [formLocation, setFormLocation] = useState({ lat: 25.78, lon: 87.48, ianaTz: 'Asia/Kolkata', label: 'Purnia, BR, IN' });
-  const [ayanamsha, setAyanamsha] = useState({ id: 'Raman', offset: 0, sign: 1, deg: 0, min: 0, sec: 0 });
-const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({});
-    const [showNatalVedha, setShowNatalVedha] = useState(false);
-  const [showNatalLatta, setShowNatalLatta] = useState(false);
-  const [showTransitVedha, setShowTransitVedha] = useState(false);
-  const [showTransitLatta, setShowTransitLatta] = useState(false);
+  const [ayanamsha, setAyanamsha] = useState<AyanamshaSetting>({ id: 'Raman', offset: 0, sign: 1, deg: 0, min: 0, sec: 0 });
+  const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({});
+  // Vedha/Latta arrows on the charts. There is no toggle for them yet, so they stay off.
+  const [showNatalVedha] = useState(false);
+  const [showNatalLatta] = useState(false);
+  const [showTransitVedha] = useState(false);
+  const [showTransitLatta] = useState(false);
   const [chartStyle, setChartStyle] = useState<'North' | 'South'>('North');
   const [ndsWeights, setNdsWeights] = useState<NDSWeights>(DEFAULT_NDS_WEIGHTS);
-  const [taraNirnayData, setTaraNirnayData] = useState<{ dashaTimeSeries: any[], transitTimeSeries: any[] } | null>(null);
+  const [taraNirnayData, setTaraNirnayData] = useState<TaraNirnayResult | null>(null);
   // Built-in ids ('job', 'wealth', 'goodTime', ...) or 'custom:<id>' for a saved custom question
   const [timingQuestion, setTimingQuestion] = useState<string | null>(null);
   const [submittedTimingQuestion, setSubmittedTimingQuestion] = useState<string | null>(null);
   // Custom Question Builder: null = closed; editId = question being edited
   const [questionBuilder, setQuestionBuilder] = useState<{ editId?: string } | null>(null);
-  const [localTimingOptions, setLocalTimingOptions] = useState<any>(DEFAULT_NDS_WEIGHTS.timingOptions);
   const [taraNirnayLoading, setTaraNirnayLoading] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
   const activeDashaTimeSeries = useMemo(() => {
-    if (!taraNirnayData?.dashaTimeSeries) return [];
+    if (!taraNirnayData?.dashaTimeSeries || !data) return [];
     try {
-      const alSignIndex = data?.specialLagnas?.arudhaLagna?.rasi?.index ?? 0;
+      const alSignIndex = data.specialLagnas?.arudhaLagna?.rasi?.index ?? 0;
       return generateDashaTimeSeries(
         data.dasha, 
         data.yogaState, 
@@ -136,11 +184,11 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
   // A saved custom question, evaluated with the same rule engine as the AI tools
   const transitSeries = taraNirnayData?.transitTimeSeries;
   const customTimingResult = useMemo(() => {
-    if (!submittedTimingQuestion?.startsWith('custom:') || !transitSeries || !data) return null;
+    if (!submittedTimingQuestion?.startsWith('custom:') || !transitSeries || !data?.lagna) return null;
     const question = customQuestions.find((q) => `custom:${q.id}` === submittedTimingQuestion);
     if (!question) return null;
     try {
-      return { question, ...evaluateCustomQuestion(transitSeries, data, question) };
+      return { question, ...evaluateCustomQuestion(transitSeries, { ...data, lagna: data.lagna }, question) };
     } catch (e) {
       console.error('Failed to evaluate custom question', e);
       return null;
@@ -148,32 +196,35 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
   }, [submittedTimingQuestion, transitSeries, data, customQuestions]);
 
   const timingModifiedTransitData = useMemo(() => {
-    if (!taraNirnayData?.transitTimeSeries) return [];
+    if (!transitSeries) return [];
     if (customTimingResult) return customTimingResult.points;
-    if (!submittedTimingQuestion || !['job', 'wealth', 'goodTime'].includes(submittedTimingQuestion)) return taraNirnayData.transitTimeSeries;
-    
+    if (!submittedTimingQuestion || !['job', 'wealth', 'goodTime'].includes(submittedTimingQuestion)) return transitSeries;
+    if (!data?.lagna) return transitSeries;
+
     try {
       // Day or night birth (Sun above the horizon), for the Sahama-based rules.
       // Same test as the Transit tab's Sahamas and the AI tools.
-      const sunLong = (data?.positions as { name: string; longitude: number }[] | undefined)?.find((p) => p.name === 'Sun')?.longitude;
-      const isDay = data?.lagna && sunLong !== undefined ? isDayBirth(sunLong, data.lagna.longitude) : true;
+      const sunLong = data.positions.find((p) => p.name === 'Sun')?.longitude;
+      const isDay = sunLong !== undefined ? isDayBirth(sunLong, data.lagna.longitude) : true;
 
       // Default to DEFAULT_NDS_WEIGHTS.timingOptions if not present in ndsWeights
-      const currentTimingOptions = (ndsWeights.timingOptions || DEFAULT_NDS_WEIGHTS.timingOptions) as any;
+      const currentTimingOptions = ndsWeights.timingOptions || DEFAULT_NDS_WEIGHTS.timingOptions;
+      if (!currentTimingOptions) return transitSeries;
 
+      // Same chart, typed with the yoga engine's stricter sign names
       return calculateTimingOfEvents(
-        taraNirnayData.transitTimeSeries,
-        data?.positions || [],
-        data?.lagna || { longitude: 0 },
+        transitSeries,
+        data.positions as PlanetPosition[],
+        data.lagna as PlanetPosition,
         isDay,
         currentTimingOptions,
         submittedTimingQuestion as 'job' | 'wealth' | 'goodTime'
       );
     } catch (e) {
       console.error("Failed to calculate timing of events", e);
-      return taraNirnayData.transitTimeSeries;
+      return transitSeries;
     }
-  }, [taraNirnayData?.transitTimeSeries, submittedTimingQuestion, data, ndsWeights.timingOptions, customTimingResult]);
+  }, [transitSeries, submittedTimingQuestion, data, ndsWeights.timingOptions, customTimingResult]);
 
   const handleGenerateTaraNirnay = async (weights = ndsWeights) => {
     if (!data) return;
@@ -181,9 +232,9 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
     try {
       const result = await getTaraNirnayData(data, weights);
       setTaraNirnayData(result);
-    } catch (e: any) {
+    } catch (e) {
       console.error('Tara Nirnay generation failed:', e);
-      alert('Failed to generate Tara Nirnay data: ' + (e.message || 'Unknown error'));
+      alert('Failed to generate Tara Nirnay data: ' + (e instanceof Error ? e.message : 'Unknown error'));
     } finally {
       setTaraNirnayLoading(false);
     }
@@ -299,9 +350,9 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
         // User is signed in. Listen to Firestore profiles in real-time
         const profilesRef = collection(db, 'users', currentUser.uid, 'profiles');
         const unsubscribeProfiles = onSnapshot(profilesRef, (snapshot) => {
-          const profiles: any[] = [];
+          const profiles: SavedProfile[] = [];
           snapshot.forEach((doc) => {
-            profiles.push(doc.data());
+            profiles.push(doc.data() as SavedProfile);
           });
           // Sort by name for consistency
           profiles.sort((a, b) => a.name.localeCompare(b.name));
@@ -382,10 +433,10 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
         const saved = localStorage.getItem('kundliProfiles');
         if (saved) {
           try {
-            const localProfiles = JSON.parse(saved);
-            localProfiles.sort((a: any, b: any) => a.name.localeCompare(b.name));
+            const localProfiles: SavedProfile[] = JSON.parse(saved);
+            localProfiles.sort((a, b) => a.name.localeCompare(b.name));
             setSavedProfiles(localProfiles);
-          } catch (e) {
+          } catch {
             setSavedProfiles([]);
           }
         } else {
@@ -408,10 +459,10 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
         const savedTuning = localStorage.getItem('tuningSettings');
         if (savedTuning) {
           try {
-            const localTunings = JSON.parse(savedTuning);
-            localTunings.sort((a: any, b: any) => a.name.localeCompare(b.name));
+            const localTunings: { name: string; weights: NDSWeights }[] = JSON.parse(savedTuning);
+            localTunings.sort((a, b) => a.name.localeCompare(b.name));
             setSavedTuningSettings(localTunings);
-          } catch(e) { setSavedTuningSettings([]); }
+          } catch { setSavedTuningSettings([]); }
         } else {
           setSavedTuningSettings([]);
         }
@@ -420,7 +471,9 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
           try {
             const parsed = JSON.parse(savedWeights);
             if (parsed.version === 4) { setNdsWeights(parsed); } else { setNdsWeights(DEFAULT_NDS_WEIGHTS); localStorage.removeItem('ndsWeightsPref'); }
-          } catch(e) {}
+          } catch {
+            // Ignore an unreadable saved preference; defaults stay in place.
+          }
         }
       }
     });
@@ -457,7 +510,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
     try {
       if (!auth) return;
       await signOut(auth);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Sign out failed:", err);
     }
   };
@@ -481,17 +534,18 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
     const formData = new FormData(formRef.current);
     const name = saveName;
     if (!name) return;
-    const profile = {
+    const field = (key: string) => String(formData.get(key) ?? '');
+    const profile: SavedProfile = {
       name,
       query: saveQuery,
       notes: saveNotes,
-      date: formData.get('date'),
-      time: formData.get('time'),
-      lat: formData.get('lat'),
-      lon: formData.get('lon'),
-      tzOffset: formData.get('tzOffset') || '',
-      ianaTz: formData.get('ianaTz') || '',
-      locationLabel: formData.get('locationLabel') || '',
+      date: field('date'),
+      time: field('time'),
+      lat: field('lat'),
+      lon: field('lon'),
+      tzOffset: field('tzOffset'),
+      ianaTz: field('ianaTz'),
+      locationLabel: field('locationLabel'),
     };
 
     if (user) {
@@ -528,7 +582,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
     alert(`Profile for ${name} saved successfully! ${user ? 'Synced to cloud.' : 'Saved locally (offline).'}`);
   };
 
-  const loadProfile = (profile: any) => {
+  const loadProfile = (profile: SavedProfile) => {
     if (!formRef.current) return;
     setLoadedProfileMetadata({ query: profile.query || '', notes: profile.notes || '' });
     setShowKundliListModal(false);
@@ -592,8 +646,8 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
       } catch (err) {
         console.error("Failed to increment stats:", err);
       }
-    } catch (err: any) {
-      setError(err.message || 'Something went wrong');
+    } catch (err) {
+      setError((err instanceof Error && err.message) || 'Something went wrong');
     } finally {
       setLoading(false);
     }
@@ -608,7 +662,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
   };
 
 
-  const updateAyanamshaSetting = async (updates: any) => {
+  const updateAyanamshaSetting = async (updates: Partial<AyanamshaSetting>) => {
     const newVal = { ...ayanamsha, ...updates };
     // Recalculate offset based on deg, min, sec
     if (updates.deg !== undefined || updates.min !== undefined || updates.sec !== undefined || updates.sign !== undefined) {
@@ -622,7 +676,9 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
       try {
         const settingsRef = doc(db, 'users', user.uid, 'settings', 'preferences');
         await setDoc(settingsRef, { ayanamsha: newVal }, { merge: true });
-      } catch (err) {}
+      } catch (err) {
+        console.error('Failed to save the ayanamsha setting:', err);
+      }
     } else {
       localStorage.setItem('ayanamshaPref', JSON.stringify(newVal));
     }
@@ -827,9 +883,9 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                         <input type="number" min="0" max="360" value={ayanamsha.deg} onChange={(e) => updateAyanamshaSetting({ deg: parseInt(e.target.value) || 0 })} style={{ width: '40px', padding: '0.2rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--background)', color: 'var(--foreground)', fontSize: '0.75rem', textAlign: 'center' }} title="Deg" aria-label="Offset degrees" />
                         <span style={{ fontSize: '0.75rem' }}>°</span>
                         <input type="number" min="0" max="59" value={ayanamsha.min} onChange={(e) => updateAyanamshaSetting({ min: parseInt(e.target.value) || 0 })} style={{ width: '35px', padding: '0.2rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--background)', color: 'var(--foreground)', fontSize: '0.75rem', textAlign: 'center' }} title="Min" aria-label="Offset minutes" />
-                        <span style={{ fontSize: '0.75rem' }}>'</span>
+                        <span style={{ fontSize: '0.75rem' }}>&apos;</span>
                         <input type="number" min="0" max="59" value={ayanamsha.sec} onChange={(e) => updateAyanamshaSetting({ sec: parseInt(e.target.value) || 0 })} style={{ width: '35px', padding: '0.2rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--background)', color: 'var(--foreground)', fontSize: '0.75rem', textAlign: 'center' }} title="Sec" aria-label="Offset seconds" />
-                        <span style={{ fontSize: '0.75rem' }}>"</span>
+                        <span style={{ fontSize: '0.75rem' }}>&quot;</span>
                       </div>
                     </div>
                   </div>
@@ -851,6 +907,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
           <div className="auth-panel">
           {user ? (
             <div className="user-profile">
+              {/* eslint-disable-next-line @next/next/no-img-element -- small Google avatar; next/image would need remote image domains */}
               <img 
                 src={user.photoURL || 'https://www.gravatar.com/avatar/?d=mp'} 
                 alt={user.displayName || 'User'} 
@@ -1039,33 +1096,12 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                               {[2,3,4,5,6,7,8,9,10,11,12].map(num => (
                                 <option key={`h${num}`} value={`House ${num}`}>Asc: House {num}</option>
                               ))}
-                              {data.positions && data.positions.map((p: any) => (
+                              {data.positions && data.positions.map((p) => (
                                 <option key={p.name} value={p.name}>Asc: {p.name}</option>
                               ))}
                             </select>
                           </div>
                           {(() => {
-                            const rotateHouses = (houses: any[], refName: string) => {
-                                if (refName === 'Lagna' || refName === 'House 1') return houses;
-                                let targetSignIndex = -1;
-                                if (refName.startsWith('House ')) {
-                                    const targetHouse = parseInt(refName.replace('House ', ''));
-                                    const h = houses.find((h: any) => h.house === targetHouse);
-                                    if (h) targetSignIndex = h.signIndex;
-                                } else {
-                                    for (const h of houses) {
-                                        if (h.planets && h.planets.find((p: any) => p.name === refName)) {
-                                            targetSignIndex = h.signIndex;
-                                            break;
-                                        }
-                                    }
-                                }
-                                if (targetSignIndex === -1) return houses;
-                                return houses.map((h: any) => ({
-                                    ...h,
-                                    house: (h.signIndex - targetSignIndex + 12) % 12 + 1
-                                }));
-                            };
                             let chartData = null;
                             if (activeChartLeft === 'Chakra') return <NavamshaChakra data={data} />;
                             if (activeChartLeft === 'AspectMatrix') return <AspectMatrix data={data} />;
@@ -1078,7 +1114,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                             if (!chartData) return <div style={{textAlign:'center', padding:'2rem'}}>Chart data not available</div>;
                             const dataToRender = { lagna: chartData.lagna, houses: rotateHouses(chartData.houses, referencePlanetLeft) };
                             let arrows: Arrow[] = [];
-                            if (showNatalVedha && (activeChartLeft === 'D1' || activeChartLeft === 'Chalit')) arrows = [...arrows, ...calculateVedha(data.positions, Math.floor((data.positions.find((p: any) => p.name === 'Moon')?.longitude || data.lagna.longitude) / 30))];
+                            if (showNatalVedha && (activeChartLeft === 'D1' || activeChartLeft === 'Chalit')) arrows = [...arrows, ...calculateVedha(data.positions, Math.floor((data.positions.find((p) => p.name === 'Moon')?.longitude ?? data.lagna?.longitude ?? 0) / 30))];
                             if (showNatalLatta && (activeChartLeft === 'D1' || activeChartLeft === 'Chalit')) arrows = [...arrows, ...calculateLatta(data.positions)];
                             
                             return chartStyle === 'South' ? <SouthIndianChart data={dataToRender} arrows={arrows} /> : <KundliChart data={dataToRender} arrows={arrows} />;
@@ -1109,33 +1145,12 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                               {[2,3,4,5,6,7,8,9,10,11,12].map(num => (
                                 <option key={`h${num}`} value={`House ${num}`}>Asc: House {num}</option>
                               ))}
-                              {data.positions && data.positions.map((p: any) => (
+                              {data.positions && data.positions.map((p) => (
                                 <option key={p.name} value={p.name}>Asc: {p.name}</option>
                               ))}
                             </select>
                           </div>
                           {(() => {
-                            const rotateHouses = (houses: any[], refName: string) => {
-                                if (refName === 'Lagna' || refName === 'House 1') return houses;
-                                let targetSignIndex = -1;
-                                if (refName.startsWith('House ')) {
-                                    const targetHouse = parseInt(refName.replace('House ', ''));
-                                    const h = houses.find((h: any) => h.house === targetHouse);
-                                    if (h) targetSignIndex = h.signIndex;
-                                } else {
-                                    for (const h of houses) {
-                                        if (h.planets && h.planets.find((p: any) => p.name === refName)) {
-                                            targetSignIndex = h.signIndex;
-                                            break;
-                                        }
-                                    }
-                                }
-                                if (targetSignIndex === -1) return houses;
-                                return houses.map((h: any) => ({
-                                    ...h,
-                                    house: (h.signIndex - targetSignIndex + 12) % 12 + 1
-                                }));
-                            };
                             let chartData = null;
                             if (activeChartRight === 'Chakra') return <NavamshaChakra data={data} />;
                             if (activeChartRight === 'AspectMatrix') return <AspectMatrix data={data} />;
@@ -1148,7 +1163,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                             if (!chartData) return <div style={{textAlign:'center', padding:'2rem'}}>Chart data not available</div>;
                             const dataToRender = { lagna: chartData.lagna, houses: rotateHouses(chartData.houses, referencePlanetRight) };
                             let arrows: Arrow[] = [];
-                            if (showNatalVedha && (activeChartRight === 'D1' || activeChartRight === 'Chalit')) arrows = [...arrows, ...calculateVedha(data.positions, Math.floor((data.positions.find((p: any) => p.name === 'Moon')?.longitude || data.lagna.longitude) / 30))];
+                            if (showNatalVedha && (activeChartRight === 'D1' || activeChartRight === 'Chalit')) arrows = [...arrows, ...calculateVedha(data.positions, Math.floor((data.positions.find((p) => p.name === 'Moon')?.longitude ?? data.lagna?.longitude ?? 0) / 30))];
                             if (showNatalLatta && (activeChartRight === 'D1' || activeChartRight === 'Chalit')) arrows = [...arrows, ...calculateLatta(data.positions)];
                             
                             return chartStyle === 'South' ? <SouthIndianChart data={dataToRender} arrows={arrows} /> : <KundliChart data={dataToRender} arrows={arrows} />;
@@ -1159,9 +1174,9 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                     const isChalit = activeChartLeft === 'Chalit';
                       const info = DIVISIONAL_CHARTS_INFO.find(c => c.key === activeChartLeft);
                       if ((!info && !isChalit) || !data.positions) return null;
-                      const div = isChalit ? 1 : (info as any).division;
+                      const div = isChalit ? 1 : info?.division ?? 1;
 
-                    const allEntries: any[] = [];
+                    const allEntries: DetailsRow[] = [];
                     if (data.lagna) {
                       allEntries.push({ name: 'Lagna', id: 'lagna', longitude: data.lagna.longitude, speed: 0, rasi: data.lagna.rasi, nakshatra: data.lagna.nakshatra, isLagna: true });
                     }
@@ -1214,7 +1229,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                             </tr>
                           </thead>
                           <tbody>
-                            {allEntries.map((p: any, i: number) => {
+                            {allEntries.map((p, i) => {
                               const sIdx = p.rasi.index;
                               const deg = p.rasi.degreesInSign;
                               const divSign = getDivisionalSign(sIdx, deg, div);
@@ -1419,7 +1434,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                             <label htmlFor="timing-question" style={{ fontWeight: 600, color: 'var(--foreground)' }}>Timing of Events:</label>
                             <select id="timing-question"
                               value={timingQuestion || ''} 
-                              onChange={e => setTimingQuestion(e.target.value as any)}
+                              onChange={e => setTimingQuestion(e.target.value)}
                               style={{ padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--foreground)', minWidth: '250px' }}
                             >
                               <option value="">-- Select Question --</option>
@@ -1546,6 +1561,7 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
               onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
               onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
             >
+              {/* eslint-disable-next-line @next/next/no-img-element -- 150px QR code from an external generator, not worth optimising */}
               <img 
                 src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://t.me/+lFPEq5KV0vA1NzI9" 
                 alt="Telegram Group QR Code" 

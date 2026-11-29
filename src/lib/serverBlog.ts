@@ -15,6 +15,8 @@ export type BlogPost = {
   title: string;
   description?: string;
   date?: string;
+  /** Last edit (yyyy-MM-dd), set by the admin editor. */
+  updatedAt?: string;
   content?: string;
   likes?: number;
 };
@@ -50,14 +52,20 @@ function getAdminDb(): Firestore | null {
   return adminDb;
 }
 
-/** Keep only published posts (a doc holding just a like counter isn't one). */
+/**
+ * Keep only published posts. Drafts (published: false) and docs holding just a
+ * like counter are left out. Posts saved before drafts existed have no
+ * `published` field and count as published.
+ */
 function toPost(slug: string, data: Record<string, unknown> | undefined): BlogPost | null {
   if (!data || typeof data.title !== 'string' || !data.title) return null;
+  if (data.published === false) return null;
   return {
     slug,
     title: data.title,
     description: typeof data.description === 'string' ? data.description : undefined,
     date: typeof data.date === 'string' ? data.date : undefined,
+    updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : undefined,
     content: typeof data.content === 'string' ? data.content : undefined,
     likes: typeof data.likes === 'number' ? data.likes : undefined,
   };
