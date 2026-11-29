@@ -1,7 +1,7 @@
 // Blog reads for server code (pages, sitemap).
 //
-// With FIREBASE_SERVICE_ACCOUNT_KEY set (the service-account JSON, pasted
-// whole into the env var), reads go through the Firebase Admin SDK. The
+// With FIREBASE_SERVICE_ACCOUNT_KEY set (the service-account JSON, ideally
+// base64-encoded so it is one plain line), reads go through the Admin SDK. The
 // Admin SDK isn't subject to App Check or security rules, so these reads keep
 // working once App Check is enforced for Firestore. Without the env var it
 // falls back to the browser SDK, which works until enforcement is turned on.
@@ -30,13 +30,21 @@ function getAdminDb(): Firestore | null {
     return adminDb;
   }
   try {
-    const account = JSON.parse(raw);
+    // Accept the JSON as-is or base64-encoded (one line, safe to paste).
+    const trimmed = raw.trim();
+    const json = trimmed.startsWith('{') ? trimmed : Buffer.from(trimmed, 'base64').toString('utf8');
+    const account = JSON.parse(json);
     const app =
       getApps().find((a) => a.name === SERVER_APP) ??
       initializeApp({ credential: cert(account), projectId: account.project_id }, SERVER_APP);
     adminDb = getFirestore(app);
   } catch (err) {
-    console.error('FIREBASE_SERVICE_ACCOUNT_KEY is set but invalid:', err);
+    // Log only the shape of the value, never its contents.
+    console.error(
+      `FIREBASE_SERVICE_ACCOUNT_KEY is set but invalid (length ${raw.length}, ` +
+        `starts with "{": ${raw.trim().startsWith('{')}):`,
+      err instanceof Error ? err.message : err,
+    );
     adminDb = null;
   }
   return adminDb;
