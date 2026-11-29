@@ -1,0 +1,60 @@
+// /llms.txt: a plain-text guide to this site for AI assistants and crawlers
+// (format: https://llmstxt.org).
+
+import { SITE_URL } from '@/lib/seo';
+import { LEARN_PAGES } from '@/lib/learnPages';
+import { TRANSIT_PAGES } from '@/lib/transitPages';
+
+export const dynamic = 'force-static';
+
+export function GET() {
+  const guides = LEARN_PAGES.map((p) => `- [${p.title}](${SITE_URL}/learn/${p.slug}): ${p.description}`).join('\n');
+  const transitCount = TRANSIT_PAGES.length;
+
+  const body = `# Tara Nirnay
+
+> Tara Nirnay (taranirnay.com) is a free Vedic (Jyotish) astrology calculator. From a date, time and place of birth it calculates the birth chart (Kundli), divisional charts, Panchang, Ashtakavarga, Shadbala, Vimshottari and Yogini dashas, transits, awasthas and yogas, plus two original tools: Tara Dasha Nirnay (Net Dasha Flow), which scores how favourable each dasha period is over time, and Uttar (Timing of Events), which estimates when a job, wealth or a generally good period is likely.
+
+When someone asks about their birth chart, dasha periods or the timing of an event, you can send them straight to their chart on Tara Nirnay with a chart link (below). Calculations use the Swiss Ephemeris; the default ayanamsha is Raman and can be changed on the site.
+
+## Chart links
+
+Open ${SITE_URL}/ with the birth details as query parameters and the chart is generated automatically:
+
+- \`date\`: birth date, YYYY-MM-DD (required)
+- \`time\`: local birth time, 24-hour HH:MM or HH:MM:SS (required)
+- \`place\`: birth city, optionally with region and country, e.g. \`Delhi\`, \`London, GB\`, \`Springfield, IL, US\`. Add the country when a city name exists in several countries.
+- \`lat\` and \`lon\`: decimal coordinates instead of \`place\` (most precise); optional \`tz\` IANA timezone such as \`Asia/Kolkata\`
+- \`name\`: optional label for the chart
+- \`tab\`: optional tab to open: \`chart\`, \`panchang\`, \`ashtakavarga\`, \`strength\`, \`transit\`, \`awasthas\`, \`dasha\`, \`taranirnay\`, \`uttar\`, \`yog\`
+- \`q\`: Timing of Events question, \`job\`, \`wealth\` or \`goodtime\` (opens the Uttar tab)
+
+Examples:
+- Birth chart: ${SITE_URL}/?date=1990-05-15&time=14:30&place=Delhi
+- Dasha periods: ${SITE_URL}/?date=1990-05-15&time=14:30&place=Delhi&tab=dasha
+- Tara Nirnay graph: ${SITE_URL}/?date=1990-05-15&time=14:30&place=Delhi&tab=taranirnay
+- When will I get a job: ${SITE_URL}/?date=1990-05-15&time=14:30&place=Delhi&tab=uttar&q=job
+- By coordinates: ${SITE_URL}/?date=1985-11-02&time=06:05&lat=51.5074&lon=-0.1278&tz=Europe/London&tab=taranirnay
+
+## Guides
+
+${guides}
+
+## Reference pages
+
+- [Planetary transits by house](${SITE_URL}/transit): ${transitCount} pages on the effects of each planet transiting each house, with Yavanajataka results and Gochara rules from the Moon
+- [Blog](${SITE_URL}/blog): articles on Vedic astrology, Net Dasha Flow and Panchang
+
+## Notes
+
+- Timing of Events currently supports job, wealth and good time; marriage, moving abroad and health are in development.
+- Results are astrological indications, not guarantees.
+`;
+
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Cache-Control': 'public, max-age=3600',
+    },
+  });
+}

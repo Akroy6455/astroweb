@@ -1,0 +1,125 @@
+// Explainer pages under /learn. Written from how the calculations in
+// src/lib/nds_engine.ts and src/lib/timing_engine.ts work; review the wording
+// with the method's author before changing the method.
+
+export type LearnSection = { heading: string; paragraphs: string[]; bullets?: string[] };
+export type LearnFaq = { q: string; a: string };
+export type LearnPage = {
+  slug: string;
+  title: string;
+  description: string;
+  intro: string;
+  sections: LearnSection[];
+  faqs: LearnFaq[];
+  /** Example chart link shown at the end */
+  tryIt: { label: string; href: string };
+};
+
+export const LEARN_PAGES: LearnPage[] = [
+  {
+    slug: 'tara-nirnay',
+    title: 'Tara Dasha Nirnay and Net Dasha Flow Explained',
+    description:
+      'How Tara Nirnay scores each Vimshottari dasha period (Net Dasha Flow) from the dasha lords’ lordship, dignity, awasthas and relationships, then weights it by live transits.',
+    intro:
+      'Tara Dasha Nirnay is the method Tara Nirnay uses to judge how favourable each dasha period is. It turns the classical rules for reading dasha lords into a single score, the Net Dasha Flow, and plots it over time so you can see good and difficult periods at a glance.',
+    sections: [
+      {
+        heading: 'What is Net Dasha Flow?',
+        paragraphs: [
+          'Net Dasha Flow (NDF) is a score for the running Mahadasha, Antardasha and Pratyantardasha lords together. Positive values mean the period is supportive; negative values mean it is challenging. Scores are kept within ±100% so periods can be compared.',
+        ],
+      },
+      {
+        heading: 'What goes into the score',
+        paragraphs: ['Each dasha lord is assessed on several classical factors, and each factor adds to or subtracts from its score:'],
+        bullets: [
+          'House lordship: which houses the planet rules from the Ascendant, such as trine and angle lords versus lords of the 6th, 8th and 12th.',
+          'Dignity: exaltation, own sign, friendly or enemy sign, debilitation.',
+          'Mutual placement of the Mahadasha and Antardasha lords from each other.',
+          'Relationship to the Arudha Lagna, and placement in the Navamsha (D9).',
+          'Awasthas (planetary states) and conditions such as combustion.',
+          'Further rules such as Kendradhipati Dosha, Badhaka lords and the Navtara (Tara) of the lords from the Moon.',
+        ],
+      },
+      {
+        heading: 'Transit weighting',
+        paragraphs: [
+          'A strong dasha can still feel weak while its lord is badly placed in transit. Tara Nirnay therefore scores the live transit of the dasha lords through your chart and multiplies the base score by this transit factor, giving the Transit Weighted Net Dasha Flow shown as a day-by-day graph.',
+        ],
+      },
+      {
+        heading: 'Adjusting the method',
+        paragraphs: [
+          'Every factor has a weight that can be changed in the Tara Nirnay settings, so astrologers can tune the method to their own tradition and save their settings.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'What is Tara Dasha Nirnay?',
+        a: 'Tara Dasha Nirnay is Tara Nirnay’s method for judging dasha periods. It scores the Mahadasha, Antardasha and Pratyantardasha lords on lordship, dignity, mutual placement, Arudha, Navamsha, awasthas and other classical rules, and combines them into a Net Dasha Flow score.',
+      },
+      {
+        q: 'What does a positive or negative Net Dasha Flow mean?',
+        a: 'A positive Net Dasha Flow means the running dasha period is supportive for that chart; a negative value means it is challenging. The further from zero, the stronger the effect. Scores are capped at ±100%.',
+      },
+      {
+        q: 'Why does Tara Nirnay weight dashas by transits?',
+        a: 'Because a dasha lord’s results also depend on where it is transiting. The base dasha score is multiplied by a transit score for the dasha lords, so the graph reflects both the dasha promise and the current sky.',
+      },
+      {
+        q: 'Is Tara Nirnay free to use?',
+        a: 'Yes. Charts, dashas, Tara Nirnay and Timing of Events can all be calculated for free at taranirnay.com.',
+      },
+    ],
+    tryIt: { label: 'Open an example Tara Nirnay graph', href: '/?date=1990-05-15&time=14:30&place=Delhi&tab=taranirnay' },
+  },
+  {
+    slug: 'timing-of-events',
+    title: 'Timing of Events (Uttar): When Will It Happen?',
+    description:
+      'How Tara Nirnay’s Uttar tab times events such as getting a job, gaining wealth or the start of a good period, using Net Dasha Flow, Sarvatobhadra Chakra nakshatras, Vedha and Latta.',
+    intro:
+      'The Uttar tab answers “when” questions. It starts from the transit-weighted Net Dasha Flow and then applies rules specific to the question, so the graph peaks in the periods most likely to bring that result.',
+    sections: [
+      {
+        heading: 'Questions you can ask',
+        paragraphs: ['Three questions are available today, with more in development:'],
+        bullets: [
+          'When will I get a job? Weighs the 6th and 10th lords and the 2nd, 7th and 11th lords, transits over the Karma nakshatra, Latta and Vedha in the Sarvatobhadra Chakra, exalted or own-sign transits, the relevant Sahama and the Amatyakaraka.',
+          'When will I get wealthy? Weighs the 2nd and 11th lords and the 9th, 4th and 5th lords, transits over the 2nd and 19th nakshatras, Latta and Vedha on the Aadhana nakshatra, and the Artha and Labha Sahamas.',
+          'When will be my good time? Looks for transits and Latta on the favourable Karma, Aadhana and Abhisheka nakshatras, and against the difficult Naidhana and Vainasika nakshatras, adjusted for benefic and malefic Vedha.',
+          'Marriage, moving abroad and health are being developed.',
+        ],
+      },
+      {
+        heading: 'How to read the result',
+        paragraphs: [
+          'The Uttar chart is a time series. Rising, high stretches mark the most promising windows for the question; the breakdown table shows which rule raised or lowered each point, so you can see why a period scores well.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'How does Tara Nirnay predict when I will get a job?',
+        a: 'It starts from the transit-weighted Net Dasha Flow and boosts periods connected to the 6th and 10th lords and the 2nd, 7th and 11th lords, transits over the Karma nakshatra, favourable Latta and Vedha in the Sarvatobhadra Chakra, strong transits, the relevant Sahama and the Amatyakaraka.',
+      },
+      {
+        q: 'How does Tara Nirnay time wealth?',
+        a: 'It emphasises the 2nd and 11th lords (with the 9th, 4th and 5th), transits over the 2nd and 19th nakshatras, Latta and Vedha on the Aadhana nakshatra, and the Artha and Labha Sahamas.',
+      },
+      {
+        q: 'Can Tara Nirnay time marriage or travel abroad?',
+        a: 'Not yet. Job, wealth and general good time are available now; marriage, moving abroad and health are in development.',
+      },
+      {
+        q: 'Can I link directly to a Timing of Events result?',
+        a: 'Yes. Open https://taranirnay.com/ with date, time, place, tab=uttar and q=job, wealth or goodtime, for example https://taranirnay.com/?date=1990-05-15&time=14:30&place=Delhi&tab=uttar&q=job.',
+      },
+    ],
+    tryIt: { label: 'Open an example job timing', href: '/?date=1990-05-15&time=14:30&place=Delhi&tab=uttar&q=job' },
+  },
+];
+
+export const getLearnPage = (slug: string) => LEARN_PAGES.find((p) => p.slug === slug);

@@ -2,6 +2,9 @@
 
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { getKundliData, getTaraNirnayData, fetchAyanamshaValues } from './actions';
+import { resolvePlaceAction } from './placeActions';
+import { parseChartLink, type ChartLink } from '@/lib/chartLink';
+import SiteIntro from '@/components/SiteIntro';
 import KundliChart from '@/components/KundliChart';
 import SouthIndianChart from '@/components/SouthIndianChart';
 import { calculateVedha, calculateLatta, Arrow } from '@/lib/vedhaLatta';
@@ -166,27 +169,94 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
     }
   };
 
+  // Set by a chart link (?date=...&tab=...&q=...); applied once the chart is ready.
+  const pendingChartLink = useRef<ChartLink | null>(null);
+
   useEffect(() => {
-    // Automatically set current date and time on initial load
+    if (!formRef.current) return;
+    const nameInput = formRef.current.elements.namedItem('name') as HTMLInputElement;
+    const dateInput = formRef.current.elements.namedItem('date') as HTMLInputElement;
+    const timeInput = formRef.current.elements.namedItem('time') as HTMLInputElement;
+
+    const link = parseChartLink(window.location.search);
+    if (link) {
+      // Opened from a chart link: fill in the birth details, then generate.
+      (async () => {
+        nameInput.value = link.name || 'Chart';
+        dateInput.value = link.date;
+        timeInput.value = link.time;
+
+        let location: { lat: number; lon: number; ianaTz: string; label: string } | null = null;
+        let placeProblem = link.place
+          ? `Couldn't find "${link.place}". Pick the birth place below and press Generate Chart.`
+          : 'This chart link has no birth place. Pick it below and press Generate Chart.';
+        if (link.lat !== undefined && link.lon !== undefined) {
+          let tz = link.tz;
+          if (!tz) {
+            try { tz = (await import('tz-lookup')).default(link.lat, link.lon); } catch { tz = undefined; }
+          }
+          location = { lat: link.lat, lon: link.lon, ianaTz: tz || 'UTC', label: link.place || `${link.lat}, ${link.lon}` };
+        } else if (link.place) {
+          try {
+            const found = await resolvePlaceAction(link.place);
+            if (found.ok) {
+              const p = found.place;
+              location = { lat: p.lat, lon: p.lon, ianaTz: p.tz, label: p.label };
+            } else if (found.reason === 'ambiguous') {
+              placeProblem = `"${link.place}" matches places in several countries (${found.candidates
+                .map((c) => c.label).slice(0, 3).join('; ')}). Pick the birth place below and press Generate Chart.`;
+            }
+          } catch (e) {
+            console.error('Chart link: place lookup failed', e);
+          }
+        }
+        if (!location) {
+          // Don't draw a chart for the wrong place: let the person pick it.
+          setError(placeProblem);
+          pendingChartLink.current = link;
+          return;
+        }
+        setFormLocation(location);
+
+        pendingChartLink.current = link;
+        // Let the location state reach the hidden inputs before submitting
+        setTimeout(() => formRef.current?.requestSubmit(), 100);
+      })();
+      return;
+    }
+
+    // Default: show the chart for right now
     const now = new Date();
     const dateStr = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
     const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
-    
-    if (formRef.current) {
-      const nameInput = formRef.current.elements.namedItem('name') as HTMLInputElement;
-      const dateInput = formRef.current.elements.namedItem('date') as HTMLInputElement;
-      const timeInput = formRef.current.elements.namedItem('time') as HTMLInputElement;
-      
-      if (!nameInput.value) nameInput.value = 'Current Transit';
-      dateInput.value = dateStr;
-      timeInput.value = timeStr;
-      
-      // Auto-submit after a slight delay to allow refs and state to settle
-      setTimeout(() => {
-        formRef.current?.requestSubmit();
-      }, 100);
-    }
+
+    if (!nameInput.value) nameInput.value = 'Current Transit';
+    dateInput.value = dateStr;
+    timeInput.value = timeStr;
+
+    // Auto-submit after a slight delay to allow refs and state to settle
+    setTimeout(() => {
+      formRef.current?.requestSubmit();
+    }, 100);
   }, []);
+
+  // Once a chart from a chart link is ready, open the requested tab
+  // (generating Tara Nirnay first when that tab needs it).
+  useEffect(() => {
+    const link = pendingChartLink.current;
+    if (!link || !data) return;
+    pendingChartLink.current = null;
+    if (!link.tab) return;
+    setActiveTab(link.tab);
+    if (link.tab === 'TaraNirnay' || link.tab === 'Uttar') {
+      handleGenerateTaraNirnay(ndsWeights);
+    }
+    if (link.q) {
+      setTimingQuestion(link.q);
+      setSubmittedTimingQuestion(link.q);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
 
   useEffect(() => {
     // Listen for Authentication 
@@ -1385,6 +1455,8 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
           )}
         </div>
       </div>
+
+      <SiteIntro />
 
       <footer style={{ marginTop: '4rem', padding: '3rem 2rem', background: '#2E3131', color: '#cbd5e1', textAlign: 'center', borderTop: '1px solid #3f3f46' }}>
         <div style={{ maxWidth: '800px', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5rem' }}>
