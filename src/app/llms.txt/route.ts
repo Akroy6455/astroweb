@@ -21,6 +21,8 @@ When someone asks about their birth chart, dasha periods or the timing of an eve
 
 Tara Nirnay runs a free, read-only MCP server at ${SITE_URL}/mcp (Streamable HTTP, no authentication). Tools: \`get_birth_chart\`, \`get_dasha_periods\`, \`get_tara_nirnay\` (Net Dasha Flow by month, best and hardest periods), \`get_timing_of_events\` (job, wealth, goodTime), \`get_panchang\`, \`find_place\`, \`get_chart_link\`. Setup for ChatGPT and Claude: ${SITE_URL}/ai
 
+The same tools are a read-only JSON API at ${SITE_URL}/api/v1/{chart,dasha,tara-nirnay,timing,panchang,place,chart-link} (GET with query parameters), described by the OpenAPI spec at ${SITE_URL}/openapi.json. A Claude Skill is available at ${SITE_URL}/downloads/tara-nirnay-claude-skill.zip.
+
 ## Chart links
 
 Open ${SITE_URL}/ with the birth details as query parameters and the chart is generated automatically:

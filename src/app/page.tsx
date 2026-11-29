@@ -1512,6 +1512,13 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
           <div style={{ marginTop: '2rem', fontStyle: 'italic', fontSize: '0.9rem', color: '#64748b' }}>
             expanding the list...
           </div>
+
+          <nav aria-label="Site" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', justifyContent: 'center', fontSize: '0.9rem' }}>
+            <a href="/learn" style={{ color: '#C9A86A', textDecoration: 'none' }}>Guides</a>
+            <a href="/ai" style={{ color: '#C9A86A', textDecoration: 'none' }}>Use with ChatGPT &amp; Claude</a>
+            <a href="/blog" style={{ color: '#C9A86A', textDecoration: 'none' }}>Blog</a>
+            <a href="/privacy" style={{ color: '#C9A86A', textDecoration: 'none' }}>Privacy Policy</a>
+          </nav>
         </div>
       </footer>
     </main>

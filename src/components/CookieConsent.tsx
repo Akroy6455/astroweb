@@ -200,7 +200,7 @@ export default function CookieConsent() {
 
                   <h5 className="font-semibold text-[#C9A86A] mt-4 font-serif text-base">2. Acceptable Use</h5>
                   <p>
-                    You agree to use this application for personal, non-commercial purposes. You may not scrape calculation endpoints or attempt to cause degradation of service to our servers. Any malicious attempt to exploit our database or backend systems will result in immediate termination of account access.
+                    You agree to use this application for personal, non-commercial purposes. You may use the public AI tools and API (taranirnay.com/mcp and /api/v1) within their rate limits, but you may not scrape other endpoints or attempt to cause degradation of service to our servers. Any malicious attempt to exploit our database or backend systems will result in immediate termination of account access.
                   </p>
 
                   <h5 className="font-semibold text-[#C9A86A] mt-4 font-serif text-base">3. User Accounts</h5>

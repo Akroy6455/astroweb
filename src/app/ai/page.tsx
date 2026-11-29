@@ -82,10 +82,31 @@ export default function AiPage() {
           and the website&rsquo;s default Tara Nirnay settings. Timing of Events currently covers job, wealth and good time.
         </p>
 
+        <h2 style={h2}>Claude Skill</h2>
+        <p>
+          The Tara Nirnay skill teaches Claude when to use these tools and how to explain Net Dasha Flow and Timing of Events
+          scores. It works best together with the connector above.
+        </p>
+        <ol>
+          <li>Download <a href="/downloads/tara-nirnay-claude-skill.zip" style={{ color: 'var(--primary)' }}>tara-nirnay-claude-skill.zip</a>.</li>
+          <li>In Claude, open <strong>Settings → Capabilities → Skills</strong> and upload the zip.</li>
+        </ol>
+
+        <h2 style={h2}>For developers: REST API</h2>
+        <p>
+          The same tools are available as a read-only JSON API at <code style={code}>{`${SITE_URL}/api/v1/…`}</code>, described by an
+          OpenAPI spec at <code style={code}>{`${SITE_URL}/openapi.json`}</code> (usable for ChatGPT Custom GPT actions). Example:
+        </p>
+        <p><code style={code}>{`${SITE_URL}/api/v1/timing?date=1990-05-15&time=14:30&place=Delhi&question=job`}</code></p>
+        <p style={{ fontSize: '0.95rem', color: 'var(--text-muted)' }}>
+          Endpoints: chart, dasha, tara-nirnay, timing, panchang, place and chart-link. Up to 60 requests a minute; no key needed.
+        </p>
+
         <h2 style={h2}>Privacy</h2>
         <p>
           The server is read-only. Birth details are used to calculate the answer, kept briefly in memory so follow-up questions
-          are fast, and never saved to a database. Results are astrological indications, not certainties.
+          are fast, and never saved to a database. Results are astrological indications, not certainties. See the{' '}
+          <Link href="/privacy" style={{ color: 'var(--primary)' }}>privacy policy</Link>.
         </p>
 
         <p style={{ marginTop: '2rem' }}>
