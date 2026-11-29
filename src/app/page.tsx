@@ -38,6 +38,7 @@ import { Settings, Save, LayoutTemplate, Grid3X3, BarChart, Clock, Moon, Sparkle
 import type { calculateChart } from '@/lib/astrology';
 import type { PlanetPosition } from '@/lib/yoga_engine/types';
 import LocationAutocomplete from '@/components/LocationAutocomplete';
+import DateSelect from '@/components/DateSelect';
 import ThemeSwitcher from '@/components/ThemeSwitcher';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -141,6 +142,8 @@ export default function Home() {
   const [activeChartRight, setActiveChartRight] = useState('D9');
   const [referencePlanetLeft, setReferencePlanetLeft] = useState('Lagna');
   const [referencePlanetRight, setReferencePlanetRight] = useState('Lagna');
+  // Birth date in the form (yyyy-MM-dd); submitted through DateSelect's hidden input
+  const [birthDate, setBirthDate] = useState('2000-01-01');
   const [formLocation, setFormLocation] = useState({ lat: 25.78, lon: 87.48, ianaTz: 'Asia/Kolkata', label: 'Purnia, BR, IN' });
   const [ayanamsha, setAyanamsha] = useState<AyanamshaSetting>({ id: 'Raman', offset: 0, sign: 1, deg: 0, min: 0, sec: 0 });
   const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({});
@@ -246,7 +249,6 @@ export default function Home() {
   useEffect(() => {
     if (!formRef.current) return;
     const nameInput = formRef.current.elements.namedItem('name') as HTMLInputElement;
-    const dateInput = formRef.current.elements.namedItem('date') as HTMLInputElement;
     const timeInput = formRef.current.elements.namedItem('time') as HTMLInputElement;
 
     const link = parseChartLink(window.location.search);
@@ -254,7 +256,7 @@ export default function Home() {
       // Opened from a chart link: fill in the birth details, then generate.
       (async () => {
         nameInput.value = link.name || 'Chart';
-        dateInput.value = link.date;
+        setBirthDate(link.date);
         timeInput.value = link.time;
 
         let location: { lat: number; lon: number; ianaTz: string; label: string } | null = null;
@@ -302,7 +304,9 @@ export default function Home() {
     const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
 
     if (!nameInput.value) nameInput.value = 'Current Transit';
-    dateInput.value = dateStr;
+    // The clock is only known in the browser, after the first render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setBirthDate(dateStr);
     timeInput.value = timeStr;
 
     // Auto-submit after a slight delay to allow refs and state to settle
@@ -587,7 +591,7 @@ export default function Home() {
     setLoadedProfileMetadata({ query: profile.query || '', notes: profile.notes || '' });
     setShowKundliListModal(false);
     (formRef.current.elements.namedItem('name') as HTMLInputElement).value = profile.name;
-    (formRef.current.elements.namedItem('date') as HTMLInputElement).value = profile.date;
+    setBirthDate(profile.date);
     (formRef.current.elements.namedItem('time') as HTMLInputElement).value = profile.time;
     
     setFormLocation({
@@ -949,9 +953,9 @@ export default function Home() {
             <label htmlFor="name">{t('form.name')}</label>
             <input type="text" id="name" name="name" required placeholder={t('placeholders.namePlaceholder')} style={{ padding: '0.5rem', height: '38px', boxSizing: 'border-box' }} />
           </div>
-          <div className="form-group" style={{ flex: '1 1 130px', marginBottom: 0 }}>
-            <label htmlFor="date">{t('form.date')}</label>
-            <input type="date" id="date" name="date" required defaultValue="2000-01-01" style={{ padding: '0.5rem', height: '38px', boxSizing: 'border-box' }} />
+          <div className="form-group" style={{ flex: '1 1 230px', marginBottom: 0 }}>
+            <label htmlFor="date" id="date-label">{t('form.date')}</label>
+            <DateSelect id="date" labelId="date-label" name="date" value={birthDate} onChange={setBirthDate} />
           </div>
           <div className="form-group" style={{ flex: '1 1 100px', marginBottom: 0 }}>
             <label htmlFor="time">{t('form.time')}</label>
