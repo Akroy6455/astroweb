@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { JsonLd, SITE_URL, socialMeta } from '@/lib/seo';
+import { AI_RULES, API_YEARS_EXAMPLE, REPORT_EXAMPLE, REPORT_EXAMPLE_TEXT, REPORT_TEMPLATE, REPORT_TEXT_TEMPLATE } from '@/lib/reportLinks';
 
 const title = 'Use Tara Nirnay in ChatGPT, Claude and other AI assistants';
 const description =
@@ -16,6 +17,7 @@ const TOOLS = [
   ['get_birth_chart', 'Ascendant and planets with sign, degree, nakshatra, house and navamsha, the Panchang at birth and the running dasha'],
   ['get_dasha_periods', 'Vimshottari Mahadasha and Antardasha dates'],
   ['get_tara_nirnay', 'Net Dasha Flow: how favourable the coming months are, from -100 to +100, with best and hardest periods'],
+  ['get_tara_nirnay_years', 'Tara Nirnay year by year over the whole life, with the best and worst years'],
   ['get_timing_of_events', 'Uttar: best months for a job, wealth or a generally good period'],
   ['get_timing_of_custom_question', 'Timing of Events for any other question (marriage, travel, property...) using rules the assistant designs in the Custom Question Builder format'],
   ['get_timing_method', 'How every score and multiplier is calculated, the built-in rules, and the custom question format'],
@@ -54,6 +56,26 @@ export default function AiPage() {
           you a link to your chart.
         </p>
         <p>Server address: <code style={code}>{MCP_URL}</code></p>
+
+        <h2 style={h2}>Use it in ChatGPT or Gemini without a connector</h2>
+        <p>
+          Any AI assistant that can open a web page can read your Tara Nirnay results from a plain-text report: the birth chart,
+          dashas, the Tara Nirnay score of every year and month (with the uncapped score and every multiplier), the best and
+          worst years and windows, and Timing of Events. Paste your report link into the chat and ask, for example,
+          &ldquo;Using this Tara Nirnay report, what are my best and worst years?&rdquo;
+        </p>
+        <p><code style={code}>{REPORT_TEMPLATE}</code></p>
+        <p>
+          Example: <a href={REPORT_EXAMPLE} style={{ color: 'var(--primary)' }}>{REPORT_EXAMPLE}</a>. A plain-text version is at{' '}
+          <code style={code}>{REPORT_TEXT_TEMPLATE}</code> (example: <a href={REPORT_EXAMPLE_TEXT} style={{ color: 'var(--primary)' }}>text report</a>),
+          and the year-by-year numbers as JSON at <code style={code}>{API_YEARS_EXAMPLE}</code>.
+        </p>
+        <p style={{ fontSize: '0.95rem', color: 'var(--text-muted)' }}>
+          ChatGPT and Gemini usually open only links you give them or find in search, so paste the full report link with your
+          birth details. Reports are not saved or indexed by search engines.
+        </p>
+        <p>Instructions for the assistant:</p>
+        <ul>{AI_RULES.map((r) => <li key={r}>{r}</li>)}</ul>
 
         <h2 style={h2}>Add it to Claude</h2>
         <ol>
@@ -101,7 +123,7 @@ export default function AiPage() {
         </p>
         <p><code style={code}>{`${SITE_URL}/api/v1/timing?date=1990-05-15&time=14:30&place=Delhi&question=job`}</code></p>
         <p style={{ fontSize: '0.95rem', color: 'var(--text-muted)' }}>
-          Endpoints: chart, dasha, tara-nirnay, timing, panchang, place and chart-link. Up to 60 requests a minute; no key needed.
+          Endpoints: chart, dasha, tara-nirnay, tara-nirnay-years, timing, panchang, place and chart-link. Up to 60 requests a minute; no key needed.
         </p>
 
         <h2 style={h2}>Privacy</h2>

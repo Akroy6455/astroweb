@@ -7,7 +7,7 @@ import 'server-only';
 import { z } from 'zod';
 import {
   AYANAMSHAS, TIMING_QUESTIONS, UserFacingError, chartLinkFor, getChart, getTaraNirnay, placeText,
-  resolveLocation, summarizeChart, summarizeCustomTiming, summarizeDasha, summarizePanchang, summarizeTaraNirnay, summarizeTiming,
+  resolveLocation, summarizeChart, summarizeCustomTiming, summarizeDasha, summarizePanchang, summarizeTaraNirnay, summarizeTaraNirnayYears, summarizeTiming,
   type BirthInput,
 } from '@/lib/astroService';
 import { resolvePlace } from '@/lib/places';
@@ -16,7 +16,7 @@ import { describeTimingMethod } from '@/lib/timingMethod';
 import type { CustomQuestion } from '@/lib/timing_engine';
 
 export const SERVER_INSTRUCTIONS = `Tara Nirnay calculates Vedic (Jyotish) astrology with the Swiss Ephemeris: birth charts, Vimshottari dashas, Panchang, and two original tools from taranirnay.com:
-- Tara Dasha Nirnay / Net Dasha Flow (get_tara_nirnay): scores how favourable each dasha period is, month by month, from -100 to +100.
+- Tara Dasha Nirnay / Net Dasha Flow (get_tara_nirnay): scores how favourable each dasha period is, month by month, from -100 to +100. get_tara_nirnay_years gives the same per year over the whole life, with the best and worst years.
 - Uttar / Timing of Events (get_timing_of_events): finds the best months for a job, wealth or a generally good period.
 
 How to use:
@@ -120,6 +120,21 @@ export const AI_TOOLS: AiTool[] = [
     run: (a) => {
       const b = asBirth(a);
       return summarizeTaraNirnay(b, getTaraNirnay(b), a.from as string | undefined, (a.months as number | undefined) ?? 24);
+    },
+  },
+  {
+    name: 'get_tara_nirnay_years',
+    path: 'tara-nirnay-years',
+    title: 'Tara Nirnay year by year (best and worst years)',
+    description: 'Tara Nirnay\'s Net Dasha Flow averaged per calendar year over the whole life: average score, uncapped score, base dasha score and transit multiplier for every year, with the best and hardest years (ranked by multiplier and by uncapped score) and the best and hardest years ahead. Use for "what are my best and worst years" questions.',
+    input: z.object({
+      ...birthFields,
+      fromYear: z.number().int().min(1800).max(2200).optional().describe('First year (default the birth year)'),
+      toYear: z.number().int().min(1800).max(2200).optional().describe('Last year (default birth year + 100)'),
+    }),
+    run: (a) => {
+      const b = asBirth(a);
+      return summarizeTaraNirnayYears(b, getTaraNirnay(b), a.fromYear as number | undefined, a.toYear as number | undefined);
     },
   },
   {

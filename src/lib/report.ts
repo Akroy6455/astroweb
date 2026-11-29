@@ -1,0 +1,320 @@
+// The /report page and /report.txt: Tara Nirnay results as plain server-
+// rendered text, for AI chat apps that browse the web but don't run
+// JavaScript or MCP (ChatGPT and Gemini without connectors). Everything comes
+// from the same AI tools as /mcp and /api/v1 (src/lib/aiTools.ts), so the
+// numbers match the JSON API exactly.
+
+import 'server-only';
+import { AI_TOOLS, runTool } from '@/lib/aiTools';
+import { resolvePlace } from '@/lib/places';
+import { SITE_URL } from '@/lib/seo';
+import { AI_RULES, REPORT_EXAMPLE, REPORT_TEMPLATE, REPORT_TEXT_TEMPLATE } from '@/lib/reportLinks';
+import type {
+  summarizeChart, summarizeDasha, summarizeTaraNirnay, summarizeTaraNirnayYears, summarizeTiming,
+} from '@/lib/astroService';
+
+export type Cell = string | number;
+export type Table = { caption?: string; columns: string[]; rows: Cell[][] };
+export type Section = { id: string; heading: string; notes?: string[]; list?: string[]; tables?: Table[] };
+export type Link = { label: string; href: string };
+export type ReportDoc = { title: string; lead: string[]; links: Link[]; sections: Section[] };
+
+export type ReportOutcome =
+  | { kind: 'report'; doc: ReportDoc }
+  | { kind: 'usage' }
+  | { kind: 'error'; status: number; message: string; suggestions?: Link[] };
+
+export { AI_RULES, REPORT_EXAMPLE, REPORT_EXAMPLE_TEXT, REPORT_TEMPLATE, REPORT_TEXT_TEMPLATE } from '@/lib/reportLinks';
+
+const QUESTIONS = ['job', 'wealth', 'goodTime'] as const;
+const QUESTION_LABEL: Record<(typeof QUESTIONS)[number], string> = { job: 'Job / career', wealth: 'Wealth', goodTime: 'Generally good time' };
+const PARAMS = ['date', 'time', 'place', 'lat', 'lon', 'tz', 'name', 'ayanamsha', 'from', 'months', 'fromYear', 'toYear', 'timing'] as const;
+const NUMERIC = new Set(['lat', 'lon', 'months', 'fromYear', 'toYear']);
+
+// The engine output is untyped, so name the fields the report reads
+type Planet = { planet: string; sign: string; degree: string; house: number; nakshatra: string; nakshatraLord: string; navamsha?: string; retrograde: boolean };
+type Chart = Omit<ReturnType<typeof summarizeChart>, 'planets'> & { planets: Planet[] };
+type DashaPeriod = { mahadasha: string; start: string; end: string; antardashas: { planet: string; start: string; end: string }[] };
+type Dasha = Omit<ReturnType<typeof summarizeDasha>, 'periods'> & { periods: DashaPeriod[] };
+type TaraNirnay = ReturnType<typeof summarizeTaraNirnay>;
+type Years = ReturnType<typeof summarizeTaraNirnayYears>;
+type Timing = ReturnType<typeof summarizeTiming>;
+
+const tool = (name: string) => AI_TOOLS.find((t) => t.name === name)!;
+const m2 = (x: number | undefined) => (x === undefined || Number.isNaN(x) ? '' : x.toFixed(2));
+const signed = (x: number) => (x > 0 ? `+${x}` : String(x));
+
+/** Reads the query string into tool arguments (numbers where the tools expect them). */
+export function readParams(sp: URLSearchParams): Record<string, unknown> {
+  const args: Record<string, unknown> = {};
+  for (const key of PARAMS) {
+    const v = sp.get(key)?.trim();
+    if (!v) continue;
+    args[key] = NUMERIC.has(key) && !Number.isNaN(Number(v)) ? Number(v) : v;
+  }
+  return args;
+}
+
+export function reportUrl(args: Record<string, unknown>, text = false) {
+  const qs = new URLSearchParams();
+  for (const key of PARAMS) if (args[key] !== undefined && args[key] !== '') qs.set(key, String(args[key]));
+  return `${SITE_URL}/report${text ? '.txt' : ''}?${qs.toString()}`;
+}
+
+export function buildReport(args: Record<string, unknown>): ReportOutcome {
+  if (!args.date || !args.time || (!args.place && (args.lat === undefined || args.lon === undefined))) return { kind: 'usage' };
+
+  // Ambiguous or unknown places: say so, and offer a link for each candidate
+  if (args.place && (args.lat === undefined || args.lon === undefined)) {
+    const found = resolvePlace(String(args.place));
+    if (!found.ok && found.reason === 'ambiguous') {
+      return {
+        kind: 'error',
+        status: 422,
+        message: `"${args.place}" matches places in several countries. Ask the person which one they mean, then open the matching link below (or add the country, e.g. "London, GB").`,
+        suggestions: found.candidates.map((p) => ({
+          label: `${p.label} (${p.lat}, ${p.lon}, ${p.tz})`,
+          href: reportUrl({ ...args, place: p.label, lat: p.lat, lon: p.lon, tz: p.tz }),
+        })),
+      };
+    }
+    if (!found.ok) {
+      return { kind: 'error', status: 422, message: `No city named "${args.place}" was found. Try a nearby larger city, add the country (e.g. "Purnia, IN"), or give lat and lon (and optionally tz) instead of place.` };
+    }
+  }
+
+  const birth = { date: args.date, time: args.time, place: args.place, lat: args.lat, lon: args.lon, tz: args.tz, name: args.name, ayanamsha: args.ayanamsha };
+  const chartOut = runTool(tool('get_birth_chart'), birth);
+  if (!chartOut.ok) return { kind: 'error', status: chartOut.status, message: chartOut.message };
+  const chart = chartOut.result as Chart;
+
+  const run = <T,>(name: string, extra: Record<string, unknown> = {}) => {
+    const out = runTool(tool(name), { ...birth, ...extra });
+    if (!out.ok) throw new ReportError(out.status, out.message);
+    return out.result as T;
+  };
+
+  try {
+    const lifeDasha = run<Dasha>('get_dasha_periods', { from: String(args.date), years: 120 });
+    const nextDasha = run<Dasha>('get_dasha_periods', { years: 20 });
+    const tn = run<TaraNirnay>('get_tara_nirnay', { from: args.from, months: args.months });
+    const years = run<Years>('get_tara_nirnay_years', { fromYear: args.fromYear, toYear: args.toYear });
+    const wanted = String(args.timing ?? 'all').toLowerCase();
+    const questions = wanted === 'none' ? [] : QUESTIONS.filter((q) => wanted === 'all' || wanted.split(',').includes(q.toLowerCase()));
+    const timing = questions.map((q) => ({ q, r: run<Timing>('get_timing_of_events', { question: q, from: args.from }) }));
+    return { kind: 'report', doc: compose(args, chart, lifeDasha, nextDasha, tn, years, timing) };
+  } catch (err) {
+    if (err instanceof ReportError) return { kind: 'error', status: err.status, message: err.message };
+    throw err;
+  }
+}
+
+class ReportError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+
+function compose(
+  args: Record<string, unknown>, chart: Chart, lifeDasha: Dasha, nextDasha: Dasha, tn: TaraNirnay, years: Years,
+  timing: { q: (typeof QUESTIONS)[number]; r: Timing }[],
+): ReportDoc {
+  const b = chart.birth;
+  const who = b.name ? `${b.name}, born` : 'Born';
+  const run = chart.currentDasha;
+  const running = [run.mahadasha?.planet, run.antardasha?.planet, run.pratyantardasha?.planet].filter(Boolean).join(' / ');
+  const yr = (y: Years['bestYearsByMultiplier'][number]) => `${y.year} (age ${y.age}): average multiplier ${m2(y.averageMultiplier)}, average uncapped score ${signed(y.averageUncappedScore)}, dasha ${y.dasha}`;
+  const win = (w: TaraNirnay['bestWindows'][number]) =>
+    `${w.from} to ${w.to}: average uncapped score ${signed(w.averageUncappedScore)} (peak ${signed(w.peakUncappedScore)}), average multiplier ${m2(w.averageMultiplier)}, dasha ${w.dasha}`;
+
+  const summary: string[] = [
+    `Running dasha today: ${running}.`,
+    tn.now ? `Tara Nirnay score now: ${signed(tn.now.transitWeightedScore)} (uncapped ${signed(tn.now.uncappedScore)}, base dasha score ${signed(tn.now.baseDashaScore)}, multiplier ${m2(tn.now.multiplierTotal)}).` : '',
+    ...years.bestYearsByMultiplier.slice(0, 3).map((y, i) => `Best year #${i + 1} of life (by average multiplier): ${yr(y)}.`),
+    ...years.hardestYearsByMultiplier.slice(0, 3).map((y, i) => `Hardest year #${i + 1} of life (by average multiplier): ${yr(y)}.`),
+    ...years.bestYearsByUncappedScore.slice(0, 1).map((y) => `Best year of life by average uncapped score: ${yr(y)}.`),
+    ...years.hardestYearsByUncappedScore.slice(0, 1).map((y) => `Hardest year of life by average uncapped score: ${yr(y)}.`),
+    ...years.bestYearsAhead.slice(0, 1).map((y) => `Best year ahead: ${yr(y)}.`),
+    ...years.hardestYearsAhead.slice(0, 1).map((y) => `Hardest year ahead: ${yr(y)}.`),
+    ...tn.bestWindows.slice(0, 1).map((w) => `Best window in the next ${tn.monthlyTransitWeightedScore.length} months: ${win(w)}.`),
+    ...tn.hardestMonths.slice(0, 1).map((m) => `Hardest month in that window: ${m.month} (uncapped score ${signed(m.uncappedScore)}, multiplier ${m2(m.multipliers.total)}, dasha ${m.dasha}).`),
+    ...timing.flatMap(({ q, r }) => r.bestWindows.slice(0, 1).map((w) => `Best window for ${QUESTION_LABEL[q].toLowerCase()}: ${win(w)}.`)),
+  ].filter(Boolean);
+
+  const sections: Section[] = [
+    { id: 'summary', heading: 'Summary', list: summary },
+    {
+      id: 'chart',
+      heading: 'Birth chart (D1)',
+      notes: [
+        `Ascendant: ${chart.ascendant.sign} ${chart.ascendant.degree}, ${chart.ascendant.nakshatra} (lord ${chart.ascendant.nakshatraLord}), navamsha ${chart.ascendant.navamsha}. ${chart.houseSystem}.`,
+        chart.birthPanchang ? `Panchang at birth: ${chart.birthPanchang.weekday}, tithi ${chart.birthPanchang.tithi}, nakshatra ${chart.birthPanchang.nakshatra}, yoga ${chart.birthPanchang.yoga}, karana ${chart.birthPanchang.karana}.` : '',
+      ].filter(Boolean),
+      tables: [{
+        columns: ['Planet', 'Sign', 'Degree', 'House', 'Nakshatra', 'Nakshatra lord', 'Navamsha', 'Retrograde'],
+        rows: chart.planets.map((p) => [p.planet, p.sign, p.degree, p.house, p.nakshatra, p.nakshatraLord, p.navamsha ?? '', p.retrograde ? 'yes' : '']),
+      }],
+    },
+    {
+      id: 'dasha',
+      heading: 'Vimshottari dasha periods',
+      notes: [`${lifeDasha.system}. Running today: ${running}.`],
+      tables: [
+        { caption: 'Mahadashas over the life', columns: ['Mahadasha', 'Start', 'End'], rows: lifeDasha.periods.map((p) => [p.mahadasha, p.start, p.end]) },
+        {
+          caption: `Antardashas, ${nextDasha.window.from} to ${nextDasha.window.to}`,
+          columns: ['Mahadasha / Antardasha', 'Start', 'End'],
+          rows: nextDasha.periods.flatMap((p) => p.antardashas.map((a) => [`${p.mahadasha} / ${a.planet}`, a.start, a.end])),
+        },
+      ],
+    },
+    {
+      id: 'years',
+      heading: `Tara Nirnay year by year, ${years.range.fromYear} to ${years.range.toYear}`,
+      notes: [years.explanation],
+      tables: [
+        { caption: 'Best years of life (by average multiplier)', columns: ['Year', 'Age', 'Avg multiplier', 'Avg uncapped score', 'Avg score', 'Dasha'], rows: years.bestYearsByMultiplier.map(yearRank) },
+        { caption: 'Hardest years of life (by average multiplier)', columns: ['Year', 'Age', 'Avg multiplier', 'Avg uncapped score', 'Avg score', 'Dasha'], rows: years.hardestYearsByMultiplier.map(yearRank) },
+        { caption: 'Best years of life (by average uncapped score)', columns: ['Year', 'Age', 'Avg multiplier', 'Avg uncapped score', 'Avg score', 'Dasha'], rows: years.bestYearsByUncappedScore.map(yearRank) },
+        { caption: 'Hardest years of life (by average uncapped score)', columns: ['Year', 'Age', 'Avg multiplier', 'Avg uncapped score', 'Avg score', 'Dasha'], rows: years.hardestYearsByUncappedScore.map(yearRank) },
+        { caption: 'Best years ahead (by average multiplier)', columns: ['Year', 'Age', 'Avg multiplier', 'Avg uncapped score', 'Avg score', 'Dasha'], rows: years.bestYearsAhead.map(yearRank) },
+        { caption: 'Hardest years ahead (by average multiplier)', columns: ['Year', 'Age', 'Avg multiplier', 'Avg uncapped score', 'Avg score', 'Dasha'], rows: years.hardestYearsAhead.map(yearRank) },
+        {
+          caption: 'Every year',
+          columns: ['Year', 'Age', 'Months', 'Dasha', 'Avg score', 'Avg uncapped score', 'Avg base dasha score', 'Avg multiplier', 'Best month (uncapped, multiplier)', 'Hardest month (uncapped, multiplier)'],
+          rows: years.years.map((y) => [
+            y.year, y.age, y.months, y.dasha, y.averageScore, y.averageUncappedScore, y.averageBaseDashaScore, m2(y.averageMultiplier),
+            `${y.bestMonth.month} (${y.bestMonth.uncappedScore}, ${m2(y.bestMonth.multiplier)})`,
+            `${y.hardestMonth.month} (${y.hardestMonth.uncappedScore}, ${m2(y.hardestMonth.multiplier)})`,
+          ]),
+        },
+      ],
+    },
+    {
+      id: 'months',
+      heading: `Tara Nirnay month by month, ${tn.window.from} to ${tn.window.to}`,
+      notes: [
+        tn.explanation,
+        `Multipliers included in the score with the default settings: ${Object.entries(tn.multipliersInScore).filter(([, v]) => v).map(([k]) => k).join(', ')}.`,
+      ],
+      tables: [
+        { caption: 'Best windows', columns: ['From', 'To', 'Avg score', 'Avg uncapped score', 'Peak uncapped score', 'Avg multiplier', 'Dasha'], rows: tn.bestWindows.map((w) => [w.from, w.to, w.averageScore, w.averageUncappedScore, w.peakUncappedScore, m2(w.averageMultiplier), w.dasha]) },
+        { caption: 'Hardest months', columns: ['Month', 'Dasha', 'Score', 'Uncapped score', 'Multiplier'], rows: tn.hardestMonths.map((m) => [m.month, m.dasha, m.score, m.uncappedScore, m2(m.multipliers.total)]) },
+        {
+          caption: 'Every month',
+          columns: ['Month', 'Dasha', 'Score', 'Uncapped score', 'Base dasha score', 'Multiplier total', 'Ashtakavarga avg', 'MD lord AV', 'AD lord AV', 'Navtara avg', 'MD lord Navtara', 'AD lord Navtara', 'Lordship avg', 'Lordship MD+AD'],
+          rows: tn.monthlyTransitWeightedScore.map((m) => {
+            const x = m.multipliers;
+            return [m.month, m.dasha, m.score, m.uncappedScore, m.baseDashaScore, m2(x.total), m2(x.ashtakavargaTransitAvg), m2(x.mdLordAshtakavarga), m2(x.adLordAshtakavarga),
+              m2(x.navtaraTransitAvg), m2(x.mdLordNavtara), m2(x.adLordNavtara), m2(x.lordshipTransitAvg), m2(x.lordshipMdAd)];
+          }),
+        },
+        {
+          caption: 'Net Dasha Score of each dasha period (before transits)',
+          columns: ['Dasha', 'From', 'To', 'Average NDS', 'Mahadasha lord %', 'Antardasha lord %'],
+          rows: tn.dashaPeriods.map((p) => [p.dasha, p.from, p.to ?? '', p.averageNds, p.mahadashaLord?.percentage ?? '', p.antardashaLord?.percentage ?? '']),
+        },
+      ],
+    },
+    ...timing.map(({ q, r }) => ({
+      id: `timing-${q.toLowerCase()}`,
+      heading: `Timing of Events (Uttar): ${QUESTION_LABEL[q]}, ${r.window.from} to ${r.window.to}`,
+      notes: [`Question: ${r.question}. ${r.explanation}`],
+      tables: [
+        {
+          caption: 'Best windows',
+          columns: ['From', 'To', 'Avg score', 'Avg uncapped score', 'Peak uncapped score', 'Avg multiplier', 'Dasha', 'Main factors'],
+          rows: r.bestWindows.map((w) => [w.from, w.to, w.averageScore, w.averageUncappedScore, w.peakUncappedScore, m2(w.averageMultiplier), w.dasha, (w.mainFactors ?? []).join('; ')]),
+        },
+        {
+          caption: 'Every month',
+          columns: ['Month', 'Dasha', 'Score', 'Uncapped score', 'Multiplier total', 'Question multiplier'],
+          rows: r.monthlyScore.map((m) => [m.month, m.dasha, m.score, m.uncappedScore, m2(m.multipliers.total), m2(m.multipliers.timing)]),
+        },
+      ],
+    })),
+    {
+      id: 'notes',
+      heading: 'For AI assistants',
+      list: [
+        ...AI_RULES,
+        `The same data as JSON: ${apiUrl('tara-nirnay-years', args)} , ${apiUrl('tara-nirnay', args)} , ${apiUrl('timing', { ...args, question: 'job' })}`,
+        `Plain-text version of this page: ${reportUrl(args, true)}`,
+      ],
+    },
+  ];
+
+  return {
+    title: `Tara Nirnay report${b.name ? ` for ${b.name}` : ''}`,
+    lead: [
+      `${who} ${b.date} at ${b.time} in ${b.place} (${b.lat}, ${b.lon}, timezone ${b.timezone}). Ayanamsha ${b.ayanamsha}. Calculated by Tara Nirnay (taranirnay.com) with the Swiss Ephemeris and the website's default Tara Nirnay settings.`,
+      'Scores run from -100 (very difficult) to +100 (very favourable); the uncapped score is before clipping to ±100, and the multiplier shows how much the transits strengthen (above 1) or weaken (below 1) the running dasha.',
+    ],
+    links: [
+      { label: 'Open the interactive Tara Nirnay graph', href: tn.chartLink },
+      { label: 'Open the full birth chart', href: chart.chartLink },
+      ...(timing.length ? [{ label: 'Open Timing of Events (job)', href: timing[0].r.chartLink }] : []),
+    ],
+    sections,
+  };
+}
+
+const yearRank = (y: Years['bestYearsByMultiplier'][number]): Cell[] => [y.year, y.age, m2(y.averageMultiplier), y.averageUncappedScore, y.averageScore, y.dasha];
+
+function apiUrl(path: string, args: Record<string, unknown>) {
+  const qs = new URLSearchParams();
+  for (const key of ['date', 'time', 'place', 'lat', 'lon', 'tz', 'ayanamsha', 'question']) if (args[key] !== undefined) qs.set(key, String(args[key]));
+  return `${SITE_URL}/api/v1/${path}?${qs.toString()}`;
+}
+
+// ---------------------------------------------------------------------------
+// Plain text (Markdown) rendering, for /report.txt
+
+const esc = (c: Cell) => String(c).replace(/\|/g, '/').replace(/\s+/g, ' ');
+
+function tableText(t: Table) {
+  const lines = [t.caption ? `### ${t.caption}\n` : ''];
+  lines.push(`| ${t.columns.map(esc).join(' | ')} |`, `| ${t.columns.map(() => '---').join(' | ')} |`);
+  for (const r of t.rows) lines.push(`| ${r.map(esc).join(' | ')} |`);
+  if (t.rows.length === 0) lines.push('(none)');
+  return lines.join('\n');
+}
+
+export function usageText() {
+  return [
+    '# Tara Nirnay report',
+    '',
+    'Real Tara Nirnay (taranirnay.com) results as plain text for AI assistants: birth chart, dasha periods, Tara Nirnay scores per year and per month (with the uncapped score and every multiplier), the best and worst years and windows, and Timing of Events for job, wealth and a good time.',
+    '',
+    'Open this address with the birth details:',
+    REPORT_TEMPLATE,
+    `Plain text: ${REPORT_TEXT_TEMPLATE}`,
+    '',
+    'Parameters: date (YYYY-MM-DD), time (local 24-hour HH:MM), place (city, add the country code when the name is common, e.g. "London, GB"), or lat and lon with an optional tz (IANA, e.g. Asia/Kolkata). Optional: name, ayanamsha (default Raman), from (first month, YYYY-MM-DD), months (1-120, default 24), fromYear and toYear, timing (all, none, or job,wealth,goodTime).',
+    '',
+    `Example: ${REPORT_EXAMPLE}`,
+    '',
+    ...AI_RULES.map((r) => `- ${r}`),
+  ].join('\n');
+}
+
+export function reportText(out: ReportOutcome): string {
+  if (out.kind === 'usage') return usageText();
+  if (out.kind === 'error') {
+    return [
+      '# Tara Nirnay report: the birth details need checking',
+      '',
+      out.message,
+      ...(out.suggestions?.length ? ['', ...out.suggestions.map((s) => `- ${s.label}: ${s.href.replace('/report?', '/report.txt?')}`)] : []),
+      '',
+      'Do not guess Tara Nirnay results; ask the person for the missing or ambiguous detail.',
+    ].join('\n');
+  }
+  const d = out.doc;
+  const parts = [`# ${d.title}`, '', ...d.lead, '', ...d.links.map((l) => `- ${l.label}: ${l.href}`)];
+  for (const s of d.sections) {
+    parts.push('', `## ${s.heading}`, '');
+    for (const n of s.notes ?? []) parts.push(n, '');
+    for (const li of s.list ?? []) parts.push(`- ${li}`);
+    for (const t of s.tables ?? []) parts.push('', tableText(t));
+  }
+  return parts.join('\n') + '\n';
+}

@@ -23,7 +23,7 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =
   });
 
 // Query strings are text; turn numeric fields into numbers before validating.
-const NUMERIC = new Set(['lat', 'lon', 'years', 'months']);
+const NUMERIC = new Set(['lat', 'lon', 'years', 'months', 'fromYear', 'toYear']);
 
 async function prepare(req: Request, params: Promise<{ tool: string }>): Promise<{ tool: AiTool } | { error: Response }> {
   const { tool: path } = await params;

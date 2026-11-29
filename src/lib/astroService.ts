@@ -429,6 +429,83 @@ export function summarizeTaraNirnay(b: BirthInput, c: Computed & { taraNirnay: T
   };
 }
 
+type YearRow = {
+  year: number;
+  /** Age reached during the year (year minus birth year) */
+  age: number;
+  /** Months of data in the year (the birth year is partial) */
+  months: number;
+  dasha: string;
+  averageScore: number;
+  averageUncappedScore: number;
+  averageBaseDashaScore: number;
+  /** Average of multipliers.total over the year's months */
+  averageMultiplier: number;
+  bestMonth: { month: string; uncappedScore: number; multiplier: number };
+  hardestMonth: { month: string; uncappedScore: number; multiplier: number };
+};
+
+/**
+ * Year-by-year Net Dasha Flow over a lifetime: each year is the average of
+ * its monthly transit-weighted scores (the same months as summarizeTaraNirnay).
+ */
+export function summarizeTaraNirnayYears(b: BirthInput, c: Computed & { taraNirnay: TaraNirnay }, fromYear?: number, toYear?: number) {
+  const birthYear = Number(b.date.slice(0, 4));
+  const scored = c.taraNirnay.transitTimeSeries.map((p) => scoreTransitPoint(p, DEFAULT_NDS_WEIGHTS));
+  const lastYear = scored.length ? new Date(scored[scored.length - 1].date).getUTCFullYear() : birthYear;
+  const start = Math.max(fromYear ?? birthYear, birthYear);
+  const end = Math.min(toYear ?? birthYear + 100, lastYear);
+  if (end < start) throw new UserFacingError(`No Tara Nirnay data between ${fromYear} and ${toYear}; the series runs from ${birthYear} to ${lastYear}.`);
+
+  const series = monthly(scored, new Date(Date.UTC(start, 0, 1)), new Date(Date.UTC(end + 1, 0, 1)));
+  const byYear = new Map<number, Monthly[]>();
+  for (const m of series) {
+    const y = Number(m.month.slice(0, 4));
+    byYear.set(y, [...(byYear.get(y) ?? []), m]);
+  }
+  const avg = (ms: Monthly[], f: (m: Monthly) => number) => ms.reduce((s, m) => s + f(m), 0) / ms.length;
+  const pick = (m: Monthly) => ({ month: m.month, uncappedScore: m.uncappedScore, multiplier: m.multipliers.total });
+  const years: YearRow[] = [...byYear.entries()].map(([year, ms]) => ({
+    year,
+    age: year - birthYear,
+    months: ms.length,
+    dasha: [...new Set(ms.map((m) => m.dasha))].join(', '),
+    averageScore: round(avg(ms, (m) => m.score)),
+    averageUncappedScore: round(avg(ms, (m) => m.uncappedScore)),
+    averageBaseDashaScore: round(avg(ms, (m) => m.baseDashaScore)),
+    averageMultiplier: round2(avg(ms, (m) => m.multipliers.total)),
+    bestMonth: pick(ms.reduce((x, y) => (y.uncappedScore > x.uncappedScore ? y : x))),
+    hardestMonth: pick(ms.reduce((x, y) => (y.uncappedScore < x.uncappedScore ? y : x))),
+  }));
+
+  // Rank only years with most of their months (the birth year is partial)
+  const full = years.filter((y) => y.months >= 6);
+  const thisYear = new Date().getUTCFullYear();
+  const ahead = full.filter((y) => y.year >= thisYear);
+  const top = (rows: YearRow[], key: 'averageMultiplier' | 'averageUncappedScore', dir: 1 | -1, n = 5) =>
+    [...rows].sort((x, y) => dir * (y[key] - x[key]) || x.year - y.year).slice(0, n).map((y) => ({
+      year: y.year, age: y.age, averageMultiplier: y.averageMultiplier, averageUncappedScore: y.averageUncappedScore, averageScore: y.averageScore, dasha: y.dasha,
+    }));
+
+  return {
+    explanation:
+      'Year-by-year Tara Dasha Nirnay (Net Dasha Flow) with the default method settings: each year averages its monthly transit-weighted scores. ' +
+      'averageMultiplier is the average transit multiplier (multipliers.total): above 1 the transits support the dasha, below 1 they hold it back. ' +
+      'Rankings use averageMultiplier first and are also given by averageUncappedScore; years with fewer than 6 months of data are not ranked. ' +
+      SCORE_FORMULA,
+    birthYear,
+    range: { fromYear: start, toYear: end },
+    bestYearsByMultiplier: top(full, 'averageMultiplier', 1),
+    hardestYearsByMultiplier: top(full, 'averageMultiplier', -1),
+    bestYearsByUncappedScore: top(full, 'averageUncappedScore', 1),
+    hardestYearsByUncappedScore: top(full, 'averageUncappedScore', -1),
+    bestYearsAhead: top(ahead, 'averageMultiplier', 1, 3),
+    hardestYearsAhead: top(ahead, 'averageMultiplier', -1, 3),
+    years,
+    chartLink: chartLinkFor(b, c.location, 'TaraNirnay'),
+  };
+}
+
 export const TIMING_QUESTIONS = ['job', 'wealth', 'goodTime'] as const;
 
 const TIMING_EXPLANATION =

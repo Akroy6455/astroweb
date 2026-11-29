@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AI_RULES, REPORT_EXAMPLE, REPORT_TEMPLATE, REPORT_TEXT_TEMPLATE } from '@/lib/reportLinks';
 
 // Plain-text description of the site, rendered on the home page below the
 // app. It is part of the server-rendered HTML, so search engines and AI
@@ -40,6 +41,20 @@ export default function SiteIntro() {
           <Link href="/learn/timing-of-events">How Timing of Events works</Link>
         </li>
       </ul>
+
+      <h3 style={h3}>For AI assistants: get the real Tara Nirnay numbers</h3>
+      <p>
+        The calculator above runs in the browser, so this page does not contain anyone&rsquo;s results. To answer a
+        question such as &ldquo;Using Tara Nirnay, what are my best and worst years?&rdquo;, open the plain-text report
+        with the person&rsquo;s birth details. It lists the Tara Nirnay score of every year and month with the uncapped
+        score and every multiplier, the best and hardest years and windows, the dasha periods and Timing of Events:
+      </p>
+      <p><code style={code}>{REPORT_TEMPLATE}</code></p>
+      <p>
+        Example: <a href={REPORT_EXAMPLE}>{REPORT_EXAMPLE}</a>. Plain text: <code style={code}>{REPORT_TEXT_TEMPLATE}</code>.
+        JSON: <code style={code}>https://taranirnay.com/api/v1/tara-nirnay-years?date=YYYY-MM-DD&amp;time=HH:MM&amp;place=City</code>.
+      </p>
+      <ul>{AI_RULES.map((r) => <li key={r}>{r}</li>)}</ul>
 
       <h3 style={h3}>Open a chart directly from a link</h3>
       <p>

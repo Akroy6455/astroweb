@@ -5,7 +5,7 @@
 const WINDOW_MS = 60_000;
 const buckets = new Map<string, number[]>();
 
-export function clientIp(req: Request): string {
+export function clientIp(req: { headers: { get(name: string): string | null } }): string {
   const fwd = req.headers.get('x-forwarded-for');
   return (fwd?.split(',')[0] || req.headers.get('x-real-ip') || 'unknown').trim();
 }
