@@ -5,6 +5,8 @@ import { getKundliData, getTaraNirnayData, fetchAyanamshaValues } from './action
 import { resolvePlaceAction } from './placeActions';
 import { parseChartLink, type ChartLink } from '@/lib/chartLink';
 import SiteIntro from '@/components/SiteIntro';
+import Link from 'next/link';
+import { isDayBirth } from '@/lib/sahamas';
 import KundliChart from '@/components/KundliChart';
 import SouthIndianChart from '@/components/SouthIndianChart';
 import { calculateVedha, calculateLatta, Arrow } from '@/lib/vedhaLatta';
@@ -129,14 +131,10 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
     if (!submittedTimingQuestion || !['job', 'wealth', 'goodTime'].includes(submittedTimingQuestion)) return taraNirnayData.transitTimeSeries;
     
     try {
-      // Calculate isDay properly
-      let isDay = true;
-      if (data?.panchang?.sunrise && data?.panchang?.sunset && data?.date) {
-        const bd = new Date(data.date).getTime();
-        const sr = new Date(data.panchang.sunrise).getTime();
-        const ss = new Date(data.panchang.sunset).getTime();
-        isDay = bd > sr && bd < ss;
-      }
+      // Day or night birth (Sun above the horizon), for the Sahama-based rules.
+      // Same test as the Transit tab's Sahamas and the AI tools.
+      const sunLong = (data?.positions as { name: string; longitude: number }[] | undefined)?.find((p) => p.name === 'Sun')?.longitude;
+      const isDay = data?.lagna && sunLong !== undefined ? isDayBirth(sunLong, data.lagna.longitude) : true;
 
       // Default to DEFAULT_NDS_WEIGHTS.timingOptions if not present in ndsWeights
       const currentTimingOptions = (ndsWeights.timingOptions || DEFAULT_NDS_WEIGHTS.timingOptions) as any;
@@ -1514,10 +1512,10 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
           </div>
 
           <nav aria-label="Site" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', justifyContent: 'center', fontSize: '0.9rem' }}>
-            <a href="/learn" style={{ color: '#C9A86A', textDecoration: 'none' }}>Guides</a>
-            <a href="/ai" style={{ color: '#C9A86A', textDecoration: 'none' }}>Use with ChatGPT &amp; Claude</a>
-            <a href="/blog" style={{ color: '#C9A86A', textDecoration: 'none' }}>Blog</a>
-            <a href="/privacy" style={{ color: '#C9A86A', textDecoration: 'none' }}>Privacy Policy</a>
+            <Link href="/learn" style={{ color: '#C9A86A', textDecoration: 'none' }}>Guides</Link>
+            <Link href="/ai" style={{ color: '#C9A86A', textDecoration: 'none' }}>Use with ChatGPT &amp; Claude</Link>
+            <Link href="/blog" style={{ color: '#C9A86A', textDecoration: 'none' }}>Blog</Link>
+            <Link href="/privacy" style={{ color: '#C9A86A', textDecoration: 'none' }}>Privacy Policy</Link>
           </nav>
         </div>
       </footer>

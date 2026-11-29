@@ -12,6 +12,7 @@ import { calculateChart, calculateTaraNirnayData } from '@/lib/astrology';
 import { DEFAULT_NDS_WEIGHTS } from '@/lib/nds_engine';
 import { calculateTimingOfEvents, type CustomQuestion } from '@/lib/timing_engine';
 import { evaluateCustomQuestion } from '@/lib/customTiming';
+import { isDayBirth } from '@/lib/sahamas';
 import { scoreTransitPoint, type TransitDataPoint } from '@/lib/transitScore';
 import { resolvePlace, type Place } from '@/lib/places';
 import { buildChartLink, type ChartTab, type TimingQuestion } from '@/lib/chartLink';
@@ -457,12 +458,9 @@ export function summarizeTiming(
   months = 36,
 ) {
   const { chart } = c;
-  // Same day/night test as the website's Uttar tab
-  let isDay = true;
-  if (chart?.panchang?.sunrise && chart?.panchang?.sunset && chart?.date) {
-    const bd = new Date(chart.date).getTime();
-    isDay = bd > new Date(chart.panchang.sunrise).getTime() && bd < new Date(chart.panchang.sunset).getTime();
-  }
+  // Same day/night test as the website's Uttar tab and Sahamas
+  const sunLong = chart.positions?.find((p: any) => p.name === 'Sun')?.longitude;
+  const isDay = chart.lagna && sunLong !== undefined ? isDayBirth(sunLong, chart.lagna.longitude) : true;
   const timed = calculateTimingOfEvents(
     c.taraNirnay.transitTimeSeries,
     chart.positions || [],

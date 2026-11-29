@@ -11,6 +11,14 @@ export type Sahama = {
   longitude: number;
 };
 
+/**
+ * Day birth: the Sun is above the horizon, i.e. less than 180 degrees behind the
+ * Ascendant (in houses 7-12). Used for Sahamas and the Uttar (Timing of Events) rules.
+ */
+export function isDayBirth(sunLong: number, lagnaLong: number): boolean {
+  return ((lagnaLong - sunLong + 360) % 360) < 180;
+}
+
 const RULER = ['Mars', 'Venus', 'Mercury', 'Moon', 'Sun', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Saturn', 'Jupiter'];
 
 /** `positions` are natal planets ({ name, longitude }); `lagnaLong` is the ascendant longitude. */
@@ -24,8 +32,7 @@ export function computeSahamas(positions: { name: string; longitude: number }[],
   const lVen = getLong('Venus');
   const lSat = getLong('Saturn');
 
-  // Day birth when the Sun is above the horizon
-  const isDay = ((lagnaLong - lSun + 360) % 360) < 180;
+  const isDay = isDayBirth(lSun, lagnaLong);
 
   const calcSahama = (A: number, B: number, C: number, reverseForNight: boolean = true) => {
     let pA = A, pB = B;
