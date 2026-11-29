@@ -10,7 +10,7 @@
 
 import type { CustomQuestion, CustomTransitRule } from '@/lib/timing_engine';
 import { NAKSHATRAS_28, getLatta, getNak28Index, getVedhaNakshatras } from '@/lib/sbc_engine';
-import { isAspecting } from '@/lib/awasthas';
+import { isAspecting } from '@/lib/aspects';
 import { computeSahamas, type Sahama } from '@/lib/sahamas';
 
 export const PLANETS = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'];

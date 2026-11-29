@@ -5,11 +5,11 @@
 
 import { DEFAULT_NDS_WEIGHTS } from '@/lib/nds_engine';
 import { DASHA_LEVELS, RASI_VALUES, REFERENCE_TYPES, TARGETS } from '@/lib/customTiming';
-import { computeSahamas } from '@/lib/sahamas';
+import { SAHAMA_RULE_NAMES } from '@/lib/sahamas';
 
 const w = DEFAULT_NDS_WEIGHTS;
 const t = w.timingOptions!;
-const SAHAMA_NAMES = computeSahamas([], 0).map((s) => s.name);
+const SAHAMA_NAMES = SAHAMA_RULE_NAMES;
 
 export function describeTimingMethod() {
   return {

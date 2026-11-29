@@ -1,7 +1,9 @@
 'use client';
 import React, { useState } from 'react';
 import { NDSWeights } from '@/lib/nds_engine';
-import { CustomQuestion, CustomTransitRule, CustomDashaRule, SAHAMA_NAMES } from '@/lib/timing_engine';
+import { CustomQuestion, CustomTransitRule, CustomDashaRule } from '@/lib/timing_engine';
+// Only the Sahamas that are actually calculated (see src/lib/sahamas.ts)
+import { SAHAMA_RULE_NAMES as SAHAMA_NAMES } from '@/lib/sahamas';
 
 interface Props {
   weights: NDSWeights;
@@ -59,6 +61,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
 
   const getMaxForType = (type: string) => {
     if (type === 'House in ascendant chart') return 12;
+    if (type === 'House in moon chart') return 12;
     if (type === 'Nakshatra (SBC 28)') return 28;
     if (type === 'Nakshatra (27)') return 27;
     return 28; // Default fallback
@@ -134,6 +137,11 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
             placeholder="e.g. When will I get a Job?"
             style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--foreground)' }}
           />
+          <p style={{ margin: '0.75rem 0 0', fontSize: '0.85rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+            Rules combine like the built-in questions: (1 + the sum of dasha-rule bonuses) &times; (1 + the sum of transit-rule bonuses),
+            where a bonus is the multiplier &minus; 1. Above 1 strengthens, below 1 weakens. Nakshatra numbers count from the
+            birth star (Janma = 1, Karma = 10, Aadhana = 19).
+          </p>
         </div>
 
         <div style={{ marginBottom: '2rem' }}>
@@ -214,9 +222,11 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
                         newRules[idx].referenceValue = val;
                         setTransitRules(newRules);
                       }}
+                      title={rule.referenceType.startsWith('Nakshatra') ? 'Counted from the birth star (Janma = 1)' : undefined}
                       style={{ width: '60px', padding: '0.4rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--foreground)' }}
                     />
                   )}
+                  {rule.referenceType.startsWith('Nakshatra') && <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>from birth star</span>}
                 <select
                   aria-label="Reference type"
                   value={rule.referenceType}
@@ -300,9 +310,8 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
                   <option value="MD">MD</option>
                   <option value="AD">AD</option>
                   <option value="PD">PD</option>
-                  <option value="SD">SD</option>
-                  <option value="PrD">PrD</option>
                   <option value="Both">MD or AD</option>
+                  <option value="Any">MD, AD or PD</option>
                 </select>
                 <span>is</span>
                 <select 

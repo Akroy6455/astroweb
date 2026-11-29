@@ -1,4 +1,5 @@
 import sweph from 'sweph';
+import { isAspecting } from './aspects';
 
 export type PlanetName = 'Sun' | 'Moon' | 'Mars' | 'Mercury' | 'Jupiter' | 'Venus' | 'Saturn' | 'Rahu' | 'Ketu';
 
@@ -50,15 +51,8 @@ const MOOLATRIKONA: Record<string, number> = {
   Sun: 4, Moon: 1, Mars: 0, Mercury: 5, Jupiter: 8, Venus: 6, Saturn: 10
 };
 
-export function isAspecting(aspector: string, aspectorSign: number, aspectedSign: number): boolean {
-  if (aspectorSign === aspectedSign) return false;
-  const dist = (aspectedSign - aspectorSign + 12) % 12 + 1;
-  if (dist === 7) return true;
-  if (aspector === 'Mars' && (dist === 4 || dist === 8)) return true;
-  if ((aspector === 'Jupiter' || aspector === 'Rahu' || aspector === 'Ketu') && (dist === 5 || dist === 9)) return true;
-  if (aspector === 'Saturn' && (dist === 3 || dist === 10)) return true;
-  return false;
-}
+// Sign aspects live in ./aspects (no native dependencies); re-exported here for existing imports
+export { isAspecting };
 
 function norm(a: number) { return ((a % 360) + 360) % 360; }
 

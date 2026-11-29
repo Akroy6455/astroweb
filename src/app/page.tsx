@@ -7,6 +7,8 @@ import { parseChartLink, type ChartLink } from '@/lib/chartLink';
 import SiteIntro from '@/components/SiteIntro';
 import Link from 'next/link';
 import { isDayBirth } from '@/lib/sahamas';
+import CustomQuestionBuilder from '@/components/CustomQuestionBuilder';
+import { evaluateCustomQuestion } from '@/lib/customTiming';
 import KundliChart from '@/components/KundliChart';
 import SouthIndianChart from '@/components/SouthIndianChart';
 import { calculateVedha, calculateLatta, Arrow } from '@/lib/vedhaLatta';
@@ -101,8 +103,11 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
   const [chartStyle, setChartStyle] = useState<'North' | 'South'>('North');
   const [ndsWeights, setNdsWeights] = useState<NDSWeights>(DEFAULT_NDS_WEIGHTS);
   const [taraNirnayData, setTaraNirnayData] = useState<{ dashaTimeSeries: any[], transitTimeSeries: any[] } | null>(null);
-  const [timingQuestion, setTimingQuestion] = useState<'job' | 'wealth' | 'marriage' | 'abroad' | 'health' | 'goodTime' | null>(null);
-  const [submittedTimingQuestion, setSubmittedTimingQuestion] = useState<'job' | 'wealth' | 'marriage' | 'abroad' | 'health' | 'goodTime' | null>(null);
+  // Built-in ids ('job', 'wealth', 'goodTime', ...) or 'custom:<id>' for a saved custom question
+  const [timingQuestion, setTimingQuestion] = useState<string | null>(null);
+  const [submittedTimingQuestion, setSubmittedTimingQuestion] = useState<string | null>(null);
+  // Custom Question Builder: null = closed; editId = question being edited
+  const [questionBuilder, setQuestionBuilder] = useState<{ editId?: string } | null>(null);
   const [localTimingOptions, setLocalTimingOptions] = useState<any>(DEFAULT_NDS_WEIGHTS.timingOptions);
   const [taraNirnayLoading, setTaraNirnayLoading] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -126,8 +131,25 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
     }
   }, [data, ndsWeights, taraNirnayData?.dashaTimeSeries]);
 
+  const customQuestions = useMemo(() => ndsWeights.customQuestions ?? [], [ndsWeights.customQuestions]);
+
+  // A saved custom question, evaluated with the same rule engine as the AI tools
+  const transitSeries = taraNirnayData?.transitTimeSeries;
+  const customTimingResult = useMemo(() => {
+    if (!submittedTimingQuestion?.startsWith('custom:') || !transitSeries || !data) return null;
+    const question = customQuestions.find((q) => `custom:${q.id}` === submittedTimingQuestion);
+    if (!question) return null;
+    try {
+      return { question, ...evaluateCustomQuestion(transitSeries, data, question) };
+    } catch (e) {
+      console.error('Failed to evaluate custom question', e);
+      return null;
+    }
+  }, [submittedTimingQuestion, transitSeries, data, customQuestions]);
+
   const timingModifiedTransitData = useMemo(() => {
     if (!taraNirnayData?.transitTimeSeries) return [];
+    if (customTimingResult) return customTimingResult.points;
     if (!submittedTimingQuestion || !['job', 'wealth', 'goodTime'].includes(submittedTimingQuestion)) return taraNirnayData.transitTimeSeries;
     
     try {
@@ -145,13 +167,13 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
         data?.lagna || { longitude: 0 },
         isDay,
         currentTimingOptions,
-        submittedTimingQuestion
+        submittedTimingQuestion as 'job' | 'wealth' | 'goodTime'
       );
     } catch (e) {
       console.error("Failed to calculate timing of events", e);
       return taraNirnayData.transitTimeSeries;
     }
-  }, [taraNirnayData?.transitTimeSeries, submittedTimingQuestion, data, ndsWeights.timingOptions]);
+  }, [taraNirnayData?.transitTimeSeries, submittedTimingQuestion, data, ndsWeights.timingOptions, customTimingResult]);
 
   const handleGenerateTaraNirnay = async (weights = ndsWeights) => {
     if (!data) return;
@@ -675,6 +697,26 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
     } else {
       localStorage.setItem('ndsWeightsPref', JSON.stringify(newWeights));
     }
+  };
+
+  // Saves custom questions from the builder and shows the new or edited one
+  const handleSaveCustomQuestions = (newWeights: NDSWeights) => {
+    const before = new Set((ndsWeights.customQuestions ?? []).map((q) => q.id));
+    const added = (newWeights.customQuestions ?? []).find((q) => !before.has(q.id));
+    const id = added?.id ?? questionBuilder?.editId;
+    handleSaveNdsWeights(newWeights);
+    if (id) {
+      setTimingQuestion(`custom:${id}`);
+      setSubmittedTimingQuestion(`custom:${id}`);
+    }
+  };
+
+  const handleDeleteCustomQuestion = (id: string) => {
+    const question = (ndsWeights.customQuestions ?? []).find((q) => q.id === id);
+    if (!question || !confirm(`Delete the custom question "${question.name}"?`)) return;
+    handleSaveNdsWeights({ ...ndsWeights, customQuestions: (ndsWeights.customQuestions ?? []).filter((q) => q.id !== id) });
+    setTimingQuestion(null);
+    setSubmittedTimingQuestion(null);
   };
 
   return (
@@ -1387,11 +1429,23 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                               <option value="marriage">When will I get married?</option>
                               <option value="abroad">When will I move abroad?</option>
                               <option value="health">When will my health improve?</option>
+                              {customQuestions.length > 0 && (
+                                <optgroup label="My custom questions">
+                                  {customQuestions.map((q) => <option key={q.id} value={`custom:${q.id}`}>{q.name}</option>)}
+                                </optgroup>
+                              )}
                             </select>
-                            {timingQuestion === 'job' && <span style={{ color: '#FACC15', fontSize: '1.2rem' }}>Ã°Å¸â€™Â¼</span>}
-                            {timingQuestion === 'wealth' && <span style={{ color: '#22C55E', fontSize: '1.2rem' }}>Ã°Å¸â€™Â°</span>}
-                            {timingQuestion === 'goodTime' && <span style={{ color: '#EAB308', fontSize: '1.2rem' }}>Ã°Å¸Å’Å¸</span>}
-                            {['marriage', 'abroad', 'health'].includes(timingQuestion || '') && <span style={{ color: '#EF4444', fontSize: '1.2rem' }}>Ã¢ÂÅ’</span>}
+                            {timingQuestion === 'job' && <span aria-hidden="true" style={{ fontSize: '1.2rem' }}>💼</span>}
+                            {timingQuestion === 'wealth' && <span aria-hidden="true" style={{ fontSize: '1.2rem' }}>💰</span>}
+                            {timingQuestion === 'goodTime' && <span aria-hidden="true" style={{ fontSize: '1.2rem' }}>🌟</span>}
+                            {['marriage', 'abroad', 'health'].includes(timingQuestion || '') && <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Not built in yet: create it as a custom question</span>}
+                            {timingQuestion?.startsWith('custom:') && (
+                              <>
+                                <button type="button" onClick={() => setQuestionBuilder({ editId: timingQuestion.slice(7) })} style={{ padding: '0.4rem 0.8rem', background: 'var(--border)', color: 'var(--foreground)', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Edit</button>
+                                <button type="button" onClick={() => handleDeleteCustomQuestion(timingQuestion.slice(7))} style={{ padding: '0.4rem 0.8rem', background: 'transparent', color: '#ef4444', border: '1px solid #ef4444', borderRadius: '8px', cursor: 'pointer' }}>Delete</button>
+                              </>
+                            )}
+                            <button type="button" onClick={() => setQuestionBuilder({})} style={{ padding: '0.4rem 0.8rem', background: 'var(--border)', color: 'var(--foreground)', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>+ New custom question</button>
                             
                             <button 
                               onClick={() => setSubmittedTimingQuestion(timingQuestion)}
@@ -1406,13 +1460,28 @@ const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({
                             </button>
                           </div>
 
+                          {customTimingResult && customTimingResult.warnings.length > 0 && (
+                            <div role="status" style={{ marginBottom: '1rem', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #f59e0b', color: 'var(--foreground)', fontSize: '0.9rem' }}>
+                              Some rules were skipped: {customTimingResult.warnings.join(' ')}
+                            </div>
+                          )}
                           {submittedTimingQuestion && (
                             <>
-                              <TransitChart data={timingModifiedTransitData} weights={ndsWeights} />
+                              <TransitChart data={timingModifiedTransitData} weights={ndsWeights} chartTitle={customTimingResult ? `Timing of Events: ${customTimingResult.question.name}` : undefined} />
                               <TransitMultiplierChart data={timingModifiedTransitData} weights={ndsWeights} />
                               <TransitBreakdownTable data={timingModifiedTransitData} weights={ndsWeights} />
-                              <TimingSettings weights={ndsWeights} onSave={setNdsWeights} question={submittedTimingQuestion} />
+                              {!submittedTimingQuestion.startsWith('custom:') && (
+                                <TimingSettings weights={ndsWeights} onSave={setNdsWeights} question={submittedTimingQuestion as 'job' | 'wealth' | 'goodTime'} />
+                              )}
                             </>
+                          )}
+                          {questionBuilder && (
+                            <CustomQuestionBuilder
+                              weights={ndsWeights}
+                              editQuestionId={questionBuilder.editId}
+                              onSave={handleSaveCustomQuestions}
+                              onClose={() => setQuestionBuilder(null)}
+                            />
                           )}
                         </div>
                       )}

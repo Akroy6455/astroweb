@@ -117,3 +117,6 @@ export function computeSahamas(positions: { name: string; longitude: number }[],
   ];
   return list.map(([name, label, longitude]) => ({ name, label, longitude }));
 }
+
+/** Names accepted in custom timing rules (and offered by the Custom Question Builder). */
+export const SAHAMA_RULE_NAMES = computeSahamas([], 0).map((s) => s.name);
