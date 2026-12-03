@@ -23,6 +23,8 @@ function buildSpec() {
     });
     const { $schema: _ignored, ...bodySchema } = schema;
     void _ignored;
+    const { $schema: _ignored2, ...resultSchema } = z.toJSONSchema(tool.output, { io: 'output' }) as Record<string, unknown>;
+    void _ignored2;
     paths[`/api/v1/${tool.path}`] = {
       [nested ? 'post' : 'get']: {
         operationId: tool.name,
@@ -32,7 +34,7 @@ function buildSpec() {
           ? { requestBody: { required: true, content: { 'application/json': { schema: bodySchema } } } }
           : { parameters }),
         responses: {
-          '200': { description: 'Result', content: { 'application/json': { schema: { type: 'object' } } } },
+          '200': { description: 'Result', content: { 'application/json': { schema: resultSchema } } },
           '400': { description: 'Invalid input', content: { 'application/json': { schema: { $ref: '#/components/schemas/Error' } } } },
           '422': {
             description: 'The request could not be answered as given, e.g. an ambiguous or unknown place. The message says what to ask the user.',
@@ -48,7 +50,7 @@ function buildSpec() {
     openapi: '3.1.0',
     info: {
       title: 'Tara Nirnay Vedic Astrology API',
-      version: '1.0.0',
+      version: '1.2.0',
       description:
         'Free, read-only Vedic astrology calculations from taranirnay.com: birth charts, Vimshottari dashas, Panchang, Tara Dasha Nirnay (Net Dasha Flow) and Timing of Events. Every chart result includes a chartLink that opens the full chart on taranirnay.com.',
     },

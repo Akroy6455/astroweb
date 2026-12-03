@@ -23,7 +23,7 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =
   });
 
 // Query strings are text; turn numeric fields into numbers before validating.
-const NUMERIC = new Set(['lat', 'lon', 'years', 'months']);
+const NUMERIC = new Set(['lat', 'lon', 'years', 'months', 'days', 'count', 'degree', 'eventLat', 'eventLon']);
 
 async function prepare(req: Request, params: Promise<{ tool: string }>): Promise<{ tool: AiTool } | { error: Response }> {
   const { tool: path } = await params;
@@ -48,7 +48,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ tool: st
     args[key] = NUMERIC.has(key) && !Number.isNaN(Number(value)) ? Number(value) : value;
   }
 
-  const out = runTool(p.tool, args);
+  const out = await runTool(p.tool, args);
   return out.ok ? json(out.result) : json({ error: out.message }, out.status);
 }
 
@@ -61,7 +61,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ tool: s
   } catch {
     return json({ error: 'Send a JSON object as the request body.' }, 400);
   }
-  const out = runTool(p.tool, body ?? {});
+  const out = await runTool(p.tool, body ?? {});
   return out.ok ? json(out.result) : json({ error: out.message }, out.status);
 }
 

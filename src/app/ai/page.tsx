@@ -22,6 +22,9 @@ const TOOLS = [
   ['get_panchang', 'Tithi, nakshatra, yoga and karana for any date and place'],
   ['find_place', 'Coordinates and timezone for a birth place'],
   ['get_chart_link', 'A link that opens the chart on taranirnay.com'],
+  ['find_auspicious_time', 'The best hours and days for an event (muhurta) from the birth chart, by Ashtakavarga and Tara'],
+  ['find_transit_event', 'When a planet enters a sign or nakshatra or returns to a natal point, and Sade Sati dates'],
+  ['get_transits_for_date', 'Where the planets are on any date, read against the birth chart (houses, Tara, Ashtakavarga)'],
 ];
 
 export default function AiPage() {

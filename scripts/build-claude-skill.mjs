@@ -5,8 +5,10 @@
 import AdmZip from 'adm-zip';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
+// fileURLToPath decodes %20 etc. (the project path has a space)
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const skillDir = path.join(root, 'ai', 'claude-skill', 'tara-nirnay');
 const outDir = path.join(root, 'public', 'downloads');
 const outFile = path.join(outDir, 'tara-nirnay-claude-skill.zip');

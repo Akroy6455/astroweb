@@ -37,7 +37,7 @@ export type BirthInput = {
 
 export class UserFacingError extends Error {}
 
-type Location = { lat: number; lon: number; tz: string; label: string };
+export type Location = { lat: number; lon: number; tz: string; label: string };
 
 /** Works out coordinates and timezone, from lat/lon or a place name. */
 export function resolveLocation(b: BirthInput): Location {
@@ -81,7 +81,7 @@ function remember(key: string, value: Computed) {
 }
 
 /** Same steps as the website's getKundliData server action. */
-function computeChartRaw(b: BirthInput, loc: Location): Chart {
+export function computeChartRaw(b: BirthInput, loc: Location): Chart {
   const [year, month, day] = b.date.split('-').map(Number);
   const [hour, minute, second = 0] = b.time.split(':').map(Number);
   const local = DateTime.fromObject({ year, month, day, hour, minute, second }, { zone: loc.tz });
@@ -124,8 +124,8 @@ export function getTaraNirnay(b: BirthInput): Computed & { taraNirnay: TaraNirna
 // ---------------------------------------------------------------------------
 // Summaries
 
-const SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
-const deg = (x: number) => {
+export const SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
+export const deg = (x: number) => {
   const d = Math.floor(x);
   const m = Math.floor((x - d) * 60);
   return `${d}°${String(m).padStart(2, '0')}'`;
@@ -265,7 +265,7 @@ export const MULTIPLIERS_IN_SCORE = {
   baseDashaScore: DEFAULT_NDS_WEIGHTS.enableBaseNdsInTransit ?? true,
 };
 
-const SCORE_FORMULA =
+export const SCORE_FORMULA =
   'score = baseDashaScore x multipliers.total (or baseDashaScore / multipliers.total when the dasha score is negative), not limited to -100..+100 (strong transits can push it to +150 or beyond, so very good months stay distinguishable; uncappedScore equals score). ' +
   'multipliers.total = 1 + the sum of (each multiplier marked true in multipliersInScore - 1), plus (timing - 1) for Uttar. A multiplier above 1 helps, below 1 hinders.';
 
@@ -365,17 +365,76 @@ function bestWindows(months: Monthly[], limit = 5) {
   return windows.sort((a, b) => b.averageUncappedScore - a.averageUncappedScore).slice(0, limit);
 }
 
-function monthWindow(fromIso: string | undefined, months: number) {
+/** How much per-month detail a result carries. */
+export type Detail = 'summary' | 'full';
+/** Optional window end and level of detail for the month-by-month tools. */
+export type WindowOptions = { to?: string; detail?: Detail };
+
+const MAX_WINDOW_MONTHS = 120;
+
+/** Calendar months [from, to). `toIso` (a date in the last month to include) overrides `months`. */
+function monthWindow(fromIso: string | undefined, months: number, toIso?: string) {
   const from = fromIso ? new Date(fromIso) : new Date();
   from.setUTCDate(1);
   from.setUTCHours(0, 0, 0, 0);
-  const to = new Date(from);
-  to.setUTCMonth(to.getUTCMonth() + months);
-  return { from, to };
+  let to: Date;
+  if (toIso) {
+    const t = new Date(toIso);
+    to = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1));
+    if (to <= from) throw new UserFacingError('"to" must be after "from".');
+  } else {
+    to = new Date(from);
+    to.setUTCMonth(to.getUTCMonth() + months);
+  }
+  const count = (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + to.getUTCMonth() - from.getUTCMonth();
+  if (count > MAX_WINDOW_MONTHS) {
+    throw new UserFacingError(`The window is limited to ${MAX_WINDOW_MONTHS} months (10 years); this one is ${count}. Use a later "from" or an earlier "to", or call again for the next stretch.`);
+  }
+  return { from, to, months: count };
 }
 
-export function summarizeTaraNirnay(b: BirthInput, c: Computed & { taraNirnay: TaraNirnay }, fromIso?: string, months = 24) {
-  const { from, to } = monthWindow(fromIso, months);
+/** Long windows default to the summary so answers stay small; short ones keep every multiplier. */
+const detailFor = (opts: WindowOptions, months: number): Detail => opts.detail ?? (months > 24 ? 'summary' : 'full');
+
+const SUMMARY_NOTE =
+  'detail is "summary": each month has its score and running dasha only. Call again with detail "full" (best for 24 months or fewer) to get every multiplier and factor per month.';
+
+/** Average, best and hardest month per calendar year: answers "best and worst years" directly. */
+function byYear(series: { month: string; score: number }[]) {
+  const years = new Map<string, { month: string; score: number }[]>();
+  for (const m of series) {
+    const y = m.month.slice(0, 4);
+    if (!years.has(y)) years.set(y, []);
+    years.get(y)!.push(m);
+  }
+  const rows = [...years.entries()].map(([year, ms]) => {
+    const best = ms.reduce((a, b) => (b.score > a.score ? b : a));
+    const hardest = ms.reduce((a, b) => (b.score < a.score ? b : a));
+    return {
+      year: Number(year),
+      monthsInWindow: ms.length,
+      averageScore: round(ms.reduce((s, m) => s + m.score, 0) / ms.length),
+      bestMonth: { month: best.month, score: best.score },
+      hardestMonth: { month: hardest.month, score: hardest.score },
+    };
+  });
+  // Only whole-ish years are fair to rank against each other
+  const rankable = rows.filter((r) => r.monthsInWindow >= 6);
+  const pick = (cmp: (a: number, b: number) => boolean) =>
+    rankable.length ? rankable.reduce((a, b) => (cmp(b.averageScore, a.averageScore) ? b : a)) : undefined;
+  const best = pick((x, y) => x > y);
+  const hardest = pick((x, y) => x < y);
+  return {
+    byYear: rows,
+    ...(best ? { bestYear: { year: best.year, averageScore: best.averageScore } } : {}),
+    ...(hardest ? { hardestYear: { year: hardest.year, averageScore: hardest.averageScore } } : {}),
+  };
+}
+
+export function summarizeTaraNirnay(b: BirthInput, c: Computed & { taraNirnay: TaraNirnay }, fromIso?: string, months = 24, opts: WindowOptions = {}) {
+  const win = monthWindow(fromIso, months, opts.to);
+  const { from, to } = win;
+  const detail = detailFor(opts, win.months);
   const scored = c.taraNirnay.transitTimeSeries.map((p) => scoreTransitPoint(p, DEFAULT_NDS_WEIGHTS));
   const series = monthly(scored, from, to);
 
@@ -403,8 +462,9 @@ export function summarizeTaraNirnay(b: BirthInput, c: Computed & { taraNirnay: T
       from: day(g.start),
       to: end ? day(end) : undefined,
       averageNds: round(g.sum / g.n),
-      mahadashaLord: lordScore(g.first.mdResult),
-      antardashaLord: lordScore(g.first.adResult),
+      ...(detail === 'full'
+        ? { mahadashaLord: lordScore(g.first.mdResult), antardashaLord: lordScore(g.first.adResult) }
+        : {}),
     }));
 
   const now = Date.now();
@@ -422,14 +482,23 @@ export function summarizeTaraNirnay(b: BirthInput, c: Computed & { taraNirnay: T
       baseDashaScore: round(current.baseNds),
       multiplierTotal: round2(current.M),
     },
-    window: { from: day(from.toISOString()), to: day(to.toISOString()) },
+    window: { from: day(from.toISOString()), to: day(to.toISOString()), months: win.months },
+    detail,
+    ...(detail === 'summary' ? { detailNote: SUMMARY_NOTE } : {}),
+    ...byYear(series),
     dashaPeriods: inWindow,
-    monthlyTransitWeightedScore: series,
+    monthlyTransitWeightedScore: detail === 'full' ? series : series.map(compactMonth),
     bestWindows: bestWindows(series),
-    hardestMonths: [...series].sort((a, b) => a.uncappedScore - b.uncappedScore).slice(0, 3),
+    hardestMonths: (() => {
+      const hardest = [...series].sort((a, b) => a.uncappedScore - b.uncappedScore).slice(0, 3);
+      return detail === 'full' ? hardest : hardest.map(compactMonth);
+    })(),
     chartLink: chartLinkFor(b, c.location, 'TaraNirnay'),
   };
 }
+
+/** A month without its multipliers and factors (detail: "summary"). */
+const compactMonth = (m: Monthly) => ({ month: m.month, dasha: m.dasha, score: m.score, multiplierTotal: m.multipliers.total });
 
 export const TIMING_QUESTIONS = ['job', 'wealth', 'goodTime', 'marriage'] as const;
 
@@ -439,16 +508,21 @@ const TIMING_EXPLANATION =
   'bestWindows are the strongest stretches of consecutive months, ranked by score. get_timing_method explains every multiplier.';
 
 /** Month-by-month summary of transit points that already carry a timing multiplier. */
-function timingSummary(points: TransitDataPoint[], fromIso: string | undefined, months: number) {
-  const { from, to } = monthWindow(fromIso, months);
+function timingSummary(points: TransitDataPoint[], fromIso: string | undefined, months: number, opts: WindowOptions = {}) {
+  const win = monthWindow(fromIso, months, opts.to);
+  const { from, to } = win;
+  const detail = detailFor(opts, win.months);
   const scored = points.map((p) => scoreTransitPoint(p, DEFAULT_NDS_WEIGHTS));
   const series = monthly(scored, from, to, true);
   return {
     explanation: TIMING_EXPLANATION,
     multipliersInScore: { ...MULTIPLIERS_IN_SCORE, timing: true },
-    window: { from: day(from.toISOString()), to: day(to.toISOString()) },
+    window: { from: day(from.toISOString()), to: day(to.toISOString()), months: win.months },
+    detail,
+    ...(detail === 'summary' ? { detailNote: SUMMARY_NOTE } : {}),
+    ...byYear(series),
     bestWindows: bestWindows(series),
-    monthlyScore: series,
+    monthlyScore: detail === 'full' ? series : series.map((m) => ({ ...compactMonth(m), timingMultiplier: m.multipliers.timing ?? 1 })),
   };
 }
 
@@ -458,6 +532,7 @@ export function summarizeTiming(
   question: (typeof TIMING_QUESTIONS)[number],
   fromIso?: string,
   months = 36,
+  opts: WindowOptions = {},
 ) {
   const { chart } = c;
   // Same day/night test as the website's Uttar tab and Sahamas
@@ -475,7 +550,7 @@ export function summarizeTiming(
 
   return {
     question: labels[question],
-    ...timingSummary(timed, fromIso, months),
+    ...timingSummary(timed, fromIso, months, opts),
     chartLink: chartLinkFor(b, c.location, 'Uttar', question),
   };
 }
@@ -487,6 +562,7 @@ export function summarizeCustomTiming(
   question: CustomQuestion,
   fromIso?: string,
   months = 36,
+  opts: WindowOptions = {},
 ) {
   const { points, warnings } = evaluateCustomQuestion(c.taraNirnay.transitTimeSeries, c.chart, question);
   const usable = question.dashaRules.length + question.transitRules.length - warnings.length;
@@ -497,7 +573,7 @@ export function summarizeCustomTiming(
     question: question.name,
     rules: { dashaRules: question.dashaRules, transitRules: question.transitRules },
     ...(warnings.length ? { warnings } : {}),
-    ...timingSummary(points as TransitDataPoint[], fromIso, months),
+    ...timingSummary(points as TransitDataPoint[], fromIso, months, opts),
     // Opens the Uttar tab with this question loaded, ready to save in one click
     chartLink: chartLinkFor(b, c.location, 'Uttar', undefined, encodeQuestion(question)),
     note: 'chartLink opens this question on the website\'s Uttar (Timing of Events) tab with the graph drawn; the person can edit it there or save it to their own questions with one click. Share it with them.',
