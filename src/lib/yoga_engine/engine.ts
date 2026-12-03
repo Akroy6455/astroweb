@@ -1,4 +1,5 @@
 import sweph from 'sweph';
+import { sunRiseSet } from '../sunrise';
 import { ChartContext, YogaState, PlanetPosition, HouseInfo } from './types';
 import { Planet, Sign, House, SIGN_LORDS } from './constants';
 import { isCombust, getDignity, getCompoundRelationship, getHouseOfPlanet, isPlanetInHouse } from './dynamic';
@@ -26,11 +27,11 @@ export function evaluateYogaState(
   
   // Calculate Sunrise / Sunset
   const geopos: [number, number, number] = [lon, lat, 0];
-  let sr = sweph.rise_trans(jd - 1, sweph.constants.SE_SUN, '', sweph.constants.SEFLG_SWIEPH, sweph.constants.SE_CALC_RISE, geopos, 0, 0).data;
+  let sr = sunRiseSet(jd - 1, sweph.constants.SE_CALC_RISE, geopos);
   if (sr > jd) {
-    sr = sweph.rise_trans(jd - 2, sweph.constants.SE_SUN, '', sweph.constants.SEFLG_SWIEPH, sweph.constants.SE_CALC_RISE, geopos, 0, 0).data;
+    sr = sunRiseSet(jd - 2, sweph.constants.SE_CALC_RISE, geopos);
   }
-  let ss = sweph.rise_trans(sr, sweph.constants.SE_SUN, '', sweph.constants.SEFLG_SWIEPH, sweph.constants.SE_CALC_SET, geopos, 0, 0).data;
+  let ss = sunRiseSet(sr, sweph.constants.SE_CALC_SET, geopos);
   
   const isDayBirth = jd >= sr && jd <= ss;
   const birthGhati = (jd - sr) * 60; // 1 day = 60 ghatis

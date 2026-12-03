@@ -1,4 +1,5 @@
 import sweph from 'sweph';
+import { sunRiseSet } from './sunrise';
 
 const SIGNS = [
   "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
@@ -57,8 +58,8 @@ export function calculateSpecialLagnas(jd: number, lat: number, lon: number, pos
   
   // 1. Calculate Exact Sunrise
   const geopos: [number, number, number] = [lon, lat, 0];
-  let s1 = sweph.rise_trans(jd - 1.5, sweph.constants.SE_SUN, '', sweph.constants.SEFLG_SWIEPH, sweph.constants.SE_CALC_RISE, geopos, 0, 0).data;
-  let s2 = sweph.rise_trans(s1 + 0.1, sweph.constants.SE_SUN, '', sweph.constants.SEFLG_SWIEPH, sweph.constants.SE_CALC_RISE, geopos, 0, 0).data;
+  let s1 = sunRiseSet(jd - 1.5, sweph.constants.SE_CALC_RISE, geopos);
+  let s2 = sunRiseSet(s1 + 0.1, sweph.constants.SE_CALC_RISE, geopos);
   
   const final_sunrise_jd = (s2 < jd) ? s2 : s1;
   const delta_jd = jd - final_sunrise_jd;

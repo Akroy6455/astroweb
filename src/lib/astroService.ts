@@ -181,6 +181,7 @@ export function summarizeChart(b: BirthInput, c: Computed) {
     },
     currentDasha: runningDasha(chart, new Date()),
     houseSystem: 'Whole sign houses counted from the ascendant',
+    ...(chart.notes ? { notes: chart.notes } : {}),
     chartLink: chartLinkFor(b, location),
   };
 }
@@ -521,5 +522,6 @@ export function summarizePanchang(dateIso: string, time: string, loc: Location) 
     sunSign: sun && SIGNS[sun.rasi.index],
     moonSign: moon && SIGNS[moon.rasi.index],
     ascendant: chart.lagna && `${chart.lagna.rasi.name} ${deg(chart.lagna.rasi.degreesInSign)}`,
+    ...(chart.notes ? { notes: chart.notes } : {}),
   };
 }

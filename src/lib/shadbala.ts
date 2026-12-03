@@ -1,4 +1,5 @@
 import sweph from 'sweph';
+import { sunRiseSet } from './sunrise';
 
 // PyJHora Ahargana Logic for Kaala Bala
 function getDaysElapsedSinceBase(year: number, baseYear = 1951, baseDays = 174) {
@@ -155,14 +156,14 @@ const sun = positions.find(p => p.name === 'Sun');
   
   // Exact Sunrise Calculation using Swiss Ephemeris
   const geopos: [number, number, number] = [lon, lat, 0];
-  const s1 = sweph.rise_trans(jd - 1.5, sweph.constants.SE_SUN, '', sweph.constants.SEFLG_SWIEPH, sweph.constants.SE_CALC_RISE, geopos, 0, 0).data;
-  const s2 = sweph.rise_trans(s1 + 0.1, sweph.constants.SE_SUN, '', sweph.constants.SEFLG_SWIEPH, sweph.constants.SE_CALC_RISE, geopos, 0, 0).data;
+  const s1 = sunRiseSet(jd - 1.5, sweph.constants.SE_CALC_RISE, geopos);
+  const s2 = sunRiseSet(s1 + 0.1, sweph.constants.SE_CALC_RISE, geopos);
   
   const final_sunrise_jd = (s2 < jd) ? s2 : s1;
-  const next_sunrise_jd = (s2 < jd) ? sweph.rise_trans(s2 + 0.1, sweph.constants.SE_SUN, '', sweph.constants.SEFLG_SWIEPH, sweph.constants.SE_CALC_RISE, geopos, 0, 0).data : s2;
+  const next_sunrise_jd = (s2 < jd) ? sunRiseSet(s2 + 0.1, sweph.constants.SE_CALC_RISE, geopos) : s2;
 
-  const ss1 = sweph.rise_trans(final_sunrise_jd, sweph.constants.SE_SUN, '', sweph.constants.SEFLG_SWIEPH, sweph.constants.SE_CALC_SET, geopos, 0, 0).data;
-  const final_sunset_jd = (ss1 > final_sunrise_jd && ss1 < next_sunrise_jd) ? ss1 : sweph.rise_trans(final_sunrise_jd + 0.5, sweph.constants.SE_SUN, '', sweph.constants.SEFLG_SWIEPH, sweph.constants.SE_CALC_SET, geopos, 0, 0).data;
+  const ss1 = sunRiseSet(final_sunrise_jd, sweph.constants.SE_CALC_SET, geopos);
+  const final_sunset_jd = (ss1 > final_sunrise_jd && ss1 < next_sunrise_jd) ? ss1 : sunRiseSet(final_sunrise_jd + 0.5, sweph.constants.SE_CALC_SET, geopos);
 
 // Exact Vedic Day Lord (Sunrise to Sunrise)
   const localSunriseJD = final_sunrise_jd + (lon / 360);
