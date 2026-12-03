@@ -85,7 +85,7 @@ function Usage() {
         <code style={code}>lat</code> and <code style={code}>lon</code> with an optional <code style={code}>tz</code> (e.g. Asia/Kolkata).
         Optional: <code style={code}>name</code>, <code style={code}>ayanamsha</code> (default Raman), <code style={code}>from</code> (first month),{' '}
         <code style={code}>months</code> (default 24), <code style={code}>fromYear</code>, <code style={code}>toYear</code>,{' '}
-        <code style={code}>timing</code> (all, none, or job,wealth,goodTime).
+        <code style={code}>timing</code> (all, none, or any of job,wealth,marriage,goodTime).
       </p>
       <p>Example: <a href={REPORT_EXAMPLE} style={link}>{REPORT_EXAMPLE}</a> (<a href={REPORT_EXAMPLE_TEXT} style={link}>text</a>)</p>
       <h2 style={h2}>For AI assistants</h2>
@@ -109,7 +109,7 @@ export default async function ReportPage({ searchParams }: Props) {
     }
   }
 
-  const out = buildReport(args);
+  const out = await buildReport(args);
   return (
     <main className="app-container tn-report" style={main}>
       <style>{CSS}</style>

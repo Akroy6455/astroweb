@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { NDSWeights } from '@/lib/nds_engine';
+import { DEFAULT_TIMING_OPTIONS } from '@/lib/timing_engine';
 import { Settings } from 'lucide-react';
 
 interface Props {
@@ -45,6 +46,16 @@ const DESCRIPTIONS: Record<string, Record<string, string>> = {
     latta_vainasika_multiplier: "Added 1.5x multiplier bonus when any planet applies Latta to Vainasika Nakshatra.",
     vedha_benefic_multiplier: "Added 1.2x multiplier bonus when any natural benefic gives Vedha to any of the tracked Nakshatras.",
     vedha_malefic_multiplier: "Multiplier penalty (0.8x) when any natural malefic gives Vedha to any of the tracked Nakshatras."
+  },
+  marriage: {
+    lord7_venus_multiplier: "Added multiplier bonus for periods (Dasha, Antardasha, Pratyantar Dasha) of the 7th lord or Venus, the natural significator of partners.",
+    occupant7_dk_multiplier: "Added multiplier bonus for periods of a planet placed in the 7th house, or of the Darakaraka (DK, the planet with the lowest degrees).",
+    lord2_5_11_multiplier: "Added multiplier bonus for periods of the 2nd (family), 5th (romance) or 11th (fulfilment of desires) lord.",
+    jupiter_7th_multiplier: "Added multiplier bonus when transiting Jupiter occupies or aspects the 7th house.",
+    jupiter_7th_lord_multiplier: "Added multiplier bonus when transiting Jupiter occupies or aspects the sign holding the natal 7th lord.",
+    double_transit_multiplier: "Added multiplier bonus for the double transit: Jupiter and Saturn both occupy or aspect the 7th house, or both the 7th lord's sign.",
+    venus_vivaha_multiplier: "Added multiplier bonus when transiting Venus is in the 7th house or in the sign of the Vivaha (marriage) Sahama.",
+    mars_7th_multiplier: "Multiplier penalty (0.8x) when Mars transits the 7th house, a classical source of friction in partnerships."
   }
 };
 
@@ -52,16 +63,16 @@ export default function TimingSettings({ weights, onSave, question }: Props) {
   const [localWeights, setLocalWeights] = useState<NDSWeights>(weights);
   const [isOpen, setIsOpen] = useState(true);
 
-  const supportedQuestions = ['job', 'wealth', 'goodTime'];
-  if (!localWeights.timingOptions || !supportedQuestions.includes(question)) {
+  const supportedQuestions = ['job', 'wealth', 'goodTime', 'marriage'] as const;
+  type Supported = (typeof supportedQuestions)[number];
+  if (!localWeights.timingOptions || !(supportedQuestions as readonly string[]).includes(question)) {
     return null;
   }
+  const q = question as Supported;
 
-  const questionConfig = question === 'wealth' 
-    ? localWeights.timingOptions.wealth 
-    : question === 'goodTime' 
-      ? localWeights.timingOptions.goodTime
-      : localWeights.timingOptions.job;
+  // Settings saved before a question was added have no block for it: show the defaults
+  const configFor = (w: NDSWeights) => w.timingOptions?.[q] ?? DEFAULT_TIMING_OPTIONS[q];
+  const questionConfig = configFor(localWeights);
 
   if (!questionConfig) return null;
 
@@ -70,8 +81,8 @@ export default function TimingSettings({ weights, onSave, question }: Props) {
       ...prev,
       timingOptions: {
         ...prev.timingOptions,
-        [question]: {
-          ...(question === 'wealth' ? prev.timingOptions!.wealth : question === 'goodTime' ? prev.timingOptions!.goodTime : prev.timingOptions!.job),
+        [q]: {
+          ...configFor(prev),
           [key]: parseFloat(value) || 0
         }
       }

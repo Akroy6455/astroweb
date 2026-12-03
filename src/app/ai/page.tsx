@@ -16,14 +16,17 @@ const code: React.CSSProperties = { background: 'var(--card-bg)', padding: '0.15
 const TOOLS = [
   ['get_birth_chart', 'Ascendant and planets with sign, degree, nakshatra, house and navamsha, the Panchang at birth and the running dasha'],
   ['get_dasha_periods', 'Vimshottari Mahadasha and Antardasha dates'],
-  ['get_tara_nirnay', 'Net Dasha Flow: how favourable the coming months are, from -100 to +100, with best and hardest periods'],
-  ['get_tara_nirnay_years', 'Tara Nirnay year by year over the whole life, with the best and worst years'],
-  ['get_timing_of_events', 'Uttar: best months for a job, wealth or a generally good period'],
-  ['get_timing_of_custom_question', 'Timing of Events for any other question (marriage, travel, property...) using rules the assistant designs in the Custom Question Builder format'],
+  ['get_tara_nirnay', 'Net Dasha Flow: how favourable the coming months are (uncapped scores, so the best months stand out), with best and hardest periods'],
+  ['get_tara_nirnay_years', 'Tara Nirnay year by year over the whole life, ranked by the transit multiplier: the best and worst years'],
+  ['get_timing_of_events', 'Uttar: best months for a job, wealth, a relationship or marriage, or a generally good period'],
+  ['get_timing_of_custom_question', 'Timing of Events for any other question (travel, property, children...) using rules the assistant designs in the Custom Question Builder format'],
   ['get_timing_method', 'How every score and multiplier is calculated, the built-in rules, and the custom question format'],
   ['get_panchang', 'Tithi, nakshatra, yoga and karana for any date and place'],
   ['find_place', 'Coordinates and timezone for a birth place'],
   ['get_chart_link', 'A link that opens the chart on taranirnay.com'],
+  ['find_auspicious_time', 'The best hours and days for an event (muhurta) from the birth chart, by Ashtakavarga and Tara'],
+  ['find_transit_event', 'When a planet enters a sign or nakshatra or returns to a natal point, and Sade Sati dates'],
+  ['get_transits_for_date', 'Where the planets are on any date, read against the birth chart (houses, Tara, Ashtakavarga)'],
 ];
 
 export default function AiPage() {
@@ -102,8 +105,8 @@ export default function AiPage() {
           ))}
         </ul>
         <p>
-          Every answer includes a link to the full chart and graphs on taranirnay.com. Calculations use the Swiss Ephemeris
-          and the website&rsquo;s default Tara Nirnay settings. Timing of Events has built-in job, wealth and good-time questions; for anything else the assistant can design its own rules and run them.
+          Every answer includes a link to the full chart and graphs on taranirnay.com. In apps that support MCP Apps, the Tara Nirnay and Timing of Events results also appear as an interactive chart right in the chat. Calculations use the Swiss Ephemeris
+          and the website&rsquo;s default Tara Nirnay settings. Timing of Events has built-in job, wealth, marriage and good-time questions; for anything else the assistant can design its own rules and run them.
         </p>
 
         <h2 style={h2}>Claude Skill</h2>

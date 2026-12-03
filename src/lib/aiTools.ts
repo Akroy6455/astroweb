@@ -5,27 +5,43 @@
 
 import 'server-only';
 import { z } from 'zod';
+import { customQuestionSchema, withIds, type QuestionInput } from '@/lib/questionLink';
 import {
   AYANAMSHAS, TIMING_QUESTIONS, UserFacingError, chartLinkFor, getChart, getTaraNirnay, placeText,
   resolveLocation, summarizeChart, summarizeCustomTiming, summarizeDasha, summarizePanchang, summarizeTaraNirnay, summarizeTaraNirnayYears, summarizeTiming,
   type BirthInput,
 } from '@/lib/astroService';
 import { resolvePlace } from '@/lib/places';
-import { DASHA_LEVELS, REFERENCE_TYPES, RELATIONS } from '@/lib/customTiming';
 import { describeTimingMethod } from '@/lib/timingMethod';
-import type { CustomQuestion } from '@/lib/timing_engine';
+import { OUTPUT_SCHEMAS } from '@/lib/aiOutputSchemas';
+import {
+  NAKSHATRAS, PLANETS, TRANSIT_EVENTS, summarizeAuspiciousTime, summarizeTransitEvents, summarizeTransitsForDate,
+} from '@/lib/astroExtras';
+import { SIGNS } from '@/lib/astroService';
 
 export const SERVER_INSTRUCTIONS = `Tara Nirnay calculates Vedic (Jyotish) astrology with the Swiss Ephemeris: birth charts, Vimshottari dashas, Panchang, and two original tools from taranirnay.com:
-- Tara Dasha Nirnay / Net Dasha Flow (get_tara_nirnay): scores how favourable each dasha period is, month by month, from -100 to +100. get_tara_nirnay_years gives the same per year over the whole life, with the best and worst years.
-- Uttar / Timing of Events (get_timing_of_events): finds the best months for a job, wealth or a generally good period.
+- Tara Dasha Nirnay / Net Dasha Flow (get_tara_nirnay): scores how favourable each dasha period is, month by month: roughly -100 to +100 for the dasha, and beyond that when transits strengthen or weaken it. get_tara_nirnay_years gives it per year over the whole life, ranked by the transit multiplier (the best and worst years of life).
+- Uttar / Timing of Events (get_timing_of_events): finds the best months for a job, wealth, a relationship or marriage, or a generally good period.
 
 How to use:
 1. You need the birth date, the local birth time (24-hour) and the birth place. Ask for anything missing; if the time is unknown, say results will be less reliable.
 2. Pass the city as "place" (add the country when the name is common, e.g. "London, GB"), or pass lat/lon. If a place is ambiguous the tool says so; ask the person which one.
 3. Every result includes a chartLink. Share it so the person can see the full chart and graphs on taranirnay.com.
-4. Scores are clipped at ±100 like the website graph; compare uncappedScore when months tie at 100. baseDashaScore, multipliers (total and each part) and factors explain why a month scores as it does.
-5. For any other "when" question (marriage, travel, property, children...), call get_timing_method once to learn how the multipliers and rules work, design a custom question in that format, and run it with get_timing_of_custom_question. Tell the person which rules you used and that they are your design, not a built-in Tara Nirnay question.
+4. Scores are not capped at ±100 (like the website graph): +150 is better than +110, so rank months by score directly. baseDashaScore, multipliers (total and each part) and factors explain why a month scores as it does.
+5. For any other "when" question (travel, property, children...), call get_timing_method once to learn how the multipliers and rules work, design a custom question in that format, and run it with get_timing_of_custom_question. Tell the person which rules you used and that they are your design, not a built-in Tara Nirnay question, and give them the chartLink: it opens the question on the website's Uttar tab, where they can edit it or save it to their questions.
+6. Keep answers small: for "best and worst years" use the byYear, bestYear and hardestYear fields, and set "to" (e.g. "2027-12-31") instead of a long "months". Windows over 24 months default to detail "summary" (score per month only); ask for detail "full" on a shorter window when you need every multiplier.
+7. In apps that support MCP Apps, get_tara_nirnay and the timing tools also show an interactive chart to the person; still summarise the result in words.
+8. Other tools: find_auspicious_time (best hours and days for an event, muhurta-style), find_transit_event (when a planet enters a sign or nakshatra, returns to a natal point, or Sade Sati dates) and get_transits_for_date (where the planets are on a date, read against the birth chart).
 Results are astrological indications, not certainties. Default ayanamsha is Raman (the website's default); others can be chosen.`;
+
+const windowFields = {
+  to: DATE_FIELD().optional().describe('Last month to include, YYYY-MM-DD (e.g. "2027-12-31"). Overrides months. Up to 120 months.'),
+  detail: z.enum(['summary', 'full']).optional().describe('"full": every multiplier and factor per month; "summary": score per month only. Default: full up to 24 months, summary for longer windows.'),
+};
+
+function DATE_FIELD() {
+  return z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+}
 
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const TIME = z.string().regex(/^\d{1,2}:\d{2}(:\d{2})?$/);
@@ -64,12 +80,19 @@ export type AiTool = {
   title: string;
   description: string;
   input: z.ZodObject<z.ZodRawShape>;
-  run: (args: Record<string, unknown>) => unknown;
+  /** Shape of the result (MCP outputSchema / OpenAPI response) */
+  output: z.ZodType;
+  /** Show the interactive chart (MCP App) in hosts that support MCP Apps */
+  chartApp?: boolean;
+  run: (args: Record<string, unknown>) => unknown | Promise<unknown>;
 };
+
+const windowOpts = (a: Record<string, unknown>) => ({ to: a.to as string | undefined, detail: a.detail as 'summary' | 'full' | undefined });
 
 export const AI_TOOLS: AiTool[] = [
   {
     name: 'find_place',
+    output: OUTPUT_SCHEMAS.find_place,
     path: 'place',
     title: 'Find a birth place',
     description: 'Look up a city to get its coordinates and timezone. Use it when a place name may be ambiguous, or to confirm the place before calculating.',
@@ -83,6 +106,7 @@ export const AI_TOOLS: AiTool[] = [
   },
   {
     name: 'get_birth_chart',
+    output: OUTPUT_SCHEMAS.get_birth_chart,
     path: 'chart',
     title: 'Vedic birth chart (Kundli)',
     description: 'Calculate a Vedic birth chart: ascendant and planets with sign, degree, nakshatra and pada, house, navamsha and retrograde status, the Panchang at birth, and the currently running Vimshottari dasha. Includes a chartLink to view it on taranirnay.com.',
@@ -94,6 +118,7 @@ export const AI_TOOLS: AiTool[] = [
   },
   {
     name: 'get_dasha_periods',
+    output: OUTPUT_SCHEMAS.get_dasha_periods,
     path: 'dasha',
     title: 'Vimshottari dasha periods',
     description: 'List Vimshottari Mahadasha periods with their Antardashas between a start date and a number of years ahead, and the dasha running today.',
@@ -109,21 +134,25 @@ export const AI_TOOLS: AiTool[] = [
   },
   {
     name: 'get_tara_nirnay',
+    output: OUTPUT_SCHEMAS.get_tara_nirnay,
+    chartApp: true,
     path: 'tara-nirnay',
     title: 'Tara Dasha Nirnay (Net Dasha Flow)',
-    description: 'Tara Nirnay\'s Net Dasha Flow: how favourable the running dasha periods are, from -100 to +100, weighted by transits. Returns the score now, the Mahadasha/Antardasha periods with their scores, a month-by-month score, the best windows and the hardest months. Use for "how will the coming years be" questions.',
+    description: 'Tara Nirnay\'s Net Dasha Flow: how favourable the running dasha periods are (about -100 to +100, beyond that when transits stack up), weighted by transits. Returns the score now, the Mahadasha/Antardasha periods with their scores, a month-by-month score, the best windows and the hardest months. Use for "how will the coming years be" questions.',
     input: z.object({
       ...birthFields,
       from: DATE.optional().describe('First month of the window, YYYY-MM-DD (default this month)'),
       months: z.number().int().min(1).max(120).optional().describe('Months to cover (default 24)'),
+      ...windowFields,
     }),
     run: (a) => {
       const b = asBirth(a);
-      return summarizeTaraNirnay(b, getTaraNirnay(b), a.from as string | undefined, (a.months as number | undefined) ?? 24);
+      return summarizeTaraNirnay(b, getTaraNirnay(b), a.from as string | undefined, (a.months as number | undefined) ?? 24, windowOpts(a));
     },
   },
   {
     name: 'get_tara_nirnay_years',
+    output: OUTPUT_SCHEMAS.get_tara_nirnay_years,
     path: 'tara-nirnay-years',
     title: 'Tara Nirnay year by year (best and worst years)',
     description: 'Tara Nirnay\'s Net Dasha Flow averaged per calendar year over the whole life: average score, uncapped score, base dasha score and transit multiplier for every year, with the best and hardest years (ranked by multiplier and by uncapped score) and the best and hardest years ahead. Use for "what are my best and worst years" questions.',
@@ -139,67 +168,55 @@ export const AI_TOOLS: AiTool[] = [
   },
   {
     name: 'get_timing_of_events',
+    output: OUTPUT_SCHEMAS.get_timing_of_events,
+    chartApp: true,
     path: 'timing',
     title: 'Timing of Events (Uttar)',
-    description: 'Answer "when" questions with Tara Nirnay\'s Uttar method: best months for getting a job or career progress (job), gaining wealth (wealth), or a generally good period (goodTime). Returns the best windows and a month-by-month score. For marriage, moving abroad, health or anything else, use get_timing_of_custom_question.',
+    description: 'Answer "when" questions with Tara Nirnay\'s Uttar method: best months for getting a job or career progress (job), gaining wealth (wealth), a committed relationship or marriage (marriage), or a generally good period (goodTime). Returns the best windows and a month-by-month score. For moving abroad, health or anything else, use get_timing_of_custom_question.',
     input: z.object({
       ...birthFields,
-      question: z.enum(TIMING_QUESTIONS).describe('job, wealth or goodTime'),
+      question: z.enum(TIMING_QUESTIONS).describe('job, wealth, marriage (relationship or marriage) or goodTime'),
       from: DATE.optional().describe('First month to search, YYYY-MM-DD (default this month)'),
       months: z.number().int().min(1).max(120).optional().describe('Months to search (default 36)'),
+      ...windowFields,
     }),
     run: (a) => {
       const b = asBirth(a);
-      return summarizeTiming(b, getTaraNirnay(b), a.question as (typeof TIMING_QUESTIONS)[number], a.from as string | undefined, (a.months as number | undefined) ?? 36);
+      return summarizeTiming(b, getTaraNirnay(b), a.question as (typeof TIMING_QUESTIONS)[number], a.from as string | undefined, (a.months as number | undefined) ?? 36, windowOpts(a));
     },
   },
   {
     name: 'get_timing_method',
+    output: OUTPUT_SCHEMAS.get_timing_method,
     path: 'timing-method',
     title: 'How Tara Nirnay scores and multipliers are made',
-    description: 'Explains the method: how the Net Dasha Score and every transit multiplier (Ashtakavarga, Navtara, lordship) are calculated, every rule of the built-in job, wealth and good-time questions with its multiplier, and the rule format for custom questions (targets, reference types, relations, levels) with an example. Call it before designing a custom question or to explain results in depth.',
+    description: 'Explains the method: how the Net Dasha Score and every transit multiplier (Ashtakavarga, Navtara, lordship) are calculated, every rule of the built-in job, wealth, marriage and good-time questions with its multiplier, and the rule format for custom questions (targets, reference types, relations, levels) with an example. Call it before designing a custom question or to explain results in depth.',
     input: z.object({}),
     run: () => describeTimingMethod(),
   },
   {
     name: 'get_timing_of_custom_question',
+    output: OUTPUT_SCHEMAS.get_timing_of_custom_question,
+    chartApp: true,
     path: 'custom-timing',
     title: 'Timing of Events for a custom question',
-    description: 'Timing of Events for any question you define with rules, in the format of the website\'s Custom Question Builder (see get_timing_method): e.g. marriage, travel abroad, property, children. Returns the best windows and month-by-month scores with every multiplier and the rules that applied, like get_timing_of_events.',
+    description: 'Timing of Events for any question you define with rules, in the format of the website\'s Custom Question Builder (see get_timing_method): e.g. travel abroad, property, children. Returns the best windows and month-by-month scores with every multiplier and the rules that applied, like get_timing_of_events.',
     input: z.object({
       ...birthFields,
-      question: z.object({
-        name: z.string().min(1).max(80).describe('Short name, e.g. "Marriage"'),
-        dashaRules: z.array(z.object({
-          target: z.string().max(200).describe('Planet, "Lord of 7th", "Lord of 7th from Moon", "DK", "MD Lord", "Benefic planets only", "D9 Lagna Lord"...'),
-          level: z.enum(DASHA_LEVELS).describe('MD, AD, PD, Both (MD or AD) or Any (MD, AD or PD)'),
-          multiplier: z.number().positive().max(5).describe('Above 1 strengthens, below 1 weakens'),
-        })).max(20).default([]),
-        transitRules: z.array(z.object({
-          target: z.string().max(200).describe('Transiting planet or group, same names as dasha targets'),
-          relation: z.enum(RELATIONS).describe('Occupying; House aspect (houses only); Vedha or Latta (nakshatras and Sahamas)'),
-          referenceType: z.enum(REFERENCE_TYPES),
-          referenceValue: z.union([z.number(), z.string().max(120)]).describe('House 1-12; nakshatra counted from the birth star (1-28 SBC, 1-27); Rasi like "7 (Libra)" or "Exalted"/"Own"/...; Sahama name like "Vivaha"'),
-          multiplier: z.number().positive().max(5),
-        })).max(30).default([]),
-      }),
+      question: customQuestionSchema,
       from: DATE.optional().describe('First month to search, YYYY-MM-DD (default this month)'),
       months: z.number().int().min(1).max(120).optional().describe('Months to search (default 36)'),
+      ...windowFields,
     }),
     run: (a) => {
       const b = asBirth(a);
-      const q = a.question as { name: string; dashaRules: Omit<CustomQuestion['dashaRules'][number], 'id'>[]; transitRules: Omit<CustomQuestion['transitRules'][number], 'id'>[] };
-      const question: CustomQuestion = {
-        id: 'ai',
-        name: q.name,
-        dashaRules: q.dashaRules.map((r, i) => ({ ...r, id: `dr_${i}` })),
-        transitRules: q.transitRules.map((r, i) => ({ ...r, id: `tr_${i}` })),
-      };
-      return summarizeCustomTiming(b, getTaraNirnay(b), question, a.from as string | undefined, (a.months as number | undefined) ?? 36);
+      const question = withIds(a.question as QuestionInput, 'ai');
+      return summarizeCustomTiming(b, getTaraNirnay(b), question, a.from as string | undefined, (a.months as number | undefined) ?? 36, windowOpts(a));
     },
   },
   {
     name: 'get_panchang',
+    output: OUTPUT_SCHEMAS.get_panchang,
     path: 'panchang',
     title: 'Panchang',
     description: 'Panchang for a date, time and place: weekday, tithi, nakshatra, yoga, karana, Sun and Moon signs and the ascendant. Defaults to now.',
@@ -216,6 +233,7 @@ export const AI_TOOLS: AiTool[] = [
   },
   {
     name: 'get_chart_link',
+    output: OUTPUT_SCHEMAS.get_chart_link,
     path: 'chart-link',
     title: 'Link to a chart on taranirnay.com',
     description: 'Build a link that opens taranirnay.com with this chart already calculated, optionally on a given tab (dasha, taranirnay, uttar...) and Timing of Events question.',
@@ -230,19 +248,96 @@ export const AI_TOOLS: AiTool[] = [
       return { chartLink: chartLinkFor(b, resolveLocation(b), q ? 'Uttar' : (a.tab as never), q) };
     },
   },
+  {
+    name: 'find_auspicious_time',
+    output: OUTPUT_SCHEMAS.find_auspicious_time,
+    path: 'auspicious-time',
+    title: 'Auspicious hours and days (muhurta)',
+    description: 'Find the best hours and days for an event (signing, travel, a launch, an interview...) over the coming days, using Tara Nirnay\'s Auspicious Time score from the website\'s Transit tab: each transiting planet and the rising sign scored by the birth chart\'s Ashtakavarga points and its Tara from the birth star. Returns the strongest windows (local time at the event place), a day-by-day summary and the reasons at each peak. Needs the birth details; the event place defaults to the birth place.',
+    input: z.object({
+      ...birthFields,
+      from: DATE.optional().describe('First day to search, YYYY-MM-DD (default today at the event place)'),
+      days: z.number().int().min(1).max(90).optional().describe('Days to search (default 7, up to 90; over 31 days the day-by-day list leaves out the weakest hour of each day)'),
+      eventPlace: z.string().max(120).optional().describe('City where the event happens, if not the birth place'),
+      eventLat: z.number().min(-90).max(90).optional().describe('Event latitude, with eventLon, instead of eventPlace'),
+      eventLon: z.number().min(-180).max(180).optional().describe('Event longitude'),
+      eventTz: z.string().max(64).optional().describe('Event timezone (IANA); looked up if omitted'),
+    }),
+    run: (a) => {
+      const b = asBirth(a);
+      const hasEventPlace = a.eventPlace !== undefined || (a.eventLat !== undefined && a.eventLon !== undefined);
+      const eventLoc = hasEventPlace
+        ? resolveLocation({ date: '', time: '', place: a.eventPlace as string | undefined, lat: a.eventLat as number | undefined, lon: a.eventLon as number | undefined, tz: a.eventTz as string | undefined })
+        : resolveLocation(b);
+      return summarizeAuspiciousTime(b, eventLoc, a.from as string | undefined, (a.days as number | undefined) ?? 7);
+    },
+  },
+  {
+    name: 'find_transit_event',
+    output: OUTPUT_SCHEMAS.find_transit_event,
+    path: 'transit-event',
+    title: 'When a planet enters a sign, nakshatra or degree (and Sade Sati)',
+    description: 'Find when a planet (sidereal) enters a sign or nakshatra, reaches a degree, or returns to a natal planet or the Lagna, looking forward or back, and Sade Sati dates (Saturn through the 12th, 1st and 2nd from the natal Moon). Birth details are needed only for natal returns and Sade Sati; without them, give tz for local times.',
+    input: z.object({
+      planet: z.enum(PLANETS).describe('Transiting planet'),
+      event: z.enum(TRANSIT_EVENTS).describe('enters_sign (needs sign), enters_nakshatra (needs nakshatra), reaches_degree (needs degree), returns_to_natal (needs birth details; natalPoint defaults to the same planet), sade_sati (planet Saturn, needs birth details)'),
+      sign: z.enum(SIGNS as unknown as [string, ...string[]]).optional().describe('Target sign (sidereal)'),
+      nakshatra: z.string().max(40).optional().describe(`Target nakshatra: ${NAKSHATRAS.join(', ')}`),
+      degree: z.number().min(0).lt(360).optional().describe('Sidereal longitude 0-360 (e.g. 345.5 = Pisces 15°30\')'),
+      natalPoint: z.string().max(20).optional().describe('Natal planet or "Lagna" for returns_to_natal'),
+      from: DATE.optional().describe('Search from this date, YYYY-MM-DD (default today)'),
+      direction: z.enum(['next', 'previous']).optional().describe('Search forward (default) or back'),
+      count: z.number().int().min(1).max(6).optional().describe('How many successive events to list (default 1)'),
+      date: DATE.optional().describe('Birth date (for natal returns and Sade Sati)'),
+      time: TIME.optional().describe('Birth time'),
+      ...placeFields,
+      ayanamsha: z.enum(AYANAMSHAS).optional().describe('Ayanamsha (default Raman)'),
+    }),
+    run: (a) => {
+      const hasBirth = a.date !== undefined && a.time !== undefined && (a.place !== undefined || (a.lat !== undefined && a.lon !== undefined));
+      return summarizeTransitEvents({
+        planet: a.planet as (typeof PLANETS)[number],
+        event: a.event as (typeof TRANSIT_EVENTS)[number],
+        sign: a.sign as string | undefined,
+        nakshatra: a.nakshatra as string | undefined,
+        degree: a.degree as number | undefined,
+        natalPoint: a.natalPoint as string | undefined,
+        from: a.from as string | undefined,
+        direction: a.direction as 'next' | 'previous' | undefined,
+        count: a.count as number | undefined,
+        birth: hasBirth ? asBirth(a) : undefined,
+        tz: a.tz as string | undefined,
+        ayanamsha: a.ayanamsha as string | undefined,
+      });
+    },
+  },
+  {
+    name: 'get_transits_for_date',
+    output: OUTPUT_SCHEMAS.get_transits_for_date,
+    path: 'transits',
+    title: 'Transits on a date, read against the birth chart',
+    description: 'Where the planets are on a date (default now): sign, nakshatra, retrograde, the house counted from the natal Lagna and from the Moon, the Tara from the birth star and the natal Ashtakavarga points of that sign, plus the dasha running then and highlights such as Sade Sati or Ashtama Shani.',
+    input: z.object({
+      ...birthFields,
+      transitDate: DATE.optional().describe('Date to look at, YYYY-MM-DD (default today)'),
+      transitTime: TIME.optional().describe('Local time at the birth place (default now, or 12:00 when a date is given)'),
+    }),
+    run: (a) => summarizeTransitsForDate(asBirth(a), a.transitDate as string | undefined, a.transitTime as string | undefined),
+  },
 ];
 
 export type ToolOutcome = { ok: true; result: unknown } | { ok: false; message: string; status: number };
 
 /** Validates input and runs a tool, turning errors into messages safe to show. */
-export function runTool(tool: AiTool, rawArgs: unknown): ToolOutcome {
+export async function runTool(tool: AiTool, rawArgs: unknown): Promise<ToolOutcome> {
   const parsed = tool.input.safeParse(rawArgs);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => `${i.path.join('.') || 'input'}: ${i.message}`).join('; ');
     return { ok: false, status: 400, message: `Invalid input. ${issues}` };
   }
   try {
-    return { ok: true, result: tool.run(parsed.data) };
+    // JSON round trip: plain data only (no undefined), as clients receive it
+    return { ok: true, result: JSON.parse(JSON.stringify(await tool.run(parsed.data))) };
   } catch (err) {
     if (err instanceof UserFacingError) return { ok: false, status: 422, message: err.message };
     console.error(`AI tool ${tool.name} failed:`, err);

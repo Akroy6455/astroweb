@@ -26,12 +26,17 @@ When the Tara Nirnay tools are available (connector URL `https://taranirnay.com/
 | Chart, ascendant, planets, nakshatra, houses | `get_birth_chart` |
 | Which dasha am I in, dasha dates | `get_dasha_periods` |
 | How will the coming months or years be | `get_tara_nirnay` |
+| My best and worst years (of life, or up to a year) | `get_tara_nirnay_years` (optional `fromYear`, `toYear`); rank by `averageMultiplier` (`bestYearsByMultiplier`, `hardestYearsByMultiplier`) |
 | When will I get a job or career progress | `get_timing_of_events` with `question: "job"` |
 | When will I gain wealth | `get_timing_of_events` with `question: "wealth"` |
+| When will I find a partner or get married | `get_timing_of_events` with `question: "marriage"` |
 | When will my good time start | `get_timing_of_events` with `question: "goodTime"` |
 | Today's tithi, nakshatra, yoga, karana | `get_panchang` |
 | How a score or multiplier is calculated | `get_timing_method` |
-| Any other "when" question (marriage, travel abroad, property, children...) | `get_timing_method`, then `get_timing_of_custom_question` |
+| Any other "when" question (travel abroad, property, children...) | `get_timing_method`, then `get_timing_of_custom_question` |
+| Best time or day for an event (muhurta) | `find_auspicious_time` (optional `eventPlace`, `days`) |
+| When does Saturn / Jupiter enter a sign; Sade Sati dates; returns | `find_transit_event` |
+| What are my transits now / on a date | `get_transits_for_date` |
 | Just a link to the chart | `get_chart_link` |
 
 - If a place is ambiguous, the tool lists the options: ask which one, then call again with the country added.

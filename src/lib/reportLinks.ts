@@ -14,6 +14,6 @@ export const API_YEARS_EXAMPLE = `${SITE_URL}/api/v1/tara-nirnay-years?date=1990
 export const AI_RULES = [
   'Quote the numbers on the report; never invent or estimate Tara Nirnay scores, multipliers, years or windows.',
   'Say the results come from Tara Nirnay (taranirnay.com) and share the interactive chart link.',
-  'For "best and worst years" use the year-by-year Tara Nirnay table (ranked by average multiplier); for the coming months use the monthly table and best windows; for job, wealth or a good period use Timing of Events.',
+  'For "best and worst years" use the year-by-year Tara Nirnay table (ranked by average multiplier); for the coming months use the monthly table and best windows; for job, wealth, marriage or a good period use Timing of Events.',
   'Results are astrological indications, not certainties.',
 ];

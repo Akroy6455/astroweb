@@ -1,4 +1,5 @@
 import sweph from 'sweph';
+import { sunRiseSet } from './sunrise';
 import { isAspecting } from './aspects';
 
 export type PlanetName = 'Sun' | 'Moon' | 'Mars' | 'Mercury' | 'Jupiter' | 'Venus' | 'Saturn' | 'Rahu' | 'Ketu';
@@ -66,8 +67,8 @@ export function calculateAwasthas(positions: any[], lagna: any, jd: number, lat:
 
   // Exact Sunrise Calculation using Swiss Ephemeris
   const geopos: [number, number, number] = [lon, lat, 0];
-  let s1 = sweph.rise_trans(jd - 1.5, sweph.constants.SE_SUN, '', sweph.constants.SEFLG_SWIEPH, sweph.constants.SE_CALC_RISE, geopos, 0, 0).data;
-  let s2 = sweph.rise_trans(s1 + 0.1, sweph.constants.SE_SUN, '', sweph.constants.SEFLG_SWIEPH, sweph.constants.SE_CALC_RISE, geopos, 0, 0).data;
+  let s1 = sunRiseSet(jd - 1.5, sweph.constants.SE_CALC_RISE, geopos);
+  let s2 = sunRiseSet(s1 + 0.1, sweph.constants.SE_CALC_RISE, geopos);
 
   
   // The immediately preceding sunrise

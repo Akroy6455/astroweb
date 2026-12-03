@@ -26,8 +26,8 @@ export type ReportOutcome =
 
 export { AI_RULES, REPORT_EXAMPLE, REPORT_EXAMPLE_TEXT, REPORT_TEMPLATE, REPORT_TEXT_TEMPLATE } from '@/lib/reportLinks';
 
-const QUESTIONS = ['job', 'wealth', 'goodTime'] as const;
-const QUESTION_LABEL: Record<(typeof QUESTIONS)[number], string> = { job: 'Job / career', wealth: 'Wealth', goodTime: 'Generally good time' };
+const QUESTIONS = ['job', 'wealth', 'marriage', 'goodTime'] as const;
+const QUESTION_LABEL: Record<(typeof QUESTIONS)[number], string> = { job: 'Job / career', wealth: 'Wealth', marriage: 'Relationship / marriage', goodTime: 'Generally good time' };
 const PARAMS = ['date', 'time', 'place', 'lat', 'lon', 'tz', 'name', 'ayanamsha', 'from', 'months', 'fromYear', 'toYear', 'timing'] as const;
 const NUMERIC = new Set(['lat', 'lon', 'months', 'fromYear', 'toYear']);
 
@@ -36,9 +36,16 @@ type Planet = { planet: string; sign: string; degree: string; house: number; nak
 type Chart = Omit<ReturnType<typeof summarizeChart>, 'planets'> & { planets: Planet[] };
 type DashaPeriod = { mahadasha: string; start: string; end: string; antardashas: { planet: string; start: string; end: string }[] };
 type Dasha = Omit<ReturnType<typeof summarizeDasha>, 'periods'> & { periods: DashaPeriod[] };
-type TaraNirnay = ReturnType<typeof summarizeTaraNirnay>;
+// The report always asks for detail 'full', so months carry every multiplier
+type FullMonth<T> = Extract<T, { multipliers: unknown }>;
+type TaraNirnayAny = ReturnType<typeof summarizeTaraNirnay>;
+type TaraNirnay = Omit<TaraNirnayAny, 'monthlyTransitWeightedScore' | 'hardestMonths'> & {
+  monthlyTransitWeightedScore: FullMonth<TaraNirnayAny['monthlyTransitWeightedScore'][number]>[];
+  hardestMonths: FullMonth<TaraNirnayAny['hardestMonths'][number]>[];
+};
 type Years = ReturnType<typeof summarizeTaraNirnayYears>;
-type Timing = ReturnType<typeof summarizeTiming>;
+type TimingAny = ReturnType<typeof summarizeTiming>;
+type Timing = Omit<TimingAny, 'monthlyScore'> & { monthlyScore: FullMonth<TimingAny['monthlyScore'][number]>[] };
 
 const tool = (name: string) => AI_TOOLS.find((t) => t.name === name)!;
 const m2 = (x: number | undefined) => (x === undefined || Number.isNaN(x) ? '' : x.toFixed(2));
@@ -61,7 +68,7 @@ export function reportUrl(args: Record<string, unknown>, text = false) {
   return `${SITE_URL}/report${text ? '.txt' : ''}?${qs.toString()}`;
 }
 
-export function buildReport(args: Record<string, unknown>): ReportOutcome {
+export async function buildReport(args: Record<string, unknown>): Promise<ReportOutcome> {
   if (!args.date || !args.time || (!args.place && (args.lat === undefined || args.lon === undefined))) return { kind: 'usage' };
 
   // Ambiguous or unknown places: say so, and offer a link for each candidate
@@ -84,24 +91,25 @@ export function buildReport(args: Record<string, unknown>): ReportOutcome {
   }
 
   const birth = { date: args.date, time: args.time, place: args.place, lat: args.lat, lon: args.lon, tz: args.tz, name: args.name, ayanamsha: args.ayanamsha };
-  const chartOut = runTool(tool('get_birth_chart'), birth);
+  const chartOut = await runTool(tool('get_birth_chart'), birth);
   if (!chartOut.ok) return { kind: 'error', status: chartOut.status, message: chartOut.message };
   const chart = chartOut.result as Chart;
 
-  const run = <T,>(name: string, extra: Record<string, unknown> = {}) => {
-    const out = runTool(tool(name), { ...birth, ...extra });
+  const run = async <T,>(name: string, extra: Record<string, unknown> = {}) => {
+    const out = await runTool(tool(name), { ...birth, ...extra });
     if (!out.ok) throw new ReportError(out.status, out.message);
     return out.result as T;
   };
 
   try {
-    const lifeDasha = run<Dasha>('get_dasha_periods', { from: String(args.date), years: 120 });
-    const nextDasha = run<Dasha>('get_dasha_periods', { years: 20 });
-    const tn = run<TaraNirnay>('get_tara_nirnay', { from: args.from, months: args.months });
-    const years = run<Years>('get_tara_nirnay_years', { fromYear: args.fromYear, toYear: args.toYear });
+    const lifeDasha = await run<Dasha>('get_dasha_periods', { from: String(args.date), years: 120 });
+    const nextDasha = await run<Dasha>('get_dasha_periods', { years: 20 });
+    // The report is a full document: always every multiplier per month
+    const tn = await run<TaraNirnay>('get_tara_nirnay', { from: args.from, months: args.months, detail: 'full' });
+    const years = await run<Years>('get_tara_nirnay_years', { fromYear: args.fromYear, toYear: args.toYear });
     const wanted = String(args.timing ?? 'all').toLowerCase();
     const questions = wanted === 'none' ? [] : QUESTIONS.filter((q) => wanted === 'all' || wanted.split(',').includes(q.toLowerCase()));
-    const timing = questions.map((q) => ({ q, r: run<Timing>('get_timing_of_events', { question: q, from: args.from }) }));
+    const timing = await Promise.all(questions.map(async (q) => ({ q, r: await run<Timing>('get_timing_of_events', { question: q, from: args.from, detail: 'full' }) })));
     return { kind: 'report', doc: compose(args, chart, lifeDasha, nextDasha, tn, years, timing) };
   } catch (err) {
     if (err instanceof ReportError) return { kind: 'error', status: err.status, message: err.message };
@@ -246,7 +254,7 @@ function compose(
     title: `Tara Nirnay report${b.name ? ` for ${b.name}` : ''}`,
     lead: [
       `${who} ${b.date} at ${b.time} in ${b.place} (${b.lat}, ${b.lon}, timezone ${b.timezone}). Ayanamsha ${b.ayanamsha}. Calculated by Tara Nirnay (taranirnay.com) with the Swiss Ephemeris and the website's default Tara Nirnay settings.`,
-      'Scores run from -100 (very difficult) to +100 (very favourable); the uncapped score is before clipping to ±100, and the multiplier shows how much the transits strengthen (above 1) or weaken (below 1) the running dasha.',
+      'The dasha score runs from about -100 (very difficult) to +100 (very favourable); weighted by the transits it is not capped, so very good months can go past +100 (the uncapped score is the same number). The multiplier shows how much the transits strengthen (above 1) or weaken (below 1) the running dasha.',
     ],
     links: [
       { label: 'Open the interactive Tara Nirnay graph', href: tn.chartLink },
@@ -288,7 +296,7 @@ export function usageText() {
     REPORT_TEMPLATE,
     `Plain text: ${REPORT_TEXT_TEMPLATE}`,
     '',
-    'Parameters: date (YYYY-MM-DD), time (local 24-hour HH:MM), place (city, add the country code when the name is common, e.g. "London, GB"), or lat and lon with an optional tz (IANA, e.g. Asia/Kolkata). Optional: name, ayanamsha (default Raman), from (first month, YYYY-MM-DD), months (1-120, default 24), fromYear and toYear, timing (all, none, or job,wealth,goodTime).',
+    'Parameters: date (YYYY-MM-DD), time (local 24-hour HH:MM), place (city, add the country code when the name is common, e.g. "London, GB"), or lat and lon with an optional tz (IANA, e.g. Asia/Kolkata). Optional: name, ayanamsha (default Raman), from (first month, YYYY-MM-DD), months (1-120, default 24), fromYear and toYear, timing (all, none, or any of job,wealth,marriage,goodTime).',
     '',
     `Example: ${REPORT_EXAMPLE}`,
     '',

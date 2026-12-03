@@ -1,6 +1,7 @@
 'use server';
 
 import { calculateChart, calculateTaraNirnayData, generateAuspiciousTimeSeries } from '@/lib/astrology';
+import { sunRiseSet } from '@/lib/sunrise';
 import { DateTime } from 'luxon';
 import fs from 'fs';
 import path from 'path';
@@ -173,13 +174,13 @@ export async function getTodayPanchangAction(lat: number, lon: number, ayanamsha
     let sunsetIso = '';
     try {
       const scanJd = jd - 1;
-      let prevSunriseJd = sweph.rise_trans(scanJd, sweph.constants.SE_SUN, "", sweph.constants.SEFLG_SWIEPH, rsmiRise, [lon, lat, 0], 0, 0).data;
-      let nextSunriseJd = sweph.rise_trans(prevSunriseJd + 0.1, sweph.constants.SE_SUN, "", sweph.constants.SEFLG_SWIEPH, rsmiRise, [lon, lat, 0], 0, 0).data;
-      while (nextSunriseJd < jd) {
+      let prevSunriseJd = sunRiseSet(scanJd, rsmiRise, [lon, lat, 0]);
+      let nextSunriseJd = sunRiseSet(prevSunriseJd + 0.1, rsmiRise, [lon, lat, 0]);
+      for (let guard = 0; nextSunriseJd < jd && guard < 5; guard++) {
         prevSunriseJd = nextSunriseJd;
-        nextSunriseJd = sweph.rise_trans(prevSunriseJd + 0.1, sweph.constants.SE_SUN, "", sweph.constants.SEFLG_SWIEPH, rsmiRise, [lon, lat, 0], 0, 0).data;
+        nextSunriseJd = sunRiseSet(prevSunriseJd + 0.1, rsmiRise, [lon, lat, 0]);
       }
-      const sunsetJd = sweph.rise_trans(prevSunriseJd + 0.1, sweph.constants.SE_SUN, "", sweph.constants.SEFLG_SWIEPH, rsmiSet, [lon, lat, 0], 0, 0).data;
+      const sunsetJd = sunRiseSet(prevSunriseJd + 0.1, rsmiSet, [lon, lat, 0]);
 
       // Convert JD to ISO string
       const jdToIso = (j: number) => {

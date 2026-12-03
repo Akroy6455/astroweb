@@ -13,7 +13,7 @@ const HEADERS = {
   'Access-Control-Allow-Origin': '*',
 };
 
-export function GET(req: Request) {
+export async function GET(req: Request) {
   const args = readParams(new URL(req.url).searchParams);
   if (args.date && args.time) {
     const wait = rateLimited(`report:${clientIp(req)}`, 60);
@@ -21,7 +21,7 @@ export function GET(req: Request) {
       return new Response(`Too many requests. Try again in ${wait} seconds.\n`, { status: 429, headers: { ...HEADERS, 'Retry-After': String(wait), 'Cache-Control': 'no-store' } });
     }
   }
-  const out = buildReport(args);
+  const out = await buildReport(args);
   const status = out.kind === 'error' ? out.status : 200;
   return new Response(reportText(out), {
     status,

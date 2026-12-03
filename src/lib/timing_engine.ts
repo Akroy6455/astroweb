@@ -1,5 +1,7 @@
 import { PlanetPosition } from './yoga_engine/types';
 import { getKarmaNakshatra, getLatta, getVedhaNakshatras, NAKSHATRAS_28, getNak28Index, getSampatNakshatra, getAadhanaNakshatra, getAbhishekaNakshatra, getNaidhanaNakshatra, getVainasikaNakshatra } from './sbc_engine';
+import { isAspecting } from './aspects';
+import { computeSahamas } from './sahamas';
 
 export interface TimingOptions {
   job: {
@@ -39,6 +41,17 @@ export interface TimingOptions {
     latta_vainasika_multiplier: number;
     vedha_benefic_multiplier: number;
     vedha_malefic_multiplier: number;
+  };
+  marriage?: {
+    enabled: boolean;
+    lord7_venus_multiplier: number;
+    occupant7_dk_multiplier: number;
+    lord2_5_11_multiplier: number;
+    jupiter_7th_multiplier: number;
+    jupiter_7th_lord_multiplier: number;
+    double_transit_multiplier: number;
+    venus_vivaha_multiplier: number;
+    mars_7th_multiplier: number;
   };
 }
 
@@ -80,6 +93,17 @@ export const DEFAULT_TIMING_OPTIONS: TimingOptions = {
     latta_vainasika_multiplier: 1.5,
     vedha_benefic_multiplier: 1.2,
     vedha_malefic_multiplier: 0.8,
+  },
+  marriage: {
+    enabled: true,
+    lord7_venus_multiplier: 1.5,
+    occupant7_dk_multiplier: 1.2,
+    lord2_5_11_multiplier: 1.2,
+    jupiter_7th_multiplier: 1.3,
+    jupiter_7th_lord_multiplier: 1.2,
+    double_transit_multiplier: 1.5,
+    venus_vivaha_multiplier: 1.2,
+    mars_7th_multiplier: 0.8,
   }
 };
 
@@ -371,6 +395,143 @@ function calculateWealthTiming(
   });
 }
 
+// ── Marriage / Relationship Timing ──────────────────────────────────────────────
+// Classical rules: dashas of the 7th lord, Venus, planets in the 7th and the
+// Darakaraka, and the Jupiter–Saturn "double transit" on the 7th house or the
+// 7th lord's sign.
+
+/** Darakaraka: the planet (Sun..Saturn) with the lowest degrees in its sign. */
+function getDarakaraka(positions: PlanetPosition[]): string | null {
+  const validPlanets = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
+  const candidates = positions.filter(p => validPlanets.includes(p.name));
+  if (candidates.length < 7) return null;
+  candidates.sort((a, b) => b.rasi.degreesInSign - a.rasi.degreesInSign);
+  return candidates[candidates.length - 1].name;
+}
+
+type TimingBreakdownItem = { key: string; name: string; value: number };
+type TimingPoint = {
+  netScore?: number;
+  percentage?: number;
+  breakdown?: TimingBreakdownItem[];
+  mdPlanet?: string;
+  adPlanet?: string;
+  pdPlanet?: string;
+  [field: string]: unknown;
+};
+
+function calculateMarriageTiming(
+  transitData: TimingPoint[],
+  basePositions: PlanetPosition[],
+  lagna: PlanetPosition,
+  options: TimingOptions
+): (TimingPoint & { timingMultiplier: number; timingBreakdown: TimingBreakdownItem[] })[] {
+  const mo = options.marriage || DEFAULT_TIMING_OPTIONS.marriage!;
+  const lagnaRasi = Math.floor(lagna.longitude / 30);
+  const house7Rasi = (lagnaRasi + 6) % 12;
+
+  const lord2 = getLordOfHouse(lagnaRasi, 2);
+  const lord5 = getLordOfHouse(lagnaRasi, 5);
+  const lord7 = getLordOfHouse(lagnaRasi, 7);
+  const lord11 = getLordOfHouse(lagnaRasi, 11);
+
+  const signOf = (name: string) => {
+    const p = basePositions.find(bp => bp.name === name);
+    return p ? Math.floor(p.longitude / 30) : null;
+  };
+  const lord7Rasi = signOf(lord7);
+  const occupants7 = basePositions
+    .filter(p => ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'].includes(p.name))
+    .filter(p => Math.floor(p.longitude / 30) === house7Rasi)
+    .map(p => p.name);
+  const dkName = getDarakaraka(basePositions);
+  const vivaha = computeSahamas(basePositions, lagna.longitude).find(s => s.name === 'Vivaha');
+  const vivahaRasi = vivaha ? Math.floor(vivaha.longitude / 30) : null;
+
+  // Occupies or casts a Parashari aspect on the sign
+  const touches = (planet: string, fromSign: number, toSign: number | null) =>
+    toSign !== null && (fromSign === toSign || isAspecting(planet, fromSign, toSign));
+
+  return transitData.map(point => {
+    let modifiedScore = point.netScore || 0;
+    const newBreakdown: TimingBreakdownItem[] = [...(point.breakdown || [])];
+
+    // --- DASHA LORD MULTIPLIERS (Additive) ---
+    const activeLords = [point.mdPlanet, point.adPlanet, point.pdPlanet].filter((l): l is string => !!l);
+    let dashaBonus = 0;
+
+    if (activeLords.includes(lord7) || activeLords.includes('Venus')) {
+      dashaBonus += (mo.lord7_venus_multiplier - 1.0);
+      newBreakdown.push({ key: 'Marriage: Dasha 7th Lord/Venus', name: `Marriage: ${lord7 === 'Venus' ? 'Venus' : `${lord7}/Venus`} Dasha`, value: mo.lord7_venus_multiplier });
+    }
+    const significators = [...occupants7, ...(dkName ? [dkName] : [])];
+    if (activeLords.some(l => significators.includes(l))) {
+      dashaBonus += (mo.occupant7_dk_multiplier - 1.0);
+      newBreakdown.push({ key: 'Marriage: Dasha 7th Occupant/DK', name: `Marriage: ${[...new Set(significators)].join('/')} Dasha (in 7th / DK)`, value: mo.occupant7_dk_multiplier });
+    }
+    if (activeLords.includes(lord2) || activeLords.includes(lord5) || activeLords.includes(lord11)) {
+      dashaBonus += (mo.lord2_5_11_multiplier - 1.0);
+      newBreakdown.push({ key: 'Marriage: Dasha Lord (2/5/11)', name: `Marriage: ${[...new Set([lord2, lord5, lord11])].join('/')} Dasha (2/5/11)`, value: mo.lord2_5_11_multiplier });
+    }
+    const dashaMultiplier = 1.0 + dashaBonus;
+
+    // --- TRANSIT MULTIPLIERS (Additive) ---
+    let transitBonus = 0;
+    const transitPlanets = getTransitPlanets(point);
+    const jup = transitPlanets.find(tp => tp.name === 'Jupiter');
+    const sat = transitPlanets.find(tp => tp.name === 'Saturn');
+
+    if (jup) {
+      const jSign = Math.floor(jup.long / 30);
+      if (touches('Jupiter', jSign, house7Rasi)) {
+        transitBonus += (mo.jupiter_7th_multiplier - 1.0);
+        newBreakdown.push({ key: 'Marriage: Jupiter on 7th', name: 'Marriage: Jupiter occupies/aspects 7th', value: mo.jupiter_7th_multiplier });
+      }
+      if (touches('Jupiter', jSign, lord7Rasi)) {
+        transitBonus += (mo.jupiter_7th_lord_multiplier - 1.0);
+        newBreakdown.push({ key: 'Marriage: Jupiter on 7th Lord', name: `Marriage: Jupiter occupies/aspects 7th lord (${lord7})`, value: mo.jupiter_7th_lord_multiplier });
+      }
+      if (sat) {
+        const sSign = Math.floor(sat.long / 30);
+        const onHouse = touches('Jupiter', jSign, house7Rasi) && touches('Saturn', sSign, house7Rasi);
+        const onLord = touches('Jupiter', jSign, lord7Rasi) && touches('Saturn', sSign, lord7Rasi);
+        if (onHouse || onLord) {
+          transitBonus += (mo.double_transit_multiplier - 1.0);
+          newBreakdown.push({ key: 'Marriage: Double Transit', name: `Marriage: Jupiter + Saturn on ${onHouse ? '7th house' : '7th lord'}`, value: mo.double_transit_multiplier });
+        }
+      }
+    }
+
+    for (const tp of transitPlanets) {
+      const tRasi = Math.floor(tp.long / 30);
+      if (tp.name === 'Venus' && (tRasi === house7Rasi || tRasi === vivahaRasi)) {
+        transitBonus += (mo.venus_vivaha_multiplier - 1.0);
+        newBreakdown.push({ key: 'Marriage: Venus Transit', name: `Marriage: Venus in ${tRasi === house7Rasi ? '7th house' : 'Vivaha Sahama'}`, value: mo.venus_vivaha_multiplier });
+      }
+      if (tp.name === 'Mars' && tRasi === house7Rasi) {
+        transitBonus += (mo.mars_7th_multiplier - 1.0);
+        newBreakdown.push({ key: 'Marriage: Mars in 7th', name: 'Marriage: Mars transits 7th', value: mo.mars_7th_multiplier });
+      }
+    }
+
+    const transitMultiplier = Math.max(0.1, 1.0 + transitBonus);
+    const totalTimingMultiplier = Math.max(0.1, dashaMultiplier * transitMultiplier);
+
+    modifiedScore = modifiedScore * totalTimingMultiplier;
+    let modifiedPercentage = (point.percentage || 0) * totalTimingMultiplier;
+    if (modifiedPercentage > 100) modifiedPercentage = 100;
+
+    return {
+      ...point,
+      netScore: modifiedScore,
+      percentage: modifiedPercentage,
+      breakdown: newBreakdown,
+      timingMultiplier: totalTimingMultiplier,
+      timingBreakdown: newBreakdown.filter((b) => b.key.startsWith('Marriage:'))
+    };
+  });
+}
+
 // ── Main Entry Point ────────────────────────────────────────────────────────────
 export function calculateTimingOfEvents(
   transitData: any[],
@@ -392,6 +553,11 @@ export function calculateTimingOfEvents(
 
   if (question === 'goodTime' && options.goodTime?.enabled) {
     return calculateGoodTiming(transitData, basePositions, lagna, isDay, options);
+  }
+
+  // Saved settings from before this question existed have no marriage block: use the defaults
+  if (question === 'marriage' && (options.marriage ?? DEFAULT_TIMING_OPTIONS.marriage)?.enabled) {
+    return calculateMarriageTiming(transitData, basePositions, lagna, options);
   }
 
   // Other questions not yet implemented - return unmodified

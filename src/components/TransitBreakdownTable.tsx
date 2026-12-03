@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { applyAsymptoticCap } from '@/lib/nds_engine';
+import { scoreTransitPoint } from '@/lib/transitScore';
 import { NDSWeights } from '@/lib/nds_engine';
 
 interface TransitDataPoint {
@@ -33,7 +33,8 @@ const PLANET_COLORS: Record<string, string> = {
 export default function TransitBreakdownTable({ data, weights }: TransitBreakdownTableProps) {
   const itemsPerPage = 24; // 24 samples per year (twice a month)
   const [currentPage, setCurrentPage] = useState(1);
-  const [enableSoftCap, setEnableSoftCap] = useState(true);
+  // Off by default, like the graph: scores are uncapped unless this view is chosen
+  const [enableSoftCap, setEnableSoftCap] = useState(false);
 
   // Initialize to current year's page
   useEffect(() => {
@@ -51,67 +52,8 @@ export default function TransitBreakdownTable({ data, weights }: TransitBreakdow
 
   const processedData = useMemo(() => {
     if (!data) return [];
-    return data.map(d => {
-      let mBonus = 0;
-
-      if (weights.enableTransitMultiplier) mBonus += (d.avgMultiplier - 1.0);
-      if (weights.enableMdAdTransitMultiplier) {
-        mBonus += (d.mdLordMultiplier - 1.0);
-        mBonus += (d.adLordMultiplier - 1.0);
-      }
-      
-      if (weights.enableNavtaraTransit && d.avgNavtaraMultiplier) {
-        mBonus += (d.avgNavtaraMultiplier - 1.0);
-      }
-      if (weights.enableNavtaraMdAd && d.mdLordNavtaraMultiplier && d.adLordNavtaraMultiplier) {
-        mBonus += (d.mdLordNavtaraMultiplier - 1.0);
-        mBonus += (d.adLordNavtaraMultiplier - 1.0);
-      }
-
-      const calcAdvM = (planet?: string) => {
-        if (!d.advancedTriggers || !planet || !d.advancedTriggers[planet]) return 1.0;
-        const t = d.advancedTriggers[planet];
-        let sum = 0; let count = 0;
-        if (t.mAsc) { sum += (weights.advancedMaleficAsc ?? 0.6); count++; }
-        if (t.mMoon) { sum += (weights.advancedMaleficMoon ?? 0.8); count++; }
-        if (t.bAsc) { sum += (weights.advancedBeneficAsc ?? 1.4); count++; }
-        if (t.bMoon) { sum += (weights.advancedBeneficMoon ?? 1.2); count++; }
-        return count > 0 ? (sum / count) : 1.0;
-      };
-
-      if (weights.enableLordshipTransit && d.advancedTriggers) {
-        const planets = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
-        const advAvgM = planets.reduce((acc, p) => acc + calcAdvM(p), 0) / 7;
-        mBonus += (advAvgM - 1.0);
-      }
-      if (weights.enableLordshipMdAdTransit && d.advancedTriggers) {
-        mBonus += (calcAdvM(d.mdPlanet) - 1.0);
-        mBonus += (calcAdvM(d.adPlanet) - 1.0);
-      }
-      
-      const tMultiplier = d.timingMultiplier || 1.0;
-      mBonus += (tMultiplier - 1.0);
-
-      let finalScore = 0;
-      const M = Math.max(0.1, 1.0 + mBonus);
-      const includeBase = weights.enableBaseNdsInTransit ?? true;
-      if (includeBase) {
-        if (d.baseNds >= 0) {
-          finalScore = d.baseNds * M;
-        } else {
-          finalScore = d.baseNds / Math.max(0.01, M);
-        }
-      } else {
-        finalScore = M * 100;
-      }
-      
-      if (enableSoftCap) {
-        finalScore = applyAsymptoticCap(finalScore);
-      } else {
-        finalScore = Math.max(-100, Math.min(100, finalScore));
-      }
-      return { ...d, finalScore, M };
-    });
+    // Same scores as the graph and the AI tools
+    return data.map(d => scoreTransitPoint(d, weights, enableSoftCap));
   }, [data, weights, enableSoftCap]);
 
   const currentData = useMemo(() => {

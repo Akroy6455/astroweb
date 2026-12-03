@@ -9,6 +9,8 @@ import Link from 'next/link';
 import { isDayBirth } from '@/lib/sahamas';
 import CustomQuestionBuilder from '@/components/CustomQuestionBuilder';
 import { evaluateCustomQuestion } from '@/lib/customTiming';
+import { decodeQuestion, withIds } from '@/lib/questionLink';
+import type { CustomQuestion } from '@/lib/timing_engine';
 import KundliChart from '@/components/KundliChart';
 import SouthIndianChart from '@/components/SouthIndianChart';
 import { calculateVedha, calculateLatta, Arrow } from '@/lib/vedhaLatta';
@@ -38,6 +40,7 @@ import { Settings, Save, LayoutTemplate, Grid3X3, BarChart, Clock, Moon, Sparkle
 import type { calculateChart } from '@/lib/astrology';
 import type { PlanetPosition } from '@/lib/yoga_engine/types';
 import LocationAutocomplete from '@/components/LocationAutocomplete';
+import DateSelect from '@/components/DateSelect';
 import ThemeSwitcher from '@/components/ThemeSwitcher';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -141,6 +144,8 @@ export default function Home() {
   const [activeChartRight, setActiveChartRight] = useState('D9');
   const [referencePlanetLeft, setReferencePlanetLeft] = useState('Lagna');
   const [referencePlanetRight, setReferencePlanetRight] = useState('Lagna');
+  // Birth date in the form (yyyy-MM-dd); submitted through DateSelect's hidden input
+  const [birthDate, setBirthDate] = useState('2000-01-01');
   const [formLocation, setFormLocation] = useState({ lat: 25.78, lon: 87.48, ianaTz: 'Asia/Kolkata', label: 'Purnia, BR, IN' });
   const [ayanamsha, setAyanamsha] = useState<AyanamshaSetting>({ id: 'Raman', offset: 0, sign: 1, deg: 0, min: 0, sec: 0 });
   const [ayanamshaValues, setAyanamshaValues] = useState<Record<string, string>>({});
@@ -156,7 +161,11 @@ export default function Home() {
   const [timingQuestion, setTimingQuestion] = useState<string | null>(null);
   const [submittedTimingQuestion, setSubmittedTimingQuestion] = useState<string | null>(null);
   // Custom Question Builder: null = closed; editId = question being edited
-  const [questionBuilder, setQuestionBuilder] = useState<{ editId?: string } | null>(null);
+  const [questionBuilder, setQuestionBuilder] = useState<{ editId?: string; fromLink?: boolean } | null>(null);
+  // A custom question opened from a link (?cq=), e.g. one an AI designed. Shown
+  // as 'linked' in the question list; not saved until the person chooses to.
+  const [linkedQuestion, setLinkedQuestion] = useState<CustomQuestion | null>(null);
+  const [linkedQuestionError, setLinkedQuestionError] = useState('');
   const [taraNirnayLoading, setTaraNirnayLoading] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -184,8 +193,9 @@ export default function Home() {
   // A saved custom question, evaluated with the same rule engine as the AI tools
   const transitSeries = taraNirnayData?.transitTimeSeries;
   const customTimingResult = useMemo(() => {
-    if (!submittedTimingQuestion?.startsWith('custom:') || !transitSeries || !data?.lagna) return null;
-    const question = customQuestions.find((q) => `custom:${q.id}` === submittedTimingQuestion);
+    const isLinked = submittedTimingQuestion === 'linked';
+    if ((!isLinked && !submittedTimingQuestion?.startsWith('custom:')) || !transitSeries || !data?.lagna) return null;
+    const question = isLinked ? linkedQuestion : customQuestions.find((q) => `custom:${q.id}` === submittedTimingQuestion);
     if (!question) return null;
     try {
       return { question, ...evaluateCustomQuestion(transitSeries, { ...data, lagna: data.lagna }, question) };
@@ -193,12 +203,12 @@ export default function Home() {
       console.error('Failed to evaluate custom question', e);
       return null;
     }
-  }, [submittedTimingQuestion, transitSeries, data, customQuestions]);
+  }, [submittedTimingQuestion, transitSeries, data, customQuestions, linkedQuestion]);
 
   const timingModifiedTransitData = useMemo(() => {
     if (!transitSeries) return [];
     if (customTimingResult) return customTimingResult.points;
-    if (!submittedTimingQuestion || !['job', 'wealth', 'goodTime'].includes(submittedTimingQuestion)) return transitSeries;
+    if (!submittedTimingQuestion || !['job', 'wealth', 'goodTime', 'marriage'].includes(submittedTimingQuestion)) return transitSeries;
     if (!data?.lagna) return transitSeries;
 
     try {
@@ -218,7 +228,7 @@ export default function Home() {
         data.lagna as PlanetPosition,
         isDay,
         currentTimingOptions,
-        submittedTimingQuestion as 'job' | 'wealth' | 'goodTime'
+        submittedTimingQuestion as 'job' | 'wealth' | 'goodTime' | 'marriage'
       );
     } catch (e) {
       console.error("Failed to calculate timing of events", e);
@@ -246,7 +256,6 @@ export default function Home() {
   useEffect(() => {
     if (!formRef.current) return;
     const nameInput = formRef.current.elements.namedItem('name') as HTMLInputElement;
-    const dateInput = formRef.current.elements.namedItem('date') as HTMLInputElement;
     const timeInput = formRef.current.elements.namedItem('time') as HTMLInputElement;
 
     const link = parseChartLink(window.location.search);
@@ -254,7 +263,7 @@ export default function Home() {
       // Opened from a chart link: fill in the birth details, then generate.
       (async () => {
         nameInput.value = link.name || 'Chart';
-        dateInput.value = link.date;
+        setBirthDate(link.date);
         timeInput.value = link.time;
 
         let location: { lat: number; lon: number; ianaTz: string; label: string } | null = null;
@@ -302,7 +311,9 @@ export default function Home() {
     const timeStr = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0');
 
     if (!nameInput.value) nameInput.value = 'Current Transit';
-    dateInput.value = dateStr;
+    // The clock is only known in the browser, after the first render.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setBirthDate(dateStr);
     timeInput.value = timeStr;
 
     // Auto-submit after a slight delay to allow refs and state to settle
@@ -325,6 +336,16 @@ export default function Home() {
     if (link.q) {
       setTimingQuestion(link.q);
       setSubmittedTimingQuestion(link.q);
+    }
+    if (link.cq) {
+      const parsed = decodeQuestion(link.cq);
+      if (parsed.ok) {
+        setLinkedQuestion(withIds(parsed.question, 'linked'));
+        setTimingQuestion('linked');
+        setSubmittedTimingQuestion('linked');
+      } else {
+        setLinkedQuestionError(parsed.error);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
@@ -587,7 +608,7 @@ export default function Home() {
     setLoadedProfileMetadata({ query: profile.query || '', notes: profile.notes || '' });
     setShowKundliListModal(false);
     (formRef.current.elements.namedItem('name') as HTMLInputElement).value = profile.name;
-    (formRef.current.elements.namedItem('date') as HTMLInputElement).value = profile.date;
+    setBirthDate(profile.date);
     (formRef.current.elements.namedItem('time') as HTMLInputElement).value = profile.time;
     
     setFormLocation({
@@ -765,6 +786,20 @@ export default function Home() {
       setTimingQuestion(`custom:${id}`);
       setSubmittedTimingQuestion(`custom:${id}`);
     }
+  };
+
+  // Saves the question that came from a link into the person's own questions
+  const handleSaveLinkedQuestion = () => {
+    if (!linkedQuestion) return;
+    const saved: CustomQuestion = { ...linkedQuestion, id: `custom_${Date.now()}` };
+    handleSaveCustomQuestions({ ...ndsWeights, customQuestions: [...(ndsWeights.customQuestions ?? []), saved] });
+    setLinkedQuestion(null);
+  };
+
+  const handleDismissLinkedQuestion = () => {
+    setLinkedQuestion(null);
+    if (timingQuestion === 'linked') setTimingQuestion(null);
+    if (submittedTimingQuestion === 'linked') setSubmittedTimingQuestion(null);
   };
 
   const handleDeleteCustomQuestion = (id: string) => {
@@ -949,9 +984,9 @@ export default function Home() {
             <label htmlFor="name">{t('form.name')}</label>
             <input type="text" id="name" name="name" required placeholder={t('placeholders.namePlaceholder')} style={{ padding: '0.5rem', height: '38px', boxSizing: 'border-box' }} />
           </div>
-          <div className="form-group" style={{ flex: '1 1 130px', marginBottom: 0 }}>
-            <label htmlFor="date">{t('form.date')}</label>
-            <input type="date" id="date" name="date" required defaultValue="2000-01-01" style={{ padding: '0.5rem', height: '38px', boxSizing: 'border-box' }} />
+          <div className="form-group" style={{ flex: '1 1 230px', marginBottom: 0 }}>
+            <label htmlFor="date" id="date-label">{t('form.date')}</label>
+            <DateSelect id="date" labelId="date-label" name="date" value={birthDate} onChange={setBirthDate} />
           </div>
           <div className="form-group" style={{ flex: '1 1 100px', marginBottom: 0 }}>
             <label htmlFor="time">{t('form.time')}</label>
@@ -1441,9 +1476,14 @@ export default function Home() {
                               <option value="job">When will I get a job?</option>
                               <option value="wealth">When will I get wealthy?</option>
                               <option value="goodTime">When will be my good time?</option>
-                              <option value="marriage">When will I get married?</option>
+                              <option value="marriage">When will I find a partner or get married?</option>
                               <option value="abroad">When will I move abroad?</option>
                               <option value="health">When will my health improve?</option>
+                              {linkedQuestion && (
+                                <optgroup label="From a link (not saved)">
+                                  <option value="linked">{linkedQuestion.name}</option>
+                                </optgroup>
+                              )}
                               {customQuestions.length > 0 && (
                                 <optgroup label="My custom questions">
                                   {customQuestions.map((q) => <option key={q.id} value={`custom:${q.id}`}>{q.name}</option>)}
@@ -1453,7 +1493,8 @@ export default function Home() {
                             {timingQuestion === 'job' && <span aria-hidden="true" style={{ fontSize: '1.2rem' }}>💼</span>}
                             {timingQuestion === 'wealth' && <span aria-hidden="true" style={{ fontSize: '1.2rem' }}>💰</span>}
                             {timingQuestion === 'goodTime' && <span aria-hidden="true" style={{ fontSize: '1.2rem' }}>🌟</span>}
-                            {['marriage', 'abroad', 'health'].includes(timingQuestion || '') && <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Not built in yet: create it as a custom question</span>}
+                            {timingQuestion === 'marriage' && <span aria-hidden="true" style={{ fontSize: '1.2rem' }}>💍</span>}
+                            {['abroad', 'health'].includes(timingQuestion || '') &&<span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Not built in yet: create it as a custom question</span>}
                             {timingQuestion?.startsWith('custom:') && (
                               <>
                                 <button type="button" onClick={() => setQuestionBuilder({ editId: timingQuestion.slice(7) })} style={{ padding: '0.4rem 0.8rem', background: 'var(--border)', color: 'var(--foreground)', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Edit</button>
@@ -1475,6 +1516,22 @@ export default function Home() {
                             </button>
                           </div>
 
+                          {linkedQuestionError && (
+                            <div role="alert" style={{ marginBottom: '1rem', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #ef4444', color: 'var(--foreground)', fontSize: '0.9rem' }}>
+                              {linkedQuestionError}
+                            </div>
+                          )}
+                          {linkedQuestion && timingQuestion === 'linked' && (
+                            <div role="status" style={{ marginBottom: '1rem', padding: '0.85rem 1rem', borderRadius: '10px', border: '1px solid var(--primary)', background: 'rgba(201, 168, 106, 0.08)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem' }}>
+                              <span style={{ flex: '1 1 320px', fontSize: '0.92rem', color: 'var(--foreground)' }}>
+                                <strong>&ldquo;{linkedQuestion.name}&rdquo;</strong> was opened from a link (for example one an AI made):{' '}
+                                {`${linkedQuestion.transitRules.length} transit and ${linkedQuestion.dashaRules.length} dasha rules. It isn’t saved yet.`}
+                              </span>
+                              <button type="button" onClick={handleSaveLinkedQuestion} style={{ padding: '0.45rem 0.9rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}>Save to my questions</button>
+                              <button type="button" onClick={() => setQuestionBuilder({ fromLink: true })} style={{ padding: '0.45rem 0.9rem', background: 'var(--border)', color: 'var(--foreground)', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Edit first</button>
+                              <button type="button" onClick={handleDismissLinkedQuestion} style={{ padding: '0.45rem 0.9rem', background: 'transparent', color: 'var(--text-muted)', border: '1px solid var(--border)', borderRadius: '8px', cursor: 'pointer' }}>Dismiss</button>
+                            </div>
+                          )}
                           {customTimingResult && customTimingResult.warnings.length > 0 && (
                             <div role="status" style={{ marginBottom: '1rem', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #f59e0b', color: 'var(--foreground)', fontSize: '0.9rem' }}>
                               Some rules were skipped: {customTimingResult.warnings.join(' ')}
@@ -1485,8 +1542,8 @@ export default function Home() {
                               <TransitChart data={timingModifiedTransitData} weights={ndsWeights} chartTitle={customTimingResult ? `Timing of Events: ${customTimingResult.question.name}` : undefined} />
                               <TransitMultiplierChart data={timingModifiedTransitData} weights={ndsWeights} />
                               <TransitBreakdownTable data={timingModifiedTransitData} weights={ndsWeights} />
-                              {!submittedTimingQuestion.startsWith('custom:') && (
-                                <TimingSettings weights={ndsWeights} onSave={setNdsWeights} question={submittedTimingQuestion as 'job' | 'wealth' | 'goodTime'} />
+                              {!submittedTimingQuestion.startsWith('custom:') && submittedTimingQuestion !== 'linked' && (
+                                <TimingSettings weights={ndsWeights} onSave={setNdsWeights} question={submittedTimingQuestion as 'job' | 'wealth' | 'goodTime' | 'marriage'} />
                               )}
                             </>
                           )}
@@ -1494,7 +1551,11 @@ export default function Home() {
                             <CustomQuestionBuilder
                               weights={ndsWeights}
                               editQuestionId={questionBuilder.editId}
-                              onSave={handleSaveCustomQuestions}
+                              initialQuestion={questionBuilder.fromLink ? linkedQuestion ?? undefined : undefined}
+                              onSave={(w) => {
+                                handleSaveCustomQuestions(w);
+                                if (questionBuilder.fromLink) setLinkedQuestion(null);
+                              }}
                               onClose={() => setQuestionBuilder(null)}
                             />
                           )}

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { applyAsymptoticCap } from '@/lib/nds_engine';
+import { scoreTransitPoint } from '@/lib/transitScore';
 import type { DashaTimePoint, NDSWeights } from '@/lib/nds_engine';
 import { Download, FileSpreadsheet, Image as ImageIcon } from 'lucide-react';
 
@@ -42,60 +42,13 @@ function getNdsColor(pct: number): string {
 }
 
 export default function ExportTimeline({ dashaData, transitData, weights }: ExportTimelineProps) {
-  const [enableSoftCap, setEnableSoftCap] = useState(true);
+  // Off by default, like the graph: scores are uncapped unless this view is chosen
+  const [enableSoftCap, setEnableSoftCap] = useState(false);
 
   const processTransitData = () => {
     
-    return transitData.map(d => {
-      const avgM = weights.enableTransitMultiplier ? d.avgMultiplier : 1.0;
-      const mdAdM = weights.enableMdAdTransitMultiplier ? (d.mdLordMultiplier * d.adLordMultiplier) : 1.0;
-      
-      const navtaraAvgM = weights.enableNavtaraTransit && d.avgNavtaraMultiplier ? d.avgNavtaraMultiplier : 1.0;
-      const navtaraMdAdM = weights.enableNavtaraMdAd && d.mdLordNavtaraMultiplier && d.adLordNavtaraMultiplier ? (d.mdLordNavtaraMultiplier * d.adLordNavtaraMultiplier) : 1.0;
-
-      const calcAdvM = (planet?: string) => {
-        if (!d.advancedTriggers || !planet || !d.advancedTriggers[planet]) return 1.0;
-        const t = d.advancedTriggers[planet];
-        let sum = 0; let count = 0;
-        if (t.mAsc) { sum += (weights.advancedMaleficAsc ?? 0.6); count++; }
-        if (t.mMoon) { sum += (weights.advancedMaleficMoon ?? 0.8); count++; }
-        if (t.bAsc) { sum += (weights.advancedBeneficAsc ?? 1.4); count++; }
-        if (t.bMoon) { sum += (weights.advancedBeneficMoon ?? 1.2); count++; }
-        return count > 0 ? (sum / count) : 1.0;
-      };
-
-      let advAvgM = 1.0;
-      let advMdAdM = 1.0;
-
-      if (weights.enableLordshipTransit && d.advancedTriggers) {
-        const planets = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
-        advAvgM = planets.reduce((acc, p) => acc + calcAdvM(p), 0) / 7;
-      }
-      if (weights.enableLordshipMdAdTransit && d.advancedTriggers) {
-        advMdAdM = calcAdvM(d.mdPlanet) * calcAdvM(d.adPlanet);
-      }
-
-      const M = avgM * mdAdM * navtaraAvgM * navtaraMdAdM * advAvgM * advMdAdM;
-      let finalScore = 0;
-      const includeBase = weights.enableBaseNdsInTransit ?? true;
-      if (includeBase) {
-        if (d.baseNds >= 0) {
-          finalScore = d.baseNds * M;
-        } else {
-          finalScore = d.baseNds / Math.max(0.01, M);
-        }
-      } else {
-        finalScore = M * 100;
-      }
-
-      if (enableSoftCap) {
-        finalScore = applyAsymptoticCap(finalScore);
-      } else {
-        finalScore = Math.max(-100, Math.min(100, finalScore));
-      }
-
-      return { ...d, finalScore };
-    });
+    // Same scores as the graph (this used to be an older formula)
+    return transitData.map(d => scoreTransitPoint(d, weights, enableSoftCap));
   
   };
 

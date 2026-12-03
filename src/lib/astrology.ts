@@ -1,4 +1,5 @@
 import sweph from 'sweph';
+import { sunRiseSet, usesPolarFallback, POLAR_NOTE } from './sunrise';
 import path from 'path';
 import fs from 'fs';
 import { calculateAshtakavarga } from './ashtakavarga';
@@ -348,16 +349,16 @@ export function calculateChart(year: number, month: number, day: number, hour: n
   
   // Find the most recent sunrise before birth time
     let scanJd = jd - 1.0;
-    let prevSunriseJd = sweph.rise_trans(scanJd, sweph.constants.SE_SUN, "", sweph.constants.SEFLG_SWIEPH, rsmiRise, [lon, lat, 0], 0, 0).data;
-    let nextSunriseJd = sweph.rise_trans(prevSunriseJd + 0.1, sweph.constants.SE_SUN, "", sweph.constants.SEFLG_SWIEPH, rsmiRise, [lon, lat, 0], 0, 0).data;
+    let prevSunriseJd = sunRiseSet(scanJd, rsmiRise, [lon, lat, 0]);
+    let nextSunriseJd = sunRiseSet(prevSunriseJd + 0.1, rsmiRise, [lon, lat, 0]);
     
-    while (nextSunriseJd < jd) {
+    for (let guard = 0; nextSunriseJd < jd && guard < 5; guard++) {
         prevSunriseJd = nextSunriseJd;
-        nextSunriseJd = sweph.rise_trans(prevSunriseJd + 0.1, sweph.constants.SE_SUN, "", sweph.constants.SEFLG_SWIEPH, rsmiRise, [lon, lat, 0], 0, 0).data;
+        nextSunriseJd = sunRiseSet(prevSunriseJd + 0.1, rsmiRise, [lon, lat, 0]);
     }
 
     // Now prevSunriseJd is the precise Vedic day start. Find the sunset for this Vedic day.
-    const sunsetJd = sweph.rise_trans(prevSunriseJd + 0.1, sweph.constants.SE_SUN, "", sweph.constants.SEFLG_SWIEPH, rsmiSet, [lon, lat, 0], 0, 0).data;
+    const sunsetJd = sunRiseSet(prevSunriseJd + 0.1, rsmiSet, [lon, lat, 0]);
 
     let isDayTime = false;
     let segmentDuration = 0;
@@ -669,6 +670,8 @@ export function calculateChart(year: number, month: number, day: number, hour: n
     
     return {
       jd,
+      // Set when the Sun doesn't rise or set here that day (see sunrise.ts)
+      ...(usesPolarFallback(jd, lon, lat) ? { notes: [POLAR_NOTE] } : {}),
     lagna,
     d9Lagna,
     positions,
