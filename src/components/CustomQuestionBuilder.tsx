@@ -4,12 +4,15 @@ import { NDSWeights } from '@/lib/nds_engine';
 import { CustomQuestion, CustomTransitRule, CustomDashaRule } from '@/lib/timing_engine';
 // Only the Sahamas that are actually calculated (see src/lib/sahamas.ts)
 import { SAHAMA_RULE_NAMES as SAHAMA_NAMES } from '@/lib/sahamas';
+import { parseQuestionText, questionToText, withIds } from '@/lib/questionLink';
 
 interface Props {
   weights: NDSWeights;
   onSave: (weights: NDSWeights) => void;
   onClose: () => void;
   editQuestionId?: string;
+  /** A question that isn't saved yet (e.g. opened from a link) to start from */
+  initialQuestion?: CustomQuestion;
 }
 
 const POSITION_TYPES = [
@@ -52,12 +55,40 @@ const TARGETS = [
   ...divTargets
 ];
 
-export default function CustomQuestionBuilder({ weights, onSave, onClose, editQuestionId }: Props) {
+export default function CustomQuestionBuilder({ weights, onSave, onClose, editQuestionId, initialQuestion }: Props) {
   const existingQuestion = editQuestionId ? weights.customQuestions?.find(q => q.id === editQuestionId) : undefined;
+  const startFrom = existingQuestion ?? initialQuestion;
   
-  const [name, setName] = useState(existingQuestion?.name || '');
-  const [transitRules, setTransitRules] = useState<CustomTransitRule[]>(existingQuestion?.transitRules || []);
-  const [dashaRules, setDashaRules] = useState<CustomDashaRule[]>(existingQuestion?.dashaRules || []);
+  const [name, setName] = useState(startFrom?.name || '');
+  const [transitRules, setTransitRules] = useState<CustomTransitRule[]>(startFrom?.transitRules || []);
+  const [dashaRules, setDashaRules] = useState<CustomDashaRule[]>(startFrom?.dashaRules || []);
+
+  // Import (paste a question link or JSON from an AI) and Copy as text
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState('');
+  const [importMessage, setImportMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+
+  const handleImport = () => {
+    const parsed = parseQuestionText(importText);
+    if (!parsed.ok) return setImportMessage({ kind: 'error', text: parsed.error });
+    if ((transitRules.length || dashaRules.length) && !confirm('Replace the rules you have now with the imported question?')) return;
+    const q = withIds(parsed.question, 'import');
+    setName(q.name);
+    setTransitRules(q.transitRules);
+    setDashaRules(q.dashaRules);
+    setImportText('');
+    setImportOpen(false);
+    setImportMessage({ kind: 'ok', text: `Imported "${q.name}": ${q.transitRules.length} transit and ${q.dashaRules.length} dasha rules. Check them, then save.` });
+  };
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(questionToText({ name: name || 'Untitled question', transitRules, dashaRules }));
+      setImportMessage({ kind: 'ok', text: 'Copied. Paste it into an AI chat to discuss or change it, then import the result here.' });
+    } catch {
+      setImportMessage({ kind: 'error', text: "Couldn't copy to the clipboard in this browser." });
+    }
+  };
 
   const getMaxForType = (type: string) => {
     if (type === 'House in ascendant chart') return 12;
@@ -124,7 +155,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
         border: '1px solid var(--border)'
       }}>
         <h2 style={{ marginTop: 0, color: 'var(--primary)' }}>
-          {existingQuestion ? 'Edit Custom Question' : 'Create Custom Question'}
+          {existingQuestion ? 'Edit Custom Question' : initialQuestion ? 'Save Question from Link' : 'Create Custom Question'}
         </h2>
 
         <div style={{ marginBottom: '1.5rem' }}>
@@ -142,6 +173,35 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
             where a bonus is the multiplier &minus; 1. Above 1 strengthens, below 1 weakens. Nakshatra numbers count from the
             birth star (Janma = 1, Karma = 10, Aadhana = 19).
           </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.75rem' }}>
+            <button type="button" onClick={() => { setImportOpen(!importOpen); setImportMessage(null); }} aria-expanded={importOpen} aria-controls="question-import"
+              style={{ padding: '0.4rem 0.8rem', background: 'var(--border)', color: 'var(--foreground)', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>
+              Import from AI or link
+            </button>
+            <button type="button" onClick={handleCopy} disabled={!transitRules.length && !dashaRules.length}
+              style={{ padding: '0.4rem 0.8rem', background: 'transparent', color: 'var(--foreground)', border: '1px solid var(--border)', borderRadius: '8px', cursor: 'pointer' }}>
+              Copy as text
+            </button>
+          </div>
+          {importOpen && (
+            <div id="question-import" style={{ marginTop: '0.75rem' }}>
+              <label htmlFor="question-import-text" style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.35rem' }}>
+                Paste a Tara Nirnay question link, or the question as JSON (for example what an AI gave you):
+              </label>
+              <textarea id="question-import-text" value={importText} onChange={e => setImportText(e.target.value)} rows={5}
+                placeholder={'{ "name": "Buying property", "transitRules": [...], "dashaRules": [...] }'}
+                style={{ width: '100%', padding: '0.5rem', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--foreground)', fontFamily: 'monospace', fontSize: '0.85rem' }} />
+              <button type="button" onClick={handleImport}
+                style={{ marginTop: '0.5rem', padding: '0.4rem 1rem', background: 'var(--primary)', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 600 }}>
+                Load question
+              </button>
+            </div>
+          )}
+          {importMessage && (
+            <p role="status" style={{ margin: '0.5rem 0 0', fontSize: '0.85rem', color: importMessage.kind === 'error' ? '#b91c1c' : '#047857' }}>
+              {importMessage.text}
+            </p>
+          )}
         </div>
 
         <div style={{ marginBottom: '2rem' }}>
@@ -161,6 +221,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
                   }}
                   style={{ padding: '0.4rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--foreground)' }}
                 >
+                  {!TARGETS.includes(rule.target) && <option value={rule.target}>{rule.target}</option>}
                   {TARGETS.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
                 <span>is</span>
@@ -188,6 +249,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
                       }}
                       style={{ padding: '0.4rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--foreground)' }}
                     >
+                      {!RASI_OPTIONS.includes(String(rule.referenceValue)) && <option value={String(rule.referenceValue)}>{String(rule.referenceValue)}</option>}
                       {RASI_OPTIONS.map(opt => (
                         <option key={opt} value={opt}>{opt}</option>
                       ))}
@@ -203,6 +265,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
                       }}
                       style={{ padding: '0.4rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--foreground)' }}
                     >
+                      {rule.referenceValue && !(SAHAMA_NAMES as readonly string[]).includes(String(rule.referenceValue)) && <option value={String(rule.referenceValue)}>{String(rule.referenceValue)}</option>}
                       {SAHAMA_NAMES.map(opt => (
                         <option key={opt} value={opt}>{opt}</option>
                       ))}
@@ -312,6 +375,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
                   <option value="PD">PD</option>
                   <option value="Both">MD or AD</option>
                   <option value="Any">MD, AD or PD</option>
+                  {!['MD', 'AD', 'PD', 'Both', 'Any'].includes(rule.level) && <option value={rule.level}>{rule.level}</option>}
                 </select>
                 <span>is</span>
                 <select 
@@ -324,6 +388,7 @@ export default function CustomQuestionBuilder({ weights, onSave, onClose, editQu
                   }}
                   style={{ padding: '0.4rem', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--foreground)' }}
                 >
+                  {!TARGETS.includes(rule.target) && <option value={rule.target}>{rule.target}</option>}
                   {TARGETS.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
                 <span>THEN Multiplier =</span>

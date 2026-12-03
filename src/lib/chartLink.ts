@@ -1,5 +1,6 @@
 // Chart links: URLs that open taranirnay.com with a chart already generated,
 // e.g. https://taranirnay.com/?name=Asha&date=1990-05-15&time=14:30&place=Delhi&tab=uttar&q=job
+// A custom Timing of Events question can ride along as ?cq=<code> (see questionLink.ts).
 //
 // Used by the home page (to read them) and by anything that wants to send
 // people to a chart: llms.txt, AI tools, the MCP server.
@@ -27,6 +28,8 @@ export type ChartLink = {
   tab?: ChartTab;
   /** Timing of Events question; implies tab=Uttar */
   q?: TimingQuestion;
+  /** A custom question encoded with encodeQuestion(); implies tab=Uttar */
+  cq?: string;
 };
 
 // Friendly names accepted in ?tab= (lower-case) and the tab each opens.
@@ -76,7 +79,10 @@ export function parseChartLink(search: string): ChartLink | null {
   const validCoords = lat !== undefined && lon !== undefined && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
 
   const q = QUESTION_ALIASES[(p.get('q') ?? '').toLowerCase()];
-  const tab = TAB_ALIASES[(p.get('tab') ?? '').toLowerCase()] ?? (q ? 'Uttar' : undefined);
+  // Decoded and checked by the page (questionLink.ts); only the shape is checked here
+  const rawCq = p.get('cq')?.trim();
+  const cq = rawCq && rawCq.length <= 6000 && /^[A-Za-z0-9_-]+$/.test(rawCq) ? rawCq : undefined;
+  const tab = TAB_ALIASES[(p.get('tab') ?? '').toLowerCase()] ?? (q || cq ? 'Uttar' : undefined);
 
   return {
     name: p.get('name')?.trim().slice(0, 80) || undefined,
@@ -88,6 +94,7 @@ export function parseChartLink(search: string): ChartLink | null {
     tz: p.get('tz')?.trim() || undefined,
     tab,
     q,
+    cq,
   };
 }
 
@@ -105,5 +112,6 @@ export function buildChartLink(link: ChartLink): string {
   if (link.tz) p.set('tz', link.tz);
   if (link.tab) p.set('tab', link.tab.toLowerCase());
   if (link.q) p.set('q', link.q);
+  if (link.cq) p.set('cq', link.cq);
   return `${SITE_URL}/?${p.toString()}`;
 }

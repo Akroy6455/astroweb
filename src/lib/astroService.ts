@@ -16,6 +16,7 @@ import { isDayBirth } from '@/lib/sahamas';
 import { scoreTransitPoint, type TransitDataPoint } from '@/lib/transitScore';
 import { resolvePlace, type Place } from '@/lib/places';
 import { buildChartLink, type ChartTab, type TimingQuestion } from '@/lib/chartLink';
+import { encodeQuestion } from '@/lib/questionLink';
 
 export const AYANAMSHAS = [
   'Raman', 'Lahiri', 'TrueCitra', 'KP', 'Pushya', 'SuryaSiddhanta', 'UshaShashi', 'Yukteshwar',
@@ -132,11 +133,11 @@ const deg = (x: number) => {
 const day = (iso: string) => iso.slice(0, 10);
 const round = (x: number) => Math.round(x);
 
-export function chartLinkFor(b: BirthInput, loc: Location, tab?: ChartTab, q?: TimingQuestion) {
+export function chartLinkFor(b: BirthInput, loc: Location, tab?: ChartTab, q?: TimingQuestion, cq?: string) {
   return buildChartLink({
     name: b.name, date: b.date, time: b.time,
     lat: Number(loc.lat.toFixed(4)), lon: Number(loc.lon.toFixed(4)), tz: loc.tz,
-    place: b.place ? loc.label : undefined, tab, q,
+    place: b.place ? loc.label : undefined, tab, q, cq,
   });
 }
 
@@ -496,8 +497,9 @@ export function summarizeCustomTiming(
     rules: { dashaRules: question.dashaRules, transitRules: question.transitRules },
     ...(warnings.length ? { warnings } : {}),
     ...timingSummary(points as TransitDataPoint[], fromIso, months),
-    chartLink: chartLinkFor(b, c.location, 'TaraNirnay'),
-    note: 'Custom questions are calculated by Tara Nirnay\'s engine; the website can\'t show them on the Uttar tab yet, so the link opens the Tara Nirnay graph.',
+    // Opens the Uttar tab with this question loaded, ready to save in one click
+    chartLink: chartLinkFor(b, c.location, 'Uttar', undefined, encodeQuestion(question)),
+    note: 'chartLink opens this question on the website\'s Uttar (Timing of Events) tab with the graph drawn; the person can edit it there or save it to their own questions with one click. Share it with them.',
   };
 }
 
