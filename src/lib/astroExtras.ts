@@ -134,12 +134,15 @@ export function summarizeAuspiciousTime(b: BirthInput, eventLoc: Location, fromI
       date,
       averageScore: round1(hs.reduce((s, x) => s + x.score, 0) / hs.length),
       bestHour: { time: localTime(best.time, eventLoc.tz, 'HH:mm'), score: round1(best.score) },
-      worstHour: { time: localTime(worst.time, eventLoc.tz, 'HH:mm'), score: round1(worst.score) },
+      // Long searches keep the list compact
+      ...(days <= 31 ? { worstHour: { time: localTime(worst.time, eventLoc.tz, 'HH:mm'), score: round1(worst.score) } } : {}),
     };
   });
 
   return {
-    explanation: AUSPICIOUS_EXPLANATION,
+    explanation:
+      'Hourly score: the natal Ashtakavarga points of each transiting planet and of the rising sign, times its Tara weight from the birth star, summed. Higher is better; compare hours for this person only. ' +
+      'Details: resource taranirnay://method/taras.',
     eventPlace: eventLoc.label,
     timezone: eventLoc.tz,
     window: { from: startLocal.toFormat('yyyy-MM-dd'), days, hours: series.length },

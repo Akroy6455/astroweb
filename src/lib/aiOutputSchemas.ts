@@ -130,7 +130,7 @@ export const OUTPUT_SCHEMAS = {
       start: str.describe('Local time at the event place'), end: str, hours: num, averageScore: num, peakScore: num, peakAt: str,
       strongestAtPeak: z.array(loose({ body: str, sign: str, bindus: num, tara: str, multiplier: num, score: num })),
     })),
-    byDay: z.array(loose({ date: str, averageScore: num, bestHour: loose({ time: str, score: num }), worstHour: loose({ time: str, score: num }) })),
+    byDay: z.array(loose({ date: str, averageScore: num, bestHour: loose({ time: str, score: num }), worstHour: loose({ time: str, score: num }).optional().describe('Left out when searching more than 31 days') })),
     chartLink: str,
   }),
 

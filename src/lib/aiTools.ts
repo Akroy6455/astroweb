@@ -235,7 +235,7 @@ export const AI_TOOLS: AiTool[] = [
     input: z.object({
       ...birthFields,
       from: DATE.optional().describe('First day to search, YYYY-MM-DD (default today at the event place)'),
-      days: z.number().int().min(1).max(30).optional().describe('Days to search (default 7, up to 30)'),
+      days: z.number().int().min(1).max(90).optional().describe('Days to search (default 7, up to 90; over 31 days the day-by-day list leaves out the weakest hour of each day)'),
       eventPlace: z.string().max(120).optional().describe('City where the event happens, if not the birth place'),
       eventLat: z.number().min(-90).max(90).optional().describe('Event latitude, with eventLon, instead of eventPlace'),
       eventLon: z.number().min(-180).max(180).optional().describe('Event longitude'),

@@ -471,9 +471,10 @@ export function summarizeTaraNirnay(b: BirthInput, c: Computed & { taraNirnay: T
   const current = scored.reduce((best: any, p) => (Math.abs(new Date(p.date).getTime() - now) < Math.abs(new Date(best.date).getTime() - now) ? p : best), scored[0]);
 
   return {
+    // One line here; the full method is a resource and a tool, so it isn't repeated in every answer
     explanation:
-      'Net Dasha Flow (NDF) scores how favourable the running dasha is, from about -100 (very difficult) to +100 (very favourable) for the dasha itself; weighted by the live transits it can go beyond that (e.g. +150 when strong transits stack up) as on the Tara Nirnay graph. ' +
-      SCORE_FORMULA + ' Default method settings.',
+      'Net Dasha Flow per month, as on the Tara Nirnay graph: the dasha score (about -100 to +100) weighted by transits, not capped (+150 beats +110; higher is better). ' +
+      'Full method: resource taranirnay://method/score, or the get_timing_method tool.',
     multipliersInScore: MULTIPLIERS_IN_SCORE,
     now: current && {
       dasha: `${current.mdPlanet}/${current.adPlanet}/${current.pdPlanet}`,
@@ -503,9 +504,8 @@ const compactMonth = (m: Monthly) => ({ month: m.month, dasha: m.dasha, score: m
 export const TIMING_QUESTIONS = ['job', 'wealth', 'goodTime', 'marriage'] as const;
 
 const TIMING_EXPLANATION =
-  'Per month, as on the Uttar (Timing of Events) graph. ' + SCORE_FORMULA +
-  ' multipliers.timing is the part from the question rules; factors lists each rule that applied, with its multiplier and in how many of the month samples it applied. ' +
-  'bestWindows are the strongest stretches of consecutive months, ranked by score. get_timing_method explains every multiplier.';
+  'Score per month for this question, as on the Uttar graph: Net Dasha Flow x the transit and question multipliers (timing), not capped; higher is better. ' +
+  'factors are the question rules that applied. Full method: resource taranirnay://method/timing, or the get_timing_method tool.';
 
 /** Month-by-month summary of transit points that already carry a timing multiplier. */
 function timingSummary(points: TransitDataPoint[], fromIso: string | undefined, months: number, opts: WindowOptions = {}) {
