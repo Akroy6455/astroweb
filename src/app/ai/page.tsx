@@ -83,7 +83,7 @@ export default function AiPage() {
           ))}
         </ul>
         <p>
-          Every answer includes a link to the full chart and graphs on taranirnay.com. Calculations use the Swiss Ephemeris
+          Every answer includes a link to the full chart and graphs on taranirnay.com. In apps that support MCP Apps, the Tara Nirnay and Timing of Events results also appear as an interactive chart right in the chat. Calculations use the Swiss Ephemeris
           and the website&rsquo;s default Tara Nirnay settings. Timing of Events has built-in job, wealth, marriage and good-time questions; for anything else the assistant can design its own rules and run them.
         </p>
 

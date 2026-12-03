@@ -30,7 +30,8 @@ How to use:
 4. Scores are not capped at ±100 (like the website graph): +150 is better than +110, so rank months by score directly. baseDashaScore, multipliers (total and each part) and factors explain why a month scores as it does.
 5. For any other "when" question (travel, property, children...), call get_timing_method once to learn how the multipliers and rules work, design a custom question in that format, and run it with get_timing_of_custom_question. Tell the person which rules you used and that they are your design, not a built-in Tara Nirnay question, and give them the chartLink: it opens the question on the website's Uttar tab, where they can edit it or save it to their questions.
 6. Keep answers small: for "best and worst years" use the byYear, bestYear and hardestYear fields, and set "to" (e.g. "2027-12-31") instead of a long "months". Windows over 24 months default to detail "summary" (score per month only); ask for detail "full" on a shorter window when you need every multiplier.
-7. Other tools: find_auspicious_time (best hours and days for an event, muhurta-style), find_transit_event (when a planet enters a sign or nakshatra, returns to a natal point, or Sade Sati dates) and get_transits_for_date (where the planets are on a date, read against the birth chart).
+7. In apps that support MCP Apps, get_tara_nirnay and the timing tools also show an interactive chart to the person; still summarise the result in words.
+8. Other tools: find_auspicious_time (best hours and days for an event, muhurta-style), find_transit_event (when a planet enters a sign or nakshatra, returns to a natal point, or Sade Sati dates) and get_transits_for_date (where the planets are on a date, read against the birth chart).
 Results are astrological indications, not certainties. Default ayanamsha is Raman (the website's default); others can be chosen.`;
 
 const windowFields = {
@@ -81,6 +82,8 @@ export type AiTool = {
   input: z.ZodObject<z.ZodRawShape>;
   /** Shape of the result (MCP outputSchema / OpenAPI response) */
   output: z.ZodType;
+  /** Show the interactive chart (MCP App) in hosts that support MCP Apps */
+  chartApp?: boolean;
   run: (args: Record<string, unknown>) => unknown | Promise<unknown>;
 };
 
@@ -132,6 +135,7 @@ export const AI_TOOLS: AiTool[] = [
   {
     name: 'get_tara_nirnay',
     output: OUTPUT_SCHEMAS.get_tara_nirnay,
+    chartApp: true,
     path: 'tara-nirnay',
     title: 'Tara Dasha Nirnay (Net Dasha Flow)',
     description: 'Tara Nirnay\'s Net Dasha Flow: how favourable the running dasha periods are (about -100 to +100, beyond that when transits stack up), weighted by transits. Returns the score now, the Mahadasha/Antardasha periods with their scores, a month-by-month score, the best windows and the hardest months. Use for "how will the coming years be" questions.',
@@ -149,6 +153,7 @@ export const AI_TOOLS: AiTool[] = [
   {
     name: 'get_timing_of_events',
     output: OUTPUT_SCHEMAS.get_timing_of_events,
+    chartApp: true,
     path: 'timing',
     title: 'Timing of Events (Uttar)',
     description: 'Answer "when" questions with Tara Nirnay\'s Uttar method: best months for getting a job or career progress (job), gaining wealth (wealth), a committed relationship or marriage (marriage), or a generally good period (goodTime). Returns the best windows and a month-by-month score. For moving abroad, health or anything else, use get_timing_of_custom_question.',
@@ -176,6 +181,7 @@ export const AI_TOOLS: AiTool[] = [
   {
     name: 'get_timing_of_custom_question',
     output: OUTPUT_SCHEMAS.get_timing_of_custom_question,
+    chartApp: true,
     path: 'custom-timing',
     title: 'Timing of Events for a custom question',
     description: 'Timing of Events for any question you define with rules, in the format of the website\'s Custom Question Builder (see get_timing_method): e.g. travel abroad, property, children. Returns the best windows and month-by-month scores with every multiplier and the rules that applied, like get_timing_of_events.',
