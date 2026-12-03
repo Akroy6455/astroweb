@@ -49,7 +49,7 @@ const TAB_ALIASES: Record<string, ChartTab> = {
 const QUESTION_ALIASES: Record<string, TimingQuestion> = {
   job: 'job', career: 'job',
   wealth: 'wealth', money: 'wealth',
-  marriage: 'marriage',
+  marriage: 'marriage', relationship: 'marriage', partner: 'marriage',
   abroad: 'abroad', foreign: 'abroad',
   health: 'health',
   goodtime: 'goodTime', 'good-time': 'goodTime', good: 'goodTime',

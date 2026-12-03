@@ -233,6 +233,17 @@ export const DEFAULT_NDS_WEIGHTS: NDSWeights = {
       latta_vainasika_multiplier: 1.5,
       vedha_benefic_multiplier: 1.2,
       vedha_malefic_multiplier: 0.8
+    },
+    marriage: {
+      enabled: true,
+      lord7_venus_multiplier: 1.5,
+      occupant7_dk_multiplier: 1.2,
+      lord2_5_11_multiplier: 1.2,
+      jupiter_7th_multiplier: 1.3,
+      jupiter_7th_lord_multiplier: 1.2,
+      double_transit_multiplier: 1.5,
+      venus_vivaha_multiplier: 1.2,
+      mars_7th_multiplier: 0.8
     }
   },
   mdWeightPercentage: 50,

@@ -208,7 +208,7 @@ export default function Home() {
   const timingModifiedTransitData = useMemo(() => {
     if (!transitSeries) return [];
     if (customTimingResult) return customTimingResult.points;
-    if (!submittedTimingQuestion || !['job', 'wealth', 'goodTime'].includes(submittedTimingQuestion)) return transitSeries;
+    if (!submittedTimingQuestion || !['job', 'wealth', 'goodTime', 'marriage'].includes(submittedTimingQuestion)) return transitSeries;
     if (!data?.lagna) return transitSeries;
 
     try {
@@ -228,7 +228,7 @@ export default function Home() {
         data.lagna as PlanetPosition,
         isDay,
         currentTimingOptions,
-        submittedTimingQuestion as 'job' | 'wealth' | 'goodTime'
+        submittedTimingQuestion as 'job' | 'wealth' | 'goodTime' | 'marriage'
       );
     } catch (e) {
       console.error("Failed to calculate timing of events", e);
@@ -1476,7 +1476,7 @@ export default function Home() {
                               <option value="job">When will I get a job?</option>
                               <option value="wealth">When will I get wealthy?</option>
                               <option value="goodTime">When will be my good time?</option>
-                              <option value="marriage">When will I get married?</option>
+                              <option value="marriage">When will I find a partner or get married?</option>
                               <option value="abroad">When will I move abroad?</option>
                               <option value="health">When will my health improve?</option>
                               {linkedQuestion && (
@@ -1493,7 +1493,8 @@ export default function Home() {
                             {timingQuestion === 'job' && <span aria-hidden="true" style={{ fontSize: '1.2rem' }}>💼</span>}
                             {timingQuestion === 'wealth' && <span aria-hidden="true" style={{ fontSize: '1.2rem' }}>💰</span>}
                             {timingQuestion === 'goodTime' && <span aria-hidden="true" style={{ fontSize: '1.2rem' }}>🌟</span>}
-                            {['marriage', 'abroad', 'health'].includes(timingQuestion || '') && <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Not built in yet: create it as a custom question</span>}
+                            {timingQuestion === 'marriage' && <span aria-hidden="true" style={{ fontSize: '1.2rem' }}>💍</span>}
+                            {['abroad', 'health'].includes(timingQuestion || '') &&<span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Not built in yet: create it as a custom question</span>}
                             {timingQuestion?.startsWith('custom:') && (
                               <>
                                 <button type="button" onClick={() => setQuestionBuilder({ editId: timingQuestion.slice(7) })} style={{ padding: '0.4rem 0.8rem', background: 'var(--border)', color: 'var(--foreground)', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Edit</button>
@@ -1542,7 +1543,7 @@ export default function Home() {
                               <TransitMultiplierChart data={timingModifiedTransitData} weights={ndsWeights} />
                               <TransitBreakdownTable data={timingModifiedTransitData} weights={ndsWeights} />
                               {!submittedTimingQuestion.startsWith('custom:') && submittedTimingQuestion !== 'linked' && (
-                                <TimingSettings weights={ndsWeights} onSave={setNdsWeights} question={submittedTimingQuestion as 'job' | 'wealth' | 'goodTime'} />
+                                <TimingSettings weights={ndsWeights} onSave={setNdsWeights} question={submittedTimingQuestion as 'job' | 'wealth' | 'goodTime' | 'marriage'} />
                               )}
                             </>
                           )}

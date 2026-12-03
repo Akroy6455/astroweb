@@ -83,10 +83,20 @@ export function describeTimingMethod() {
         { rule: 'Latta on Naidhana / Vainasika', multiplier: `${t.goodTime!.latta_naidhana_multiplier} / ${t.goodTime!.latta_vainasika_multiplier}` },
         { rule: 'A benefic / malefic casts Vedha on any of these five nakshatras', multiplier: `${t.goodTime!.vedha_benefic_multiplier} / ${t.goodTime!.vedha_malefic_multiplier}` },
       ],
+      marriage: [
+        { rule: 'MD, AD or PD lord is the lord of the 7th house or Venus', multiplier: t.marriage!.lord7_venus_multiplier },
+        { rule: 'MD, AD or PD lord occupies the natal 7th house or is the Darakaraka (DK)', multiplier: t.marriage!.occupant7_dk_multiplier },
+        { rule: 'MD, AD or PD lord is the lord of the 2nd, 5th or 11th house', multiplier: t.marriage!.lord2_5_11_multiplier },
+        { rule: 'Transiting Jupiter occupies or aspects the 7th house', multiplier: t.marriage!.jupiter_7th_multiplier },
+        { rule: 'Transiting Jupiter occupies or aspects the sign of the natal 7th lord', multiplier: t.marriage!.jupiter_7th_lord_multiplier },
+        { rule: 'Double transit: Jupiter and Saturn both occupy or aspect the 7th house, or both the 7th lord\'s sign', multiplier: t.marriage!.double_transit_multiplier },
+        { rule: 'Transiting Venus is in the 7th house or in the sign of the Vivaha Sahama', multiplier: t.marriage!.venus_vivaha_multiplier },
+        { rule: 'Transiting Mars is in the 7th house', multiplier: t.marriage!.mars_7th_multiplier },
+      ],
     },
 
     customQuestions: {
-      purpose: 'For any other "when" question (marriage, travel abroad, property, children, education, health...), design rules in this format and call get_timing_of_custom_question. It is the same format as the Custom Question Builder on taranirnay.com.',
+      purpose: 'For any other "when" question (travel abroad, property, children, education, health...), design rules in this format and call get_timing_of_custom_question. It is the same format as the Custom Question Builder on taranirnay.com.',
       combination: 'Same as the built-in questions: (1 + sum of dasha-rule bonuses) x max(0.1, 1 + sum of transit-rule bonuses), bonus = multiplier - 1. Each transit rule counts once per transiting planet that matches.',
       alternatives: 'A target or Rasi value can list alternatives with "or", e.g. target "Lord of 6th or Lord of 10th", Rasi value "Own or Exalted". The rule then counts once if any alternative matches (for transit rules: once per matching planet). This is how the built-in questions group lords; separate rules would count each one.',
       dashaRule: {
@@ -127,17 +137,17 @@ export function describeTimingMethod() {
       example: {
         note: 'An illustration of the format only, not an established Tara Nirnay method. Choose rules from your own tradition and explain them to the user.',
         question: {
-          name: 'Marriage',
+          name: 'Buying property',
           dashaRules: [
-            { level: 'Any', target: 'Lord of 7th', multiplier: 1.5 },
-            { level: 'Any', target: 'Venus', multiplier: 1.3 },
-            { level: 'Any', target: 'DK', multiplier: 1.3 },
+            { level: 'Any', target: 'Lord of 4th', multiplier: 1.5 },
+            { level: 'Any', target: 'Mars', multiplier: 1.2 },
+            { level: 'Any', target: 'Venus', multiplier: 1.2 },
           ],
           transitRules: [
-            { target: 'Jupiter', relation: 'House aspect', referenceType: 'House in ascendant chart', referenceValue: 7, multiplier: 1.3 },
-            { target: 'Jupiter', relation: 'Occupying', referenceType: 'House in ascendant chart', referenceValue: 7, multiplier: 1.3 },
-            { target: 'Venus', relation: 'Occupying', referenceType: 'Sahama', referenceValue: 'Vivaha', multiplier: 1.2 },
-            { target: 'Saturn', relation: 'Occupying', referenceType: 'House in ascendant chart', referenceValue: 7, multiplier: 0.8 },
+            { target: 'Jupiter', relation: 'House aspect', referenceType: 'House in ascendant chart', referenceValue: 4, multiplier: 1.3 },
+            { target: 'Jupiter', relation: 'Occupying', referenceType: 'House in ascendant chart', referenceValue: 4, multiplier: 1.3 },
+            { target: 'Lord of 4th', relation: 'Occupying', referenceType: 'Rasi', referenceValue: 'Own or Exalted', multiplier: 1.2 },
+            { target: 'Saturn', relation: 'Occupying', referenceType: 'House in ascendant chart', referenceValue: 4, multiplier: 0.8 },
           ],
         },
       },

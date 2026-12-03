@@ -85,12 +85,13 @@ export const LEARN_PAGES: LearnPage[] = [
     sections: [
       {
         heading: 'Questions you can ask',
-        paragraphs: ['Three questions are available today, with more in development:'],
+        paragraphs: ['Four questions are available today, with more in development:'],
         bullets: [
           'When will I get a job? Weighs the 6th and 10th lords and the 2nd, 7th and 11th lords, transits over the Karma nakshatra, Latta and Vedha in the Sarvatobhadra Chakra, exalted or own-sign transits, the relevant Sahama and the Amatyakaraka.',
           'When will I get wealthy? Weighs the 2nd and 11th lords and the 9th, 4th and 5th lords, transits over the 2nd and 19th nakshatras, Latta and Vedha on the Aadhana nakshatra, and the Artha and Labha Sahamas.',
           'When will be my good time? Looks for transits and Latta on the favourable Karma, Aadhana and Abhisheka nakshatras, and against the difficult Naidhana and Vainasika nakshatras, adjusted for benefic and malefic Vedha.',
-          'Marriage, moving abroad and health are being developed.',
+          'When will I find a partner or get married? Weighs dashas of the 7th lord and Venus, of planets in the 7th house and the Darakaraka, and of the 2nd, 5th and 11th lords, with the Jupiter–Saturn double transit on the 7th house or the 7th lord, Jupiter\'s transit over them, Venus in the 7th or the Vivaha Sahama, and Mars in the 7th as a source of friction.',
+          'Moving abroad and health are being developed.',
         ],
       },
       {
@@ -111,11 +112,11 @@ export const LEARN_PAGES: LearnPage[] = [
       },
       {
         q: 'Can Tara Nirnay time marriage or travel abroad?',
-        a: 'Not yet. Job, wealth and general good time are available now; marriage, moving abroad and health are in development.',
+        a: 'Marriage, yes: the Uttar tab has a built-in relationship and marriage question. Moving abroad and health are in development; until then you can time them with a custom question.',
       },
       {
         q: 'Can I link directly to a Timing of Events result?',
-        a: 'Yes. Open https://taranirnay.com/ with date, time, place, tab=uttar and q=job, wealth or goodtime, for example https://taranirnay.com/?date=1990-05-15&time=14:30&place=Delhi&tab=uttar&q=job.',
+        a: 'Yes. Open https://taranirnay.com/ with date, time, place, tab=uttar and q=job, wealth, marriage or goodtime, for example https://taranirnay.com/?date=1990-05-15&time=14:30&place=Delhi&tab=uttar&q=job.',
       },
     ],
     tryIt: { label: 'Open an example job timing', href: '/?date=1990-05-15&time=14:30&place=Delhi&tab=uttar&q=job' },

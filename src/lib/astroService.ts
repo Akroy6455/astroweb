@@ -431,7 +431,7 @@ export function summarizeTaraNirnay(b: BirthInput, c: Computed & { taraNirnay: T
   };
 }
 
-export const TIMING_QUESTIONS = ['job', 'wealth', 'goodTime'] as const;
+export const TIMING_QUESTIONS = ['job', 'wealth', 'goodTime', 'marriage'] as const;
 
 const TIMING_EXPLANATION =
   'Per month, as on the Uttar (Timing of Events) graph. ' + SCORE_FORMULA +
@@ -471,7 +471,7 @@ export function summarizeTiming(
     (DEFAULT_NDS_WEIGHTS.timingOptions ?? {}) as any,
     question,
   ) as TransitDataPoint[];
-  const labels = { job: 'getting a job or career progress', wealth: 'gaining wealth', goodTime: 'a generally good period' };
+  const labels = { job: 'getting a job or career progress', wealth: 'gaining wealth', goodTime: 'a generally good period', marriage: 'a committed relationship or marriage' };
 
   return {
     question: labels[question],

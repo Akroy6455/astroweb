@@ -27,7 +27,7 @@ export const transitRuleSchema = z.object({
 });
 
 export const customQuestionSchema = z.object({
-  name: z.string().trim().min(1).max(80).describe('Short name, e.g. "Marriage"'),
+  name: z.string().trim().min(1).max(80).describe('Short name, e.g. "Travel abroad"'),
   dashaRules: z.array(dashaRuleSchema).max(20).default([]),
   transitRules: z.array(transitRuleSchema).max(30).default([]),
 });

@@ -52,7 +52,7 @@ export default function SiteIntro() {
         <code style={code}>place</code> (city name) or <code style={code}>lat</code>/<code style={code}>lon</code> with an
         optional <code style={code}>tz</code> (e.g. Asia/Kolkata), <code style={code}>name</code>, and{' '}
         <code style={code}>tab</code> (chart, panchang, ashtakavarga, strength, transit, awasthas, dasha, taranirnay,
-        uttar, yog). For Timing of Events add <code style={code}>q</code> (job, wealth or goodtime), for example{' '}
+        uttar, yog). For Timing of Events add <code style={code}>q</code> (job, wealth, marriage or goodtime), for example{' '}
         <code style={code}>?date=1990-05-15&amp;time=14:30&amp;place=Delhi&amp;tab=uttar&amp;q=job</code>.
       </p>
 
