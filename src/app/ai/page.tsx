@@ -15,7 +15,7 @@ const code: React.CSSProperties = { background: 'var(--card-bg)', padding: '0.15
 const TOOLS = [
   ['get_birth_chart', 'Ascendant and planets with sign, degree, nakshatra, house and navamsha, the Panchang at birth and the running dasha'],
   ['get_dasha_periods', 'Vimshottari Mahadasha and Antardasha dates'],
-  ['get_tara_nirnay', 'Net Dasha Flow: how favourable the coming months are, from -100 to +100, with best and hardest periods'],
+  ['get_tara_nirnay', 'Net Dasha Flow: how favourable the coming months are (uncapped scores, so the best months stand out), with best and hardest periods'],
   ['get_timing_of_events', 'Uttar: best months for a job, wealth or a generally good period'],
   ['get_timing_of_custom_question', 'Timing of Events for any other question (marriage, travel, property...) using rules the assistant designs in the Custom Question Builder format'],
   ['get_timing_method', 'How every score and multiplier is calculated, the built-in rules, and the custom question format'],

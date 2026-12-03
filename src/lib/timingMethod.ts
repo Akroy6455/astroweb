@@ -14,7 +14,7 @@ const SAHAMA_NAMES = SAHAMA_RULE_NAMES;
 export function describeTimingMethod() {
   return {
     overview:
-      'Each 15-day point gets: score = baseDashaScore x M (or baseDashaScore / M when the dasha score is negative), clipped to -100..+100 for the graphs. ' +
+      'Each 15-day point gets: score = baseDashaScore x M (or baseDashaScore / M when the dasha score is negative), not clipped: scores can go beyond ±100 when multipliers stack up. ' +
       'M = 1 + the sum of (each enabled transit multiplier - 1) + (timing multiplier - 1). A multiplier above 1 strengthens, below 1 weakens. Monthly results average two points.',
 
     baseDashaScore: {

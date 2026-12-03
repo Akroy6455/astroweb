@@ -27,7 +27,7 @@ export const LEARN_PAGES: LearnPage[] = [
       {
         heading: 'What is Net Dasha Flow?',
         paragraphs: [
-          'Net Dasha Flow (NDF) is a score for the running Mahadasha, Antardasha and Pratyantardasha lords together. Positive values mean the period is supportive; negative values mean it is challenging. Scores are kept within ±100% so periods can be compared.',
+          'Net Dasha Flow (NDF) is a score for the running Mahadasha, Antardasha and Pratyantardasha lords together. Positive values mean the period is supportive; negative values mean it is challenging. The dasha score itself runs from -100% to +100%; on the transit-weighted graph, strong transits can push it beyond that (for example +150%), so very good periods stand apart from merely good ones.',
         ],
       },
       {
@@ -62,7 +62,7 @@ export const LEARN_PAGES: LearnPage[] = [
       },
       {
         q: 'What does a positive or negative Net Dasha Flow mean?',
-        a: 'A positive Net Dasha Flow means the running dasha period is supportive for that chart; a negative value means it is challenging. The further from zero, the stronger the effect. Scores are capped at ±100%.',
+        a: 'A positive Net Dasha Flow means the running dasha period is supportive for that chart; a negative value means it is challenging. The further from zero, the stronger the effect. The dasha score runs from -100% to +100%, and the transit-weighted score can go beyond that when strong transits stack up.',
       },
       {
         q: 'Why does Tara Nirnay weight dashas by transits?',

@@ -229,9 +229,9 @@ type Multipliers = {
 type Monthly = {
   month: string;
   dasha: string;
-  /** As plotted on the graph: clipped to ±100 */
+  /** As plotted on the graph. Not limited to ±100. */
   score: number;
-  /** Before clipping; above 100 means the indicators stack up beyond the graph's limit */
+  /** Same as score (kept for older clients; scores are no longer clipped) */
   uncappedScore: number;
   /** Net Dasha Score of the running dasha before transits and question rules */
   baseDashaScore: number;
@@ -264,7 +264,7 @@ export const MULTIPLIERS_IN_SCORE = {
 };
 
 const SCORE_FORMULA =
-  'score = baseDashaScore x multipliers.total (or baseDashaScore / multipliers.total when the dasha score is negative), then clipped to -100..+100 for the graph; uncappedScore is before clipping. ' +
+  'score = baseDashaScore x multipliers.total (or baseDashaScore / multipliers.total when the dasha score is negative), not limited to -100..+100 (strong transits can push it to +150 or beyond, so very good months stay distinguishable; uncappedScore equals score). ' +
   'multipliers.total = 1 + the sum of (each multiplier marked true in multipliersInScore - 1), plus (timing - 1) for Uttar. A multiplier above 1 helps, below 1 hinders.';
 
 const MONTH_KEYS = ['finalScore', 'rawScore', 'baseNds', 'M', 'avgMultiplier', 'mdLordMultiplier', 'adLordMultiplier',
@@ -322,7 +322,7 @@ function monthly(points: ScoredPoint[], from: Date, to: Date, withTiming = false
   });
 }
 
-/** Stretches of consecutive strong months, ranked by the uncapped score so capped months can still be told apart. */
+/** Stretches of consecutive strong months, ranked by score. */
 function bestWindows(months: Monthly[], limit = 5) {
   if (months.length === 0) return [];
   const sorted = months.map((m) => m.uncappedScore).sort((a, b) => b - a);
@@ -410,7 +410,7 @@ export function summarizeTaraNirnay(b: BirthInput, c: Computed & { taraNirnay: T
 
   return {
     explanation:
-      'Net Dasha Flow (NDF) scores how favourable the running dasha is, from -100 (very difficult) to +100 (very favourable), weighted by the live transits as on the Tara Nirnay graph. ' +
+      'Net Dasha Flow (NDF) scores how favourable the running dasha is, from about -100 (very difficult) to +100 (very favourable) for the dasha itself; weighted by the live transits it can go beyond that (e.g. +150 when strong transits stack up) as on the Tara Nirnay graph. ' +
       SCORE_FORMULA + ' Default method settings.',
     multipliersInScore: MULTIPLIERS_IN_SCORE,
     now: current && {
@@ -434,7 +434,7 @@ export const TIMING_QUESTIONS = ['job', 'wealth', 'goodTime'] as const;
 const TIMING_EXPLANATION =
   'Per month, as on the Uttar (Timing of Events) graph. ' + SCORE_FORMULA +
   ' multipliers.timing is the part from the question rules; factors lists each rule that applied, with its multiplier and in how many of the month samples it applied. ' +
-  'bestWindows are the strongest stretches of consecutive months, ranked by uncappedScore. get_timing_method explains every multiplier.';
+  'bestWindows are the strongest stretches of consecutive months, ranked by score. get_timing_method explains every multiplier.';
 
 /** Month-by-month summary of transit points that already carry a timing multiplier. */
 function timingSummary(points: TransitDataPoint[], fromIso: string | undefined, months: number) {

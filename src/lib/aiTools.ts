@@ -16,14 +16,14 @@ import { describeTimingMethod } from '@/lib/timingMethod';
 import type { CustomQuestion } from '@/lib/timing_engine';
 
 export const SERVER_INSTRUCTIONS = `Tara Nirnay calculates Vedic (Jyotish) astrology with the Swiss Ephemeris: birth charts, Vimshottari dashas, Panchang, and two original tools from taranirnay.com:
-- Tara Dasha Nirnay / Net Dasha Flow (get_tara_nirnay): scores how favourable each dasha period is, month by month, from -100 to +100.
+- Tara Dasha Nirnay / Net Dasha Flow (get_tara_nirnay): scores how favourable each dasha period is, month by month: roughly -100 to +100 for the dasha, and beyond that when transits strengthen or weaken it.
 - Uttar / Timing of Events (get_timing_of_events): finds the best months for a job, wealth or a generally good period.
 
 How to use:
 1. You need the birth date, the local birth time (24-hour) and the birth place. Ask for anything missing; if the time is unknown, say results will be less reliable.
 2. Pass the city as "place" (add the country when the name is common, e.g. "London, GB"), or pass lat/lon. If a place is ambiguous the tool says so; ask the person which one.
 3. Every result includes a chartLink. Share it so the person can see the full chart and graphs on taranirnay.com.
-4. Scores are clipped at ±100 like the website graph; compare uncappedScore when months tie at 100. baseDashaScore, multipliers (total and each part) and factors explain why a month scores as it does.
+4. Scores are not capped at ±100 (like the website graph): +150 is better than +110, so rank months by score directly. baseDashaScore, multipliers (total and each part) and factors explain why a month scores as it does.
 5. For any other "when" question (marriage, travel, property, children...), call get_timing_method once to learn how the multipliers and rules work, design a custom question in that format, and run it with get_timing_of_custom_question. Tell the person which rules you used and that they are your design, not a built-in Tara Nirnay question.
 Results are astrological indications, not certainties. Default ayanamsha is Raman (the website's default); others can be chosen.`;
 
@@ -111,7 +111,7 @@ export const AI_TOOLS: AiTool[] = [
     name: 'get_tara_nirnay',
     path: 'tara-nirnay',
     title: 'Tara Dasha Nirnay (Net Dasha Flow)',
-    description: 'Tara Nirnay\'s Net Dasha Flow: how favourable the running dasha periods are, from -100 to +100, weighted by transits. Returns the score now, the Mahadasha/Antardasha periods with their scores, a month-by-month score, the best windows and the hardest months. Use for "how will the coming years be" questions.',
+    description: 'Tara Nirnay\'s Net Dasha Flow: how favourable the running dasha periods are (about -100 to +100, beyond that when transits stack up), weighted by transits. Returns the score now, the Mahadasha/Antardasha periods with their scores, a month-by-month score, the best windows and the hardest months. Use for "how will the coming years be" questions.',
     input: z.object({
       ...birthFields,
       from: DATE.optional().describe('First month of the window, YYYY-MM-DD (default this month)'),

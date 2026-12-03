@@ -22,9 +22,10 @@ export interface TransitDataPoint {
 }
 
 export type ScoredTransitPoint<T extends TransitDataPoint = TransitDataPoint> = T & {
-  /** Score as plotted: clipped to ±100 (or soft-capped) */
+  /** Score as plotted. Not limited to ±100: strong transits can push it to +150 or more.
+   *  (Only the optional soft-cap view squeezes it back towards ±100.) */
   finalScore: number;
-  /** Same score before clipping; can exceed ±100 when indicators stack up */
+  /** The score without the optional soft cap (equals finalScore unless softCap is on) */
   rawScore: number;
   advAvgM: number;
   advMdAdM: number;
@@ -33,7 +34,7 @@ export type ScoredTransitPoint<T extends TransitDataPoint = TransitDataPoint> = 
 
 const PLANETS = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn'];
 
-/** Scores one transit point. `softCap` uses the asymptotic cap instead of clipping at ±100. */
+/** Scores one transit point. Scores are uncapped; `softCap` squeezes large values towards ±100 for display. */
 export function scoreTransitPoint<T extends TransitDataPoint>(
   d: T,
   weights: NDSWeights,
@@ -93,6 +94,6 @@ export function scoreTransitPoint<T extends TransitDataPoint>(
   }
 
   const rawScore = finalScore;
-  finalScore = softCap ? applyAsymptoticCap(finalScore) : Math.max(-100, Math.min(100, finalScore));
+  if (softCap) finalScore = applyAsymptoticCap(finalScore);
   return { ...d, finalScore, rawScore, advAvgM, advMdAdM, M };
 }
