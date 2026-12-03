@@ -1,7 +1,6 @@
 'use server';
 
 import { calculateChart, calculateTaraNirnayData, generateAuspiciousTimeSeries } from '@/lib/astrology';
-import { sunRiseSet } from '@/lib/sunrise';
 import { DateTime } from 'luxon';
 import fs from 'fs';
 import path from 'path';
@@ -125,108 +124,93 @@ export async function getAuspiciousTimeData(startDateISO: string, lat: number, l
 }
 
 import { generatePanchangClockData } from '@/lib/clock_engine';
-import { calculatePanchang } from '@/lib/panchang';
+import { calculatePanchang, getKaranaName, NAKSHATRAS, TITHIS, YOGAS } from '@/lib/panchang';
+import { setAyanamshaMode } from '@/lib/astrology';
+import { msToJd } from '@/lib/muhurta/astro';
+import { buildPanchangTimeline, buildTodayPanchang, TIMELINE_RANGES, type TimelineRange } from '@/lib/muhurta/panchangTimeline';
+import { AYANA_NAMES, RITU_NAMES, SIGN_NAMES } from '@/lib/muhurta/tables';
 
 export async function getTodayPanchangAction(lat: number, lon: number, ayanamshaStr: string) {
   try {
-    const now = new Date();
-    const jd = sweph.julday(
-      now.getUTCFullYear(),
-      now.getUTCMonth() + 1,
-      now.getUTCDate(),
-      now.getUTCHours() + now.getUTCMinutes() / 60 + now.getUTCSeconds() / 3600,
-      sweph.constants.SE_GREG_CAL
-    );
-
-    // Set ayanamsha
-    const ayanamshaMap: Record<string, number> = {
-      'Lahiri': sweph.constants.SE_SIDM_LAHIRI,
-      'TrueCitra': sweph.constants.SE_SIDM_TRUE_CITRA,
-      'Raman': sweph.constants.SE_SIDM_RAMAN,
-      'KP': sweph.constants.SE_SIDM_KRISHNAMURTI,
-      'Pushya': sweph.constants.SE_SIDM_TRUE_PUSHYA,
-      'SuryaSiddhanta': sweph.constants.SE_SIDM_SURYASIDDHANTA,
-      'UshaShashi': sweph.constants.SE_SIDM_USHASHASHI,
-      'Yukteshwar': sweph.constants.SE_SIDM_YUKTESHWAR,
-    };
-    let ayaKey = 'Raman';
-    try { ayaKey = JSON.parse(ayanamshaStr); } catch { ayaKey = ayanamshaStr || 'Raman'; }
-    const sidMode = ayanamshaMap[ayaKey] ?? sweph.constants.SE_SIDM_RAMAN;
-    sweph.set_sid_mode(sidMode, 0, 0);
+    const nowMs = Date.now();
+    const jd = msToJd(nowMs);
+    const iso = (ms: number) => new Date(ms).toISOString();
+    // Sets the site's ayanamsha (custom offsets included). Everything below is
+    // synchronous, so no other request can change the sidereal mode meanwhile.
+    const today = buildTodayPanchang(nowMs, lat, lon, (j) => setAyanamshaMode(ayanamshaStr, j));
 
     const flags = sweph.constants.SEFLG_SWIEPH | sweph.constants.SEFLG_SIDEREAL;
+    const sunLon = sweph.calc_ut(jd, sweph.constants.SE_SUN, flags).data[0];
+    const moonLon = sweph.calc_ut(jd, sweph.constants.SE_MOON, flags).data[0];
 
-    const sunCalc = sweph.calc_ut(jd, sweph.constants.SE_SUN, flags);
-    const moonCalc = sweph.calc_ut(jd, sweph.constants.SE_MOON, flags);
-    const sunLon = sunCalc.data[0];
-    const moonLon = moonCalc.data[0];
-
-    // Sunrise/Sunset for today at this location
-    const rsmiRise = sweph.constants.SE_CALC_RISE | sweph.constants.SE_BIT_DISC_CENTER;
-    const rsmiSet = sweph.constants.SE_CALC_SET | sweph.constants.SE_BIT_DISC_CENTER;
-
-    // Get today's local midnight JD
-    const localOffset = lon / 360.0; // approximate timezone offset in days
-    const approxLocalJd = jd + localOffset;
-    const localDow = Math.floor(approxLocalJd + 1.5) % 7;
-
-    let sunriseIso = '';
-    let sunsetIso = '';
-    try {
-      const scanJd = jd - 1;
-      let prevSunriseJd = sunRiseSet(scanJd, rsmiRise, [lon, lat, 0]);
-      let nextSunriseJd = sunRiseSet(prevSunriseJd + 0.1, rsmiRise, [lon, lat, 0]);
-      for (let guard = 0; nextSunriseJd < jd && guard < 5; guard++) {
-        prevSunriseJd = nextSunriseJd;
-        nextSunriseJd = sunRiseSet(prevSunriseJd + 0.1, rsmiRise, [lon, lat, 0]);
-      }
-      const sunsetJd = sunRiseSet(prevSunriseJd + 0.1, rsmiSet, [lon, lat, 0]);
-
-      // Convert JD to ISO string
-      const jdToIso = (j: number) => {
-        const d = sweph.revjul(j, sweph.constants.SE_GREG_CAL);
-        const h = Math.floor(d.hour);
-        const m = Math.floor((d.hour - h) * 60);
-        const s = Math.floor(((d.hour - h) * 60 - m) * 60);
-        return `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}Z`;
-      };
-      sunriseIso = jdToIso(prevSunriseJd);
-      sunsetIso = jdToIso(sunsetJd);
-    } catch {}
-
-    // Lagna (Ascendant) for current moment
+    // Lagna (Ascendant) for the current moment
     const houses = sweph.houses_ex(jd, sweph.constants.SEFLG_SWIEPH, lat, lon, 'P');
     const housePoints = (houses as any).points || (houses as any).data?.points;
     const ayanamsaVal = sweph.get_ayanamsa_ut(jd);
     const lagnaLon = housePoints ? ((housePoints[0] - ayanamsaVal) % 360 + 360) % 360 : 0;
 
-    const SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
-    const lagnaSign = SIGNS[Math.floor(lagnaLon / 30)];
-    const lagnaDeg = (lagnaLon % 30).toFixed(2);
-
-    const NAKSHATRAS = [
-      "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra", "Punarvasu", "Pushya", "Ashlesha",
-      "Magha", "Purva Phalguni", "Uttara Phalguni", "Hasta", "Chitra", "Swati", "Vishakha", "Anuradha", "Jyeshtha",
-      "Mula", "Purva Ashadha", "Uttara Ashadha", "Shravana", "Dhanishta", "Shatabhisha", "Purva Bhadrapada", "Uttara Bhadrapada", "Revati"
-    ];
-    const moonNakIdx = Math.floor(moonLon / (360 / 27));
-    const moonSign = SIGNS[Math.floor(moonLon / 30)];
-    const sunSign = SIGNS[Math.floor(sunLon / 30)];
-
-    const panchang = calculatePanchang(sunLon, moonLon, localDow);
+    // The weekday of the Vedic day: it changes at sunrise, not at midnight
+    const panchang = calculatePanchang(sunLon, moonLon, today.vedicDay.vara);
+    const cur = today.current;
+    const abhijit = today.muhurtas.find((m) => m.abhijit);
 
     return {
       ...panchang,
-      sunrise: sunriseIso,
-      sunset: sunsetIso,
-      lagna: { sign: lagnaSign, degrees: lagnaDeg, longitude: lagnaLon },
-      moonSign,
-      sunSign,
-      moonNakshatra: NAKSHATRAS[moonNakIdx],
-      timestamp: now.toISOString(),
+      sunrise: iso(today.vedicDay.sunrise),
+      sunset: iso(today.vedicDay.sunset),
+      nextSunrise: iso(today.vedicDay.nextSunrise),
+      lagna: { sign: SIGN_NAMES[Math.floor(lagnaLon / 30)], degrees: (lagnaLon % 30).toFixed(2), longitude: lagnaLon },
+      moonSign: SIGN_NAMES[Math.floor(moonLon / 30)],
+      sunSign: SIGN_NAMES[Math.floor(sunLon / 30)],
+      moonNakshatra: NAKSHATRAS[Math.floor(moonLon / (360 / 27))],
+      timestamp: iso(nowMs),
+      tz: today.tz,
+      vedicDate: today.vedicDay.date,
+      ends: { tithi: iso(today.ends.tithi), nakshatra: iso(today.ends.nakshatra), yoga: iso(today.ends.yoga), karana: iso(today.ends.karana) },
+      next: {
+        tithi: TITHIS[(cur.tithi + 1) % 30],
+        nakshatra: NAKSHATRAS[(cur.nakshatra + 1) % 27],
+        yoga: YOGAS[(cur.yoga + 1) % 27],
+        karana: getKaranaName((cur.karana + 1) % 60),
+      },
+      month: { amanta: today.month.name, purnimanta: today.purnimanta, adhika: today.month.adhika },
+      paksha: today.krishnaPaksha ? 'Krishna' : 'Shukla',
+      ritu: RITU_NAMES[today.month.ritu],
+      ayana: AYANA_NAMES[today.ayana],
+      abhijit: abhijit ? { start: iso(abhijit.start), end: iso(abhijit.end), barred: !!abhijit.durmuhurta } : null,
+      durmuhurtas: today.muhurtas
+        .filter((m) => m.durmuhurta)
+        .map((m) => ({ start: iso(m.start), end: iso(m.end), label: `${m.part === 'day' ? 'Day' : 'Night'} muhurta ${m.n} (${m.deity})` })),
+      currentMuhurta: today.currentMuhurta
+        ? { n: today.currentMuhurta.n, part: today.currentMuhurta.part, deity: today.currentMuhurta.deity, start: iso(today.currentMuhurta.start), end: iso(today.currentMuhurta.end) }
+        : null,
     };
   } catch (err: any) {
     console.error("Error computing today's panchang:", err);
+    return null;
+  }
+}
+
+/**
+ * Panchang timeline for the graph view. The range sets how much is computed:
+ * one day gets every anga, the lagna and the 30 muhurtas; a week or a month gets
+ * every anga; a year or three years only months, fortnights, ritu, ayana and Sun
+ * signs. Three years is the longest range.
+ */
+export async function getPanchangTimelineAction(date: string, range: string, lat: number, lon: number, ayanamshaStr: string) {
+  try {
+    if (!(TIMELINE_RANGES as readonly string[]).includes(range)) return null;
+    const ayanamsha = typeof ayanamshaStr === 'string' ? ayanamshaStr.slice(0, 300) : 'Raman';
+    return buildPanchangTimeline({
+      date,
+      range: range as TimelineRange,
+      lat: Number(lat),
+      lon: Number(lon),
+      ayanamshaKey: ayanamsha,
+      setAyanamsha: (jd) => setAyanamshaMode(ayanamsha, jd),
+    });
+  } catch (err) {
+    console.error('Error computing the panchang timeline:', err);
     return null;
   }
 }

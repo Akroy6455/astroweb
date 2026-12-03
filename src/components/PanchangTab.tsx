@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import PanchangQuartzClock from './PanchangQuartzClock';
+import PanchangTimeline from './PanchangTimeline';
 import { getPanchangClockDataAction, getTodayPanchangAction } from '@/app/actions';
 
 interface PanchangTabProps {
@@ -131,13 +132,38 @@ export default function PanchangTab({ data, lat, lon, ayanamsha }: PanchangTabPr
     marginTop: '0.25rem'
   };
 
+  // Times are shown at the chart's place, not in the browser's time zone
+  const tz: string | undefined = todayPanchang?.tz;
   const formatTime = (isoStr: string) => {
     if (!isoStr) return '—';
     try {
       const d = new Date(isoStr);
-      return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+      return d.toLocaleTimeString('en-IN', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
     } catch { return '—'; }
   };
+  /** Clock time, with the weekday when it falls on another day than today at the place */
+  const formatAt = (isoStr?: string) => {
+    if (!isoStr) return '—';
+    try {
+      const d = new Date(isoStr);
+      const day = (x: Date) => x.toLocaleDateString('en-CA', { timeZone: tz });
+      const time = d.toLocaleTimeString('en-IN', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true });
+      return day(d) === day(new Date()) ? time : `${d.toLocaleDateString('en-IN', { timeZone: tz, weekday: 'short' })} ${time}`;
+    } catch { return '—'; }
+  };
+  /** "11:08 am – 11:50 am", with the weekday once when the span isn't today */
+  const formatSpan = (startIso?: string, endIso?: string) => {
+    if (!startIso || !endIso) return '—';
+    try {
+      const t = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: true });
+      const day = (x: Date) => x.toLocaleDateString('en-CA', { timeZone: tz });
+      const start = new Date(startIso);
+      const weekday = day(start) === day(new Date()) ? '' : ` (${start.toLocaleDateString('en-IN', { timeZone: tz, weekday: 'short' })})`;
+      return `${t(startIso)} – ${t(endIso)}${weekday}`;
+    } catch { return '—'; }
+  };
+  const until = (end?: string, next?: string) =>
+    end ? <div style={miniTextStyle}>Until {formatAt(end)}{next ? <>, then {next}</> : null}</div> : null;
 
   return (
     <div style={{ padding: '1rem' }}>
@@ -149,6 +175,11 @@ export default function PanchangTab({ data, lat, lon, ayanamsha }: PanchangTabPr
           <span style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--text-muted)', background: 'rgba(56,189,248,0.1)', padding: '0.2rem 0.6rem', borderRadius: '20px' }}>
             Live
           </span>
+          {tz && (
+            <span style={{ fontSize: '0.75rem', fontWeight: 400, color: 'var(--text-muted)' }}>
+              times in {tz}
+            </span>
+          )}
         </h3>
         
         {loadingToday && <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>Calculating today&apos;s panchang...</p>}
@@ -186,11 +217,13 @@ export default function PanchangTab({ data, lat, lon, ayanamsha }: PanchangTabPr
                 <h4 style={sectionHeaderStyle}>Vaar (Day)</h4>
                 <div style={valueStyle}>{todayPanchang.vaar?.name}</div>
                 <div style={subTextStyle}>Ruler: <strong>{todayPanchang.vaar?.ruler}</strong></div>
+                <div style={miniTextStyle}>The Vedic day runs from sunrise to sunrise</div>
               </div>
               <div style={todayCardStyle}>
                 <h4 style={sectionHeaderStyle}>Tithi (Lunar Day)</h4>
                 <div style={valueStyle}>{todayPanchang.tithi?.name}</div>
                 <div style={subTextStyle}>Completed: <strong>{todayPanchang.tithi?.percentCompleted?.toFixed(2)}%</strong></div>
+                {until(todayPanchang.ends?.tithi, todayPanchang.next?.tithi)}
                 <div style={miniTextStyle}>Index: {(todayPanchang.tithi?.index ?? 0) + 1}/30</div>
               </div>
               <div style={todayCardStyle}>
@@ -199,23 +232,84 @@ export default function PanchangTab({ data, lat, lon, ayanamsha }: PanchangTabPr
                   {todayPanchang.nakshatra?.name} <span style={{ fontSize: '1rem', fontWeight: 400, color: 'var(--text-muted)' }}>(Pada {todayPanchang.nakshatra?.pada})</span>
                 </div>
                 <div style={subTextStyle}>Completed: <strong>{todayPanchang.nakshatra?.percentCompleted?.toFixed(2)}%</strong></div>
+                {until(todayPanchang.ends?.nakshatra, todayPanchang.next?.nakshatra)}
                 <div style={miniTextStyle}>Index: {(todayPanchang.nakshatra?.index ?? 0) + 1}/27</div>
               </div>
               <div style={todayCardStyle}>
                 <h4 style={sectionHeaderStyle}>Yoga</h4>
                 <div style={valueStyle}>{todayPanchang.yoga?.name}</div>
                 <div style={subTextStyle}>Completed: <strong>{todayPanchang.yoga?.percentCompleted?.toFixed(2)}%</strong></div>
+                {until(todayPanchang.ends?.yoga, todayPanchang.next?.yoga)}
                 <div style={miniTextStyle}>Index: {(todayPanchang.yoga?.index ?? 0) + 1}/27</div>
               </div>
               <div style={todayCardStyle}>
                 <h4 style={sectionHeaderStyle}>Karana (Half-Tithi)</h4>
                 <div style={valueStyle}>{todayPanchang.karana?.name}</div>
                 <div style={subTextStyle}>Completed: <strong>{todayPanchang.karana?.percentCompleted?.toFixed(2)}%</strong></div>
+                {until(todayPanchang.ends?.karana, todayPanchang.next?.karana)}
                 <div style={miniTextStyle}>Index: {(todayPanchang.karana?.index ?? 0) + 1}/60</div>
               </div>
             </div>
+
+            {/* Month, season and today's muhurtas */}
+            {todayPanchang.month && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginTop: '1rem' }}>
+                <div style={todayCardStyle}>
+                  <h4 style={sectionHeaderStyle}>Lunar Month</h4>
+                  <div style={valueStyle}>{todayPanchang.month.amanta}</div>
+                  <div style={subTextStyle}>{todayPanchang.paksha} paksha</div>
+                  <div style={miniTextStyle}>
+                    Amanta (new moon to new moon)
+                    {todayPanchang.month.purnimanta !== todayPanchang.month.amanta ? `; ${todayPanchang.month.purnimanta} in purnimanta reckoning` : ''}
+                  </div>
+                </div>
+                <div style={todayCardStyle}>
+                  <h4 style={sectionHeaderStyle}>Ritu · Ayana</h4>
+                  <div style={valueStyle}>{todayPanchang.ritu}</div>
+                  <div style={subTextStyle}>{todayPanchang.ayana}</div>
+                  <div style={miniTextStyle}>Seasons counted from Magha; Uttarayana from the Sun&apos;s entry into Capricorn</div>
+                </div>
+                {todayPanchang.abhijit && (
+                  <div style={todayCardStyle}>
+                    <h4 style={sectionHeaderStyle}>Abhijit Muhurta</h4>
+                    <div style={valueStyle}>{formatSpan(todayPanchang.abhijit.start, todayPanchang.abhijit.end)}</div>
+                    <div style={miniTextStyle}>
+                      {todayPanchang.abhijit.barred ? 'Barred today: Abhijit is avoided on Wednesday (Narada Purana 56.17)' : 'The noon muhurta, the 8th of the day'}
+                    </div>
+                  </div>
+                )}
+                <div style={todayCardStyle}>
+                  <h4 style={sectionHeaderStyle}>Durmuhurta (barred today)</h4>
+                  {(todayPanchang.durmuhurtas ?? []).map((d: { start: string; end: string; label: string }) => (
+                    <div key={d.start} style={subTextStyle}>
+                      <strong>{formatSpan(d.start, d.end)}</strong>
+                      <div style={miniTextStyle}>{d.label}</div>
+                    </div>
+                  ))}
+                </div>
+                {todayPanchang.currentMuhurta && (
+                  <div style={todayCardStyle}>
+                    <h4 style={sectionHeaderStyle}>Current Muhurta</h4>
+                    <div style={valueStyle}>
+                      {todayPanchang.currentMuhurta.part === 'day' ? 'Day' : 'Night'} {todayPanchang.currentMuhurta.n} · {todayPanchang.currentMuhurta.deity}
+                    </div>
+                    <div style={miniTextStyle}>Until {formatAt(todayPanchang.currentMuhurta.end)} · 15 muhurtas each by day and by night</div>
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
+      </div>
+
+      {/* Panchang timeline (graph view) */}
+      <div style={{ marginBottom: '2.5rem' }}>
+        <PanchangTimeline
+          lat={lat}
+          lon={lon}
+          ayanamsha={ayanamsha}
+          natalMoonLon={data.positions?.find((p: { name: string; longitude: number }) => p.name === 'Moon')?.longitude}
+        />
       </div>
 
       {/* Birth Panchang Section */}

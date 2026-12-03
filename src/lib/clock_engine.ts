@@ -21,7 +21,6 @@ export async function generatePanchangClockData(
   baseLagnaBav: number[],
   baseMoonBav: number[]
 ) {
-  sweph.set_ephe_path('./public/ephe');
   
   let flag = sweph.constants.SEFLG_SWIEPH | sweph.constants.SEFLG_SIDEREAL;
     const sd = new Date(startTimestamp);
