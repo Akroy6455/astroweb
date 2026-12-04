@@ -134,6 +134,7 @@ export default function ShadbalaTable({ data }: ShadbalaProps) {
 
       <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: '1.6' }}>
         <strong>Note:</strong> Required Rupas per BPHS: Sun 6.5 | Moon 6.0 | Mars 5.0 | Mercury 7.0 | Jupiter 6.5 | Venus 5.5 | Saturn 5.0. 1 Rupa = 60 Virupas.
+        {' '}The Sun&apos;s Cheshta Bala is its Ayana Bala and the Moon&apos;s is its Paksha Bala (BPHS). B.V. Raman&apos;s tables print these doubled inside Kaala Bala instead; the totals are the same.
       </div>
     </div>
   );

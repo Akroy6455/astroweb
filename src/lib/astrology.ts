@@ -460,6 +460,7 @@ export function calculateChart(year: number, month: number, day: number, hour: n
 
     const res = sweph.calc_ut(jd, p.id as number, flag);
     const longitude = res.data[0];
+    const latitude = res.data[1]; // decides the winner of a planetary war (Shadbala Yuddha bala)
     const speed = res.data[3];
     const retrograde = speed < 0;
 
@@ -470,6 +471,7 @@ export function calculateChart(year: number, month: number, day: number, hour: n
     positions.push({
       ...p,
       longitude,
+      latitude,
       speed,
       retrograde,
       rasi,
@@ -557,7 +559,8 @@ export function calculateChart(year: number, month: number, day: number, hour: n
 
   const ashtakavarga = calculateAshtakavarga(avPosMap);
 
-  const shadbala = calculateShadbala(positions, lagna, jd, lat, lon);
+  // The MC is the 10th bhava madhya that Dig bala measures from (Raman)
+  const shadbala = calculateShadbala(positions, lagna, jd, lat, lon, { mc: housePoints ? housePoints[1] : undefined });
   const awasthas = calculateAwasthas(positions, lagna, jd, lat, lon);
   
   // Calculate Dasha
