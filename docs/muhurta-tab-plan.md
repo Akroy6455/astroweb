@@ -849,3 +849,53 @@ The texts give no numeric thresholds for "excellent" and "average", so the tab d
 - The MCP tool (Phase 3).
 - The handbook tables (Phase 4).
 - Hindi for the tab's content; only the tab label is translated so far.
+
+---
+
+## Phase 2: what was built (4 December 2026)
+
+**Lagna from the horizon** (`lagna.ts`). A sidereal sign boundary at tropical longitude k·30° + ayanamsha rises when the local sidereal time equals its right ascension minus its semi-diurnal arc. Each lagna change is therefore one formula: a year (about 4,400 changes) takes about 40 ms, and it agrees with the sampled `houses_ex` ascendant to within 10 seconds at Delhi, at 60°N and in Sydney. Two windows come from the same lagnas:
+- Lagna gandanta: half a nadika at the Cancer-Leo, Scorpio-Sagittarius and Pisces-Aries junctions (NP 56.34.448).
+- Godhuli: the 7th lagna from the sunrise lagna (NP 56.34.512-513a).
+
+**Planets** (`planets.ts`):
+- Every graha's sign and nakshatra, sampled every half day and bisected at each change (they turn retrograde).
+- **Jupiter and Venus setting** by the Surya Siddhanta's rule (9.6-9.9). The arcs of visibility are in degrees of sidereal time, not longitude: Jupiter 11; Venus 8 when it sets in the west or rises in the east, 10 otherwise. The engine computes the gap between the Sun's and the planet's settings (evening star) or risings (morning star) at the place.
+- Infancy and old age (NP 56.34.419): Jupiter 15 days each; Venus 13 days of infancy and 5 of old age.
+- **Eclipses** seen at the place (`sol_eclipse_when_loc`, `lun_eclipse_when_loc`; penumbral lunar eclipses left out).
+
+**New rules (all cited):**
+
+| Area | Rules |
+|---|---|
+| Lagna | Marriage lagnas Gemini, Virgo, Libra (BS 100); the 7th occupied, jamitra (NP 56.34.433-434a); the 8th occupied, with Mars named as Kujashtama (BS 98.18; NP 56.34); Venus in the 6th; the Moon in the 6th, 8th or 12th, and in the 2nd, 3rd or 11th as a strength (BS 100); kartari (NP 56.34.450b-451a); the Moon sharing a sign with a planet (NP 56.34.454b-460a); malefics in the 3rd, 6th or 11th and Jupiter or Venus in a kendra as strengths (BS 98.18); a fixed lagna for house work (BS 98.18); lagna gandanta; the 8th sign from a person's birth lagna or Moon sign (NP 56.34.460b-463a) |
+| Event lagna rules | Annaprashana (10th empty), upanayana (benefics not in 6/8/12), construction (no malefic in the lagna), ear piercing (Jupiter rising, benefics in 3/11) |
+| Godhuli | For marriage it lifts the tithi, nakshatra, yoga and karana faults (BS 103.13); the weekday and planetary faults stay |
+| Planets | Jupiter or Venus set (marriage, upanayana, tonsure, naming); their infancy and old age (marriage); a week after a total eclipse and three days after a partial one; an eclipse's nakshatra for six months (NP 56.34.423, 472); latta (NP 56.34.484b-485a); a malefic in the Moon's nakshatra (NP 56.34.473-474) |
+
+**Month reckoning** (a new setting). The month rules (marriage, upanayana, construction and house entry) can read:
+- **solar months**, the Sun's sign with Aries = Vaishakha (the default, as most panchangs read the marriage months);
+- **lunar amanta months**, which NP 56.11 names for marriage.
+
+**Tab:**
+- Each window shows its lagna and both its lunar and solar month.
+- "Add to calendar" downloads an .ics file with the reasons and their citations.
+- A card is headed by its Vedic day, which runs to the next sunrise. When a window starts after midnight, the card also gives its calendar date, so a 1:26 am window under "Thu, 20 May" says it falls on Friday, 21 May.
+- The partner's birth ascendant is computed for the 8th-from-lagna check, and this chart's own ascendant is used too.
+
+**Validation against Drik Panchang** (2027 marriage dates for New Delhi, Lahiri). Drik's list is "panchanga shuddhi only" (no lagna). We compared its 80 verbatim January–July blocks; the November and December rows were not verbatim and were left out.
+
+| Configuration | Drik blocks we also find usable | What explains the rest |
+|---|---|---|
+| A. Full engine | 4 / 80 | Lagna faults (the Moon with a planet 23, the 8th occupied 22, jamitra 15, latta 14) and the classical bans below |
+| B. Panchanga level, classical rules | 33 / 80 | NP's bans that Drik's list doesn't apply: Tuesday and Saturday (21), Rikta tithis (15), Sun in Ardra +10 (7), Simha Guru, Ashtami, the last five days, and BS Appendix 9's night muhurtas (8) |
+| C. B without those classical-only rules | 65 / 80 (81%) | Nearly all of the rest is one month variant: Drik allows the Sun in Gemini (Ashadha) until chaturmasya, and NP's list has no Ashadha. A few more are visha ghati (5) and the barred muhurtas (4), which Drik's panchanga list doesn't check. |
+
+Further findings:
+- Read as solar months, NP's marriage months match Drik's prohibited solar months (Sagittarius, Pisces, Virgo) almost exactly; this is why solar is the default.
+- Jupiter's set period matches Drik: the Surya Siddhanta rule gives 13 August to 13 September 2027, and Drik's Jupiter "infancy" starts on 13 September. Venus differs by method: the Surya Siddhanta gives 12 July to 28 September, Drik 20 July to 9 September (evidently a modern visibility model), and Drik uses 3-day infancy and old age where NP gives 13/5 and 15/15 days.
+- The validation found a real bug: at Jupiter's opposition the horizon gap wrapped past 180°, so Jupiter was marked set in February 2027. It is fixed, with a test.
+
+**What this means.** The astronomy and the core panchanga rules agree with Drik. The classical rules (the Narada Purana with the lagna) are far stricter than published practice: a full year of marriage dates in Delhi leaves only a handful of days. Whether to offer a "common practice" profile next to the classical one is an open decision.
+
+**Tests.** `npm test` runs 36 tests. Phase 2 adds the lagna and planet calculations, every new rule, Godhuli's scope, the 8th-from-lagna text, solar and lunar months, and the opposition regression.

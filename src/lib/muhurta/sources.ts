@@ -1,11 +1,12 @@
 // The texts behind the Muhurta rules, and a link for each citation. Every rule
 // cites at least one of these; docs/muhurta-tab-plan.md has the full digest.
 
-export type Layer = 'vedic' | 'grihya' | 'samhita' | 'purana' | 'handbook';
+export type Layer = 'vedic' | 'grihya' | 'siddhanta' | 'samhita' | 'purana' | 'handbook';
 
 export const LAYER_LABEL: Record<Layer, string> = {
   vedic: 'Vedic',
   grihya: 'Grihya Sutra',
+  siddhanta: 'Siddhanta',
   samhita: 'Samhita',
   purana: 'Purana',
   handbook: 'Later handbook',
@@ -19,6 +20,7 @@ export const SOURCES: { key: string; title: string; detail: string; url: string;
   { key: 'AGS', title: 'Asvalayana Grihya Sutra', detail: 'tr. Oldenberg: northern course, waxing moon, auspicious nakshatra', url: `${WL}/asvalayana-grihya-sutra`, layer: 'grihya' },
   { key: 'PGS', title: 'Paraskara Grihya Sutra', detail: 'tr. Oldenberg: marriage nakshatras, tonsure', url: `${WL}/paraskara-grihya-sutra`, layer: 'grihya' },
   { key: 'ApGS', title: 'Apastamba Grihya Sutra', detail: 'tr. Oldenberg: marriage seasons and nakshatras', url: `${WL}/apastamba-grihya-sutra`, layer: 'grihya' },
+  { key: 'SS', title: 'Surya Siddhanta', detail: 'tr. Burgess 1860, ch. 9: when Jupiter and Venus set and rise near the Sun (arcs of visibility)', url: 'https://www.swaveda.com/texts/surya-siddhanta/9/', layer: 'siddhanta' },
   { key: 'BS', title: 'Brihat Samhita of Varahamihira', detail: 'tr. Chidambaram Iyer 1884: nakshatra classes, tithis, karanas, marriage, gochara', url: `${WL}/brihat-samhita`, layer: 'samhita' },
   { key: 'NP', title: 'Narada Purana, chapter 56', detail: 'the muhurta code: tithi, vara, nakshatra, yoga, karana, muhurtas, tara, samskaras, marriage, house, travel', url: `${WL}/narada-purana-english`, layer: 'purana' },
   { key: 'MC', title: 'Muhurta Chintamani (Rama Daivajna, c. 1600)', detail: 'later handbook; these rules are not yet checked against a printed edition', url: 'https://openn.library.upenn.edu/Data/0002/html/mscoll390_item1870.html', layer: 'handbook' },
@@ -43,6 +45,7 @@ const PAGES: Record<string, string> = {
   'BS 103': `${WL}/brihat-samhita/d/doc229367.html`,
   'BS 104': `${WL}/brihat-samhita/d/doc229368.html`,
   'MC': 'https://openn.library.upenn.edu/Data/0002/html/mscoll390_item1870.html',
+  'SS 9': 'https://www.swaveda.com/texts/surya-siddhanta/9/',
 };
 for (let s = 11; s <= 37; s++) PAGES[`NP 56.${s}`] = `${WL}/narada-purana-english/d/doc15978${String(s).padStart(2, '0')}.html`;
 

@@ -34,7 +34,7 @@ export const EVENTS: Record<EventId, EventDef> = {
   general: { id: 'general', label: 'General auspicious work', group: 'General', major: false, classes: AUSPICIOUS },
   marriage: {
     id: 'marriage', label: 'Marriage (vivaha)', group: 'Marriage', major: true, classes: ['fixed', 'soft', 'light'], partner: true,
-    note: 'Not checked yet: Jupiter and Venus setting, eclipses and the lagna rules (Godhuli, the 7th and 8th houses). They come in the next phase.',
+    note: 'Checked: the lagna (7th and 8th houses, Mars in the 8th, Venus in the 6th, the Moon, kartari, Godhuli), Jupiter and Venus setting with their infancy and old age, eclipses, latta. Not yet: the lagna’s six divisions, the navamsha fault, and the vedha and ekargala diagrams. The classical rules are stricter than most published lists.',
   },
   upanayana: {
     id: 'upanayana', label: 'Upanayana (sacred thread)', group: 'Samskaras', major: true, classes: AUSPICIOUS,

@@ -8,17 +8,17 @@
 // Strength follows NP 56.34.429-432: tithi 1 < vara 2 < nakshatra 3 < yoga 4 < karana 5 < muhurta 6.
 
 import { NAKSHATRAS, TITHIS, YOGAS } from '../panchang';
-import { CHANDRA_BALA_GOOD, NAKSHATRA_CLASS, NAKSHATRA_FACING, NAK_CLASS_LABEL, NAK_CLASS_USE, TARA_NAMES, YOGA_AVOID } from './tables';
+import { CHANDRA_BALA_GOOD, MONTH_NAMES, NAKSHATRA_CLASS, NAKSHATRA_FACING, NAK_CLASS_LABEL, NAK_CLASS_USE, SIGN_NAMES, TARA_NAMES, YOGA_AVOID } from './tables';
 import { EVENTS, EVENT_IDS, type Direction, type EventId } from './events';
 import type { Layer } from './sources';
 import type { LunarMonth } from './calendar';
 import type { MuhurtaSlot } from './muhurtas';
 
 export type Effect = 'reject' | 'remedy' | 'avoid' | 'prefer' | 'cancel';
-export type Factor = 'vedic' | 'tithi' | 'vara' | 'nakshatra' | 'yoga' | 'karana' | 'muhurta' | 'month' | 'sun' | 'planet' | 'time' | 'personal';
+export type Factor = 'vedic' | 'tithi' | 'vara' | 'nakshatra' | 'yoga' | 'karana' | 'muhurta' | 'lagna' | 'month' | 'sun' | 'planet' | 'time' | 'personal';
 
 export const FACTOR_WEIGHT: Record<Factor, number> = {
-  vedic: 1, tithi: 1, vara: 2, nakshatra: 3, yoga: 4, karana: 5, muhurta: 6, month: 2, sun: 2, planet: 2, time: 1, personal: 2,
+  vedic: 1, tithi: 1, vara: 2, nakshatra: 3, yoga: 4, karana: 5, muhurta: 6, lagna: 7, month: 2, sun: 2, planet: 2, time: 1, personal: 2,
 };
 
 /** One person whose birth Moon is checked (tara and chandra bala). */
@@ -30,6 +30,10 @@ export interface PersonState {
   house: number;
   /** The Moon's nakshatra counted from the birth nakshatra, 1-27 */
   fromBirth: number;
+  /** The rising sign counted from the natal Moon sign, 1-12 */
+  lagnaFromMoon: number;
+  /** The rising sign counted from the birth lagna, 1-12 (when the birth lagna is known) */
+  lagnaFromLagna?: number;
 }
 
 /** Everything the rules look at, for one stretch of time in which none of it changes. */
@@ -54,6 +58,8 @@ export interface MomentState {
   dayFraction: number;
   muhurta: MuhurtaSlot;
   month: LunarMonth;
+  /** Solar month from the Sun's sign (Aries = Vaishakha ... Pisces = Chaitra), 0 = Chaitra */
+  solarMonth: number;
   sunNakshatra: number;
   sunSign: number;
   /** 0 = Uttarayana, 1 = Dakshinayana */
@@ -62,6 +68,23 @@ export interface MomentState {
   gandanta: '' | 'tithi' | 'nakshatra';
   sankranti: boolean;
   jupiterSign: number;
+  /** Rising sign, 0 = Aries */
+  lagna: number;
+  lagnaGandanta: boolean;
+  /** Inside the Godhuli lagna of the evening */
+  godhuli: boolean;
+  /** Signs of the nine grahas, in the order Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu, Ketu */
+  signs: number[];
+  /** Nakshatras of the nine grahas, same order */
+  naks: number[];
+  /** Jupiter or Venus set (invisible near the Sun), in its infancy or in its old age */
+  set: { Jupiter: boolean; Venus: boolean };
+  infancy: { Jupiter: boolean; Venus: boolean };
+  oldAge: { Jupiter: boolean; Venus: boolean };
+  /** Within a week of a total eclipse, or three days of a partial one, seen at the place */
+  eclipseAfter: '' | 'total' | 'partial';
+  /** The Moon's nakshatra was an eclipse's nakshatra in the last six months */
+  eclipseNakshatra: boolean;
   people: PersonState[];
 }
 
@@ -69,6 +92,8 @@ export interface RuleContext {
   event: EventId;
   direction?: Direction;
   strict: boolean;
+  /** How the month rules name the month: by the Sun's sign (solar, the default) or by the amanta lunar month */
+  months?: 'solar' | 'lunar';
 }
 
 export interface Hit {
@@ -105,12 +130,23 @@ const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday
 /** Tithi number within its fortnight, 1-15 (15 = Purnima or Amavasya). */
 const n15 = (tithi: number) => (tithi % 15) + 1;
 const nak = (i: number) => NAKSHATRAS[i];
+/** 'your' for the chart's own person, otherwise the name with a possessive. */
+const poss = (who: string) => (who === 'you' ? 'your' : `${who}’s`);
 const cls = (i: number) => NAK_CLASS_LABEL[NAKSHATRA_CLASS[i]].split(' ')[0].toLowerCase();
 const part = (m: MuhurtaSlot) => (m.part === 'day' ? 'Day' : 'Night');
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 
 const MAJOR = EVENT_IDS.filter((e) => EVENTS[e].major);
 const MINOR = EVENT_IDS.filter((e) => !EVENTS[e].major);
+
+/**
+ * The month the month rules use. Solar (default): named from the Sun's sign, Aries = Vaishakha, as most
+ * panchangs read the marriage months. Lunar: the amanta month (NP 56.11 counts marriage by the lunar measure).
+ */
+function monthOf(s: MomentState, c: RuleContext): { index: number; name: string; adhika: boolean } {
+  if (c.months === 'lunar') return { index: s.month.index, name: s.month.name, adhika: s.month.adhika };
+  return { index: s.solarMonth, name: `${MONTH_NAMES[s.solarMonth]} (solar month: the Sun in ${SIGN_NAMES[s.sunSign]})`, adhika: false };
+}
 
 /** Chaturmasya, Vishnu's sleep: from Ashadha shukla 11 to Kartika shukla 11 (amanta months). */
 function inChaturmasya(s: MomentState) {
@@ -138,6 +174,32 @@ const VARA_BARS: Record<number, Direction> = { 0: 'west', 1: 'east', 2: 'north',
 const NAK_BARS: Record<Direction, number> = { east: 17, south: 24, west: 3, north: 11 };
 /** Remedies for the taras that don't help (NP 56.21.285-287a). */
 const TARA_REMEDY: Record<number, string> = { 0: 'vegetables', 2: 'jaggery', 4: 'salt', 6: 'gold with sesame' };
+
+// Grahas by index in MomentState.signs and .naks
+const GRAHA_NAMES = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'];
+const ALL_GRAHAS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+const MALEFICS = [0, 2, 6, 7, 8]; // Sun, Mars, Saturn, Rahu, Ketu
+const BENEFICS = [3, 4, 5]; // Mercury, Jupiter, Venus
+const houseOf = (s: MomentState, g: number) => ((s.signs[g] - s.lagna + 12) % 12) + 1;
+const inHouse = (s: MomentState, house: number, pool = ALL_GRAHAS) => pool.filter((g) => houseOf(s, g) === house);
+const names = (gs: number[]) => gs.map((g) => GRAHA_NAMES[g]).join(', ');
+/** Latta (NP 56.34.484b-485a): [graha, the nakshatra it kicks counted inclusively: + ahead, - behind]. */
+const LATTA: [number, number][] = [[0, 11], [2, 2], [4, 5], [6, 7], [3, -6], [5, -4], [7, -8]];
+/** Where each event's texts ask for the 8th house to be empty. */
+const EIGHTH_REFS: Partial<Record<EventId, string[]>> = {
+  marriage: ['NP 56.34.434b-478a', 'BS 100'],
+  namakarana: ['NP 56.26.328-330a'],
+  annaprashana: ['NP 56.27.332b-334'],
+  chudakarana: ['NP 56.28.339-340'],
+  grihaArambha: ['NP 56.36.576-578'],
+};
+/** Where each event's texts ask for Jupiter and Venus to be visible. */
+const SET_REFS: Partial<Record<EventId, string>> = {
+  marriage: 'NP 56.34.418-419',
+  upanayana: 'NP 56.30.351',
+  chudakarana: 'NP 56.28.336',
+  namakarana: 'NP 56.26.328-330a',
+};
 
 const CLASS_REQUIRED_REF: Partial<Record<EventId, string>> = {
   namakarana: 'NP 56.26.328-330a',
@@ -276,11 +338,17 @@ export const RULES: Rule[] = [
   },
   {
     id: 'marriage.month', events: ['marriage'], effect: 'reject', factor: 'month', layer: 'purana', refs: ['NP 56.34.416'],
-    when: (s) => ![10, 11, 1, 2, 7, 8].includes(s.month.index) && `${s.month.name} is not a month for marriage`,
+    when: (s, c) => {
+      const m = monthOf(s, c);
+      return ![10, 11, 1, 2, 7, 8].includes(m.index) && `${m.name} is not a month for marriage`;
+    },
   },
   {
     id: 'marriage.monthBest', events: ['marriage'], effect: 'prefer', factor: 'month', layer: 'purana', refs: ['NP 56.34.416'],
-    when: (s) => !s.month.adhika && [10, 11, 1, 2].includes(s.month.index) && `${s.month.name}: one of the best months for marriage`,
+    when: (s, c) => {
+      const m = monthOf(s, c);
+      return !m.adhika && [10, 11, 1, 2].includes(m.index) && `${m.name}: one of the best months for marriage`;
+    },
   },
   {
     id: 'major.adhika', events: ['marriage', 'upanayana', 'grihaArambha', 'grihaPravesha'], effect: 'reject', factor: 'month', layer: 'handbook', refs: ['MC'], checked: false,
@@ -326,7 +394,10 @@ export const RULES: Rule[] = [
   },
   {
     id: 'upanayana.month', events: ['upanayana'], effect: 'reject', factor: 'month', layer: 'purana', refs: ['NP 56.30.352-354'],
-    when: (s) => ![10, 11, 0, 1, 2].includes(s.month.index) && `${s.month.name} is outside the five months from Magha`,
+    when: (s, c) => {
+      const m = monthOf(s, c);
+      return ![10, 11, 0, 1, 2].includes(m.index) && `${m.name} is outside the five months from Magha`;
+    },
   },
   {
     id: 'upanayana.anadhyaya', events: ['upanayana'], effect: 'reject', factor: 'tithi', layer: 'purana', refs: ['NP 56.30.378-379'],
@@ -346,7 +417,7 @@ export const RULES: Rule[] = [
   },
   {
     id: 'upanayana.fromBirth', events: ['upanayana'], effect: 'reject', factor: 'personal', layer: 'purana', refs: ['NP 56.30.358-359a'],
-    when: (s) => s.people.map((p) => [10, 16, 18, 23, 25].includes(p.fromBirth) && `${nak(s.nakshatra)} is the ${ordinal(p.fromBirth)} nakshatra from ${p.who}’s birth star`),
+    when: (s) => s.people.map((p) => [10, 16, 18, 23, 25].includes(p.fromBirth) && `${nak(s.nakshatra)} is the ${ordinal(p.fromBirth)} nakshatra from ${poss(p.who)} birth star`),
   },
 
   // Chudakarana
@@ -402,7 +473,10 @@ export const RULES: Rule[] = [
   // House
   {
     id: 'grihaArambha.month', events: ['grihaArambha'], effect: 'reject', factor: 'month', layer: 'purana', refs: ['NP 56.36.558b-559a'],
-    when: (s) => ![8, 11, 1, 10, 4, 7].includes(s.month.index) && `${s.month.name} is not a month for starting construction`,
+    when: (s, c) => {
+      const m = monthOf(s, c);
+      return ![8, 11, 1, 10, 4, 7].includes(m.index) && `${m.name} is not a month for starting construction`;
+    },
   },
   {
     id: 'grihaArambha.weekday', events: ['grihaArambha'], effect: 'reject', factor: 'vara', layer: 'purana', refs: ['NP 56.36.576-578'],
@@ -414,7 +488,10 @@ export const RULES: Rule[] = [
   },
   {
     id: 'grihaPravesha.month', events: ['grihaPravesha'], effect: 'prefer', factor: 'month', layer: 'handbook', refs: ['MC'], checked: false,
-    when: (s) => !s.month.adhika && [10, 11, 1, 2].includes(s.month.index) && `${s.month.name}: a month the later handbooks give for entering a house`,
+    when: (s, c) => {
+      const m = monthOf(s, c);
+      return !m.adhika && [10, 11, 1, 2].includes(m.index) && `${m.name}: a month the later handbooks give for entering a house`;
+    },
   },
 
   // Travel
@@ -474,10 +551,197 @@ export const RULES: Rule[] = [
     when: (s) => s.karanaName.startsWith('Bava') && 'Bava karana: auspicious works',
   },
 
+  // The lagna (rising sign) and the houses counted from it
+  {
+    id: 'lagna.marriageSign', events: ['marriage'], effect: 'prefer', factor: 'lagna', layer: 'samhita', refs: ['BS 100'],
+    when: (s) => [2, 5, 6].includes(s.lagna) && `${SIGN_NAMES[s.lagna]} rising: one of the marriage lagnas`,
+  },
+  {
+    id: 'lagna.jamitra', events: ['marriage'], effect: 'reject', factor: 'lagna', layer: 'purana', refs: ['NP 56.34.433-434a', 'BS 100'],
+    when: (s) => {
+      const g = inHouse(s, 7);
+      return g.length > 0 && `${names(g)} in the 7th house from the lagna (jamitra)`;
+    },
+  },
+  {
+    id: 'lagna.eighth', events: MAJOR, effect: 'reject', factor: 'lagna', layer: 'samhita', refs: ['BS 98.18'],
+    when: (s, c) => {
+      const g = inHouse(s, 8);
+      if (!g.length) return null;
+      const kuja = c.event === 'marriage' && g.includes(2);
+      const others = g.filter((x) => !(kuja && x === 2));
+      const text = kuja ? `Mars in the 8th house from the lagna (Kujashtama)${others.length ? `, with ${names(others)}` : ''}` : `${names(g)} in the 8th house from the lagna`;
+      return { text, refs: ['BS 98.18', ...(EIGHTH_REFS[c.event] ?? [])] };
+    },
+  },
+  {
+    id: 'lagna.eighthMinor', events: MINOR, effect: 'avoid', factor: 'lagna', layer: 'samhita', refs: ['BS 98.18'],
+    when: (s) => {
+      const g = inHouse(s, 8);
+      return g.length > 0 && `${names(g)} in the 8th house from the lagna`;
+    },
+  },
+  {
+    id: 'lagna.twelfth', events: 'all', effect: 'avoid', factor: 'lagna', layer: 'samhita', refs: ['BS 98.18'], weight: 2,
+    when: (s) => {
+      const g = inHouse(s, 12);
+      return g.length > 0 && `${names(g)} in the 12th house from the lagna`;
+    },
+  },
+  {
+    id: 'lagna.venusSixth', events: ['marriage'], effect: 'reject', factor: 'lagna', layer: 'purana', refs: ['NP 56.34.434b-478a', 'BS 100'],
+    when: (s) => houseOf(s, 5) === 6 && 'Venus in the 6th house from the lagna (Bhrigu-shashtha)',
+  },
+  {
+    id: 'lagna.moonDusthana', events: ['marriage', 'upanayana'], effect: 'reject', factor: 'lagna', layer: 'purana', refs: [],
+    when: (s, c) =>
+      [6, 8, 12].includes(houseOf(s, 1)) && {
+        text: `The Moon in the ${ordinal(houseOf(s, 1))} house from the lagna`,
+        refs: c.event === 'upanayana' ? ['NP 56.30.375-377'] : ['NP 56.34.434b-478a', 'BS 100'],
+      },
+  },
+  {
+    id: 'lagna.moonGood', events: ['marriage'], effect: 'prefer', factor: 'lagna', layer: 'samhita', refs: ['BS 100'], weight: 3,
+    when: (s) => [2, 3, 11].includes(houseOf(s, 1)) && `The Moon in the ${ordinal(houseOf(s, 1))} house from the lagna`,
+  },
+  {
+    id: 'lagna.kartari', events: ['marriage'], effect: 'reject', factor: 'lagna', layer: 'purana', refs: ['NP 56.34.450b-451a'],
+    when: (s) => {
+      const before = inHouse(s, 12, MALEFICS);
+      const after = inHouse(s, 2, MALEFICS);
+      return before.length > 0 && after.length > 0 && `The lagna is hemmed in by malefics (kartari): ${names(before)} in the 12th, ${names(after)} in the 2nd`;
+    },
+  },
+  {
+    id: 'lagna.moonWithPlanet', events: ['marriage'], effect: 'reject', factor: 'planet', layer: 'purana', refs: ['NP 56.34.454b-460a'],
+    when: (s) => {
+      const g = ALL_GRAHAS.filter((x) => x !== 1 && s.signs[x] === s.signs[1]);
+      return g.length > 0 && `The Moon is in one sign with ${names(g)}`;
+    },
+  },
+  {
+    id: 'lagna.malefics3611', events: 'all', effect: 'prefer', factor: 'lagna', layer: 'samhita', refs: ['BS 98.18'], weight: 2,
+    when: (s) => {
+      const g = MALEFICS.filter((x) => [3, 6, 11].includes(houseOf(s, x)));
+      return g.length > 0 && `${names(g)} in the 3rd, 6th or 11th house, where malefics help`;
+    },
+  },
+  {
+    id: 'lagna.beneficKendra', events: 'all', effect: 'prefer', factor: 'lagna', layer: 'samhita', refs: ['BS 98.18'], weight: 3,
+    when: (s) => {
+      const g = [4, 5].filter((x) => [1, 4, 7, 10].includes(houseOf(s, x)));
+      return g.length > 0 && `${names(g)} in the lagna or a kendra`;
+    },
+  },
+  {
+    id: 'lagna.fixedForHouse', events: ['grihaArambha', 'grihaPravesha'], effect: 'prefer', factor: 'lagna', layer: 'samhita', refs: ['BS 98.18'],
+    when: (s) => s.lagna % 3 === 1 && `${SIGN_NAMES[s.lagna]} rising: a fixed sign, for building or entering a house`,
+  },
+  {
+    id: 'lagna.gandanta', events: MAJOR, effect: 'reject', factor: 'lagna', layer: 'purana', refs: ['NP 56.34.448'],
+    when: (s) => s.lagnaGandanta && 'Lagna gandanta: the junction of Cancer-Leo, Scorpio-Sagittarius or Pisces-Aries',
+  },
+  {
+    id: 'lagna.gandantaMinor', events: MINOR, effect: 'avoid', factor: 'lagna', layer: 'purana', refs: ['NP 56.34.448'],
+    when: (s) => s.lagnaGandanta && 'Lagna gandanta: the junction of Cancer-Leo, Scorpio-Sagittarius or Pisces-Aries',
+  },
+  {
+    id: 'lagna.ashtama', events: MAJOR, effect: 'reject', factor: 'personal', layer: 'purana', refs: ['NP 56.34.460b-463a'],
+    when: (s) =>
+      s.people.flatMap((p) => [
+        p.lagnaFromLagna === 8 && `${SIGN_NAMES[s.lagna]} rising is the 8th sign from ${poss(p.who)} birth lagna`,
+        p.lagnaFromMoon === 8 && `${SIGN_NAMES[s.lagna]} rising is the 8th sign from ${poss(p.who)} Moon sign`,
+      ]),
+  },
+  {
+    id: 'annaprashana.tenth', events: ['annaprashana'], effect: 'reject', factor: 'lagna', layer: 'purana', refs: ['NP 56.27.332b-334'],
+    when: (s) => {
+      const g = inHouse(s, 10);
+      return g.length > 0 && `${names(g)} in the 10th house: the first feeding wants it empty`;
+    },
+  },
+  {
+    id: 'upanayana.beneficsDusthana', events: ['upanayana'], effect: 'avoid', factor: 'lagna', layer: 'purana', refs: ['NP 56.30.375-377'],
+    when: (s) => {
+      const g = BENEFICS.filter((x) => [6, 8, 12].includes(houseOf(s, x)));
+      return g.length > 0 && `${names(g)} in the 6th, 8th or 12th house`;
+    },
+  },
+  {
+    id: 'grihaArambha.maleficLagna', events: ['grihaArambha'], effect: 'reject', factor: 'lagna', layer: 'purana', refs: ['NP 56.36.576-578'],
+    when: (s) => {
+      const g = inHouse(s, 1, MALEFICS);
+      return g.length > 0 && `${names(g)} in the lagna: construction wants it free of malefics`;
+    },
+  },
+  {
+    id: 'karnavedha.jupiterRising', events: ['karnavedha'], effect: 'prefer', factor: 'lagna', layer: 'samhita', refs: ['BS 98.17'],
+    when: (s) => houseOf(s, 4) === 1 && 'Jupiter rising: named for ear-boring',
+  },
+  {
+    id: 'karnavedha.benefics311', events: ['karnavedha'], effect: 'prefer', factor: 'lagna', layer: 'samhita', refs: ['BS 98.17'], weight: 2,
+    when: (s) => {
+      const g = BENEFICS.filter((x) => [3, 11].includes(houseOf(s, x)));
+      return g.length > 0 && `${names(g)} in the 3rd or 11th house`;
+    },
+  },
+
+  // Godhuli: the evening lagna
+  {
+    id: 'marriage.godhuli', events: ['marriage'], effect: 'cancel', factor: 'lagna', layer: 'samhita', refs: ['BS 103.13', 'NP 56.34.512-513a'],
+    when: (s) => s.godhuli && 'Godhuli, the evening lagna: the tithi, nakshatra, yoga and karana need not be checked',
+    cancels: (h) => (h.effect === 'reject' || h.effect === 'avoid') && ['tithi', 'nakshatra', 'yoga', 'karana'].includes(h.factor),
+  },
+  {
+    id: 'marriage.godhuliGood', events: ['marriage'], effect: 'prefer', factor: 'lagna', layer: 'samhita', refs: ['BS 103.13'],
+    when: (s) => s.godhuli && 'Godhuli: the best hour for marriage',
+  },
+
+  // Jupiter and Venus
+  {
+    id: 'planet.set', events: ['marriage', 'upanayana', 'chudakarana', 'namakarana'], effect: 'reject', factor: 'planet', layer: 'purana', refs: ['NP 56.34.418-419', 'SS 9.6-9'],
+    when: (s, c) =>
+      (['Jupiter', 'Venus'] as const).map((g) => s.set[g] && { text: `${g} is set: too close to the Sun to be seen`, refs: [SET_REFS[c.event] ?? 'NP 56.34.418-419', 'SS 9.6-9'] }),
+  },
+  {
+    id: 'planet.youthAge', events: ['marriage'], effect: 'reject', factor: 'planet', layer: 'purana', refs: ['NP 56.34.418-419'],
+    when: (s) =>
+      (['Jupiter', 'Venus'] as const).flatMap((g) => [
+        s.infancy[g] && !s.set[g] && `${g} is in its infancy, just risen after setting`,
+        s.oldAge[g] && !s.set[g] && `${g} is in its old age, about to set`,
+      ]),
+  },
+
+  // Eclipses
+  {
+    id: 'eclipse.after', events: ['marriage'], effect: 'reject', factor: 'planet', layer: 'purana', refs: ['NP 56.34.423'],
+    when: (s) => (s.eclipseAfter === 'total' ? 'Within a week of a total eclipse seen here' : s.eclipseAfter === 'partial' ? 'Within three days of a partial eclipse seen here' : null),
+  },
+  {
+    id: 'eclipse.nakshatra', events: ['marriage'], effect: 'reject', factor: 'planet', layer: 'purana', refs: ['NP 56.34.472'],
+    when: (s) => s.eclipseNakshatra && `${nak(s.nakshatra)} was the nakshatra of an eclipse in the last six months`,
+  },
+
+  // Nakshatra faults caused by planets (marriage)
+  {
+    id: 'marriage.latta', events: ['marriage'], effect: 'reject', factor: 'planet', layer: 'purana', refs: ['NP 56.34.484b-485a'],
+    when: (s) =>
+      LATTA.filter(([g, kick]) => (s.naks[g] + kick + 27) % 27 === s.nakshatra).map(
+        ([g, kick]) => `${GRAHA_NAMES[g]} kicks ${nak(s.nakshatra)}, the ${ordinal(Math.abs(kick) + 1)} nakshatra ${kick > 0 ? 'ahead of' : 'behind'} it (latta)`,
+      ),
+  },
+  {
+    id: 'marriage.kruraSamyuta', events: ['marriage'], effect: 'reject', factor: 'planet', layer: 'purana', refs: ['NP 56.34.473-474'],
+    when: (s) => {
+      const g = MALEFICS.filter((x) => s.naks[x] === s.nakshatra);
+      return g.length > 0 && `${nak(s.nakshatra)} holds ${names(g)}: a nakshatra joined by a malefic`;
+    },
+  },
+
   // Personal: each person's birth Moon
   {
     id: 'personal.chandrashtama', events: 'all', effect: 'reject', factor: 'personal', layer: 'samhita', refs: ['BS 104.4', 'NP 56.34.460b-463a'],
-    when: (s) => s.people.map((p) => p.house === 8 && `The Moon is in the 8th from ${p.who}’s Moon sign (chandrashtama)`),
+    when: (s) => s.people.map((p) => p.house === 8 && `The Moon is in the 8th from ${poss(p.who)} Moon sign (chandrashtama)`),
   },
   {
     id: 'personal.chandraBala', events: 'all', effect: 'prefer', factor: 'personal', layer: 'samhita', refs: ['BS 104.4'],

@@ -9,13 +9,13 @@ import { findMuhurtaAction, getMuhurtaDayAction, getNatalMoonAction, type Muhurt
 import LocationAutocomplete from './LocationAutocomplete';
 import PanchangTimeline from './PanchangTimeline';
 import { NAKSHATRAS, TITHIS, YOGAS } from '@/lib/panchang';
-import { TARA_NAMES } from '@/lib/muhurta/tables';
+import { SIGN_NAMES, TARA_NAMES } from '@/lib/muhurta/tables';
 import { DIRECTIONS, EVENTS, EVENT_IDS, type Direction, type EventId } from '@/lib/muhurta/events';
 import { LAYER_LABEL, SOURCES } from '@/lib/muhurta/sources';
 import type { DayBand, DayOut, Grade, HitOut, MuhurtaResult, WindowOut } from '@/lib/muhurta/engine';
 
 interface Props {
-  data: { positions?: { name: string; longitude: number }[] } | null;
+  data: { positions?: { name: string; longitude: number }[]; lagna?: { longitude: number } | null } | null;
   lat: number;
   lon: number;
   ayanamsha: string;
@@ -47,6 +47,32 @@ const duration = (ms: number) => {
   const m = Math.round(ms / 60000);
   return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ''}`.trim() : `${m} min`;
 };
+
+/** A calendar file for one window (RFC 5545), built in the browser. */
+function downloadIcs(w: WindowOut, res: MuhurtaResult) {
+  const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const esc = (t: string) => t.replace(/\\/g, '\\\\').replace(/[,;]/g, (m) => `\\${m}`).replace(/\n/g, '\\n');
+  // Fold long lines at 73 characters, as the format asks
+  const fold = (line: string) => line.match(/.{1,73}/g)?.join('\r\n ') ?? line;
+  const cite = (h: HitOut) => `${h.text} (${h.refs.map((r) => r.ref).join(', ')})`;
+  const description = [
+    `${GRADES[w.grade].label}. Strongest stretch ${new Date(w.best.start).toLocaleTimeString('en-IN', { timeZone: res.tz, hour: 'numeric', minute: '2-digit' })} to ${new Date(w.best.end).toLocaleTimeString('en-IN', { timeZone: res.tz, hour: 'numeric', minute: '2-digit' })}.`,
+    ...w.best.reasons.map((h) => `+ ${cite(h)}`),
+    ...w.best.cautions.map((h) => `! ${cite(h)}`),
+    'From the Muhurta tab of Tara Nirnay.',
+  ].join('\n');
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tara Nirnay//Muhurta//EN', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
+    `UID:${w.start}-${res.event}@taranirnay.com`, `DTSTAMP:${stamp(Date.now())}`, `DTSTART:${stamp(w.start)}`, `DTEND:${stamp(w.end)}`,
+    `SUMMARY:${esc(`Muhurta: ${res.label}`)}`, `DESCRIPTION:${esc(description)}`, 'END:VEVENT', 'END:VCALENDAR',
+  ].map(fold);
+  const url = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `muhurta-${res.event}-${w.dayDate}.ics`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 function Refs({ hit }: { hit: HitOut }) {
   return (
@@ -91,7 +117,8 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha }: Props) {
   const [useChart, setUseChart] = useState(true);
   const [direction, setDirection] = useState<Direction | ''>('');
   const [strict, setStrict] = useState(false);
-  const [partner, setPartner] = useState<{ who: string; moonLon: number; nakshatra: string; sign: string } | null>(null);
+  const [months, setMonths] = useState<'solar' | 'lunar'>('solar');
+  const [partner, setPartner] = useState<{ who: string; moonLon: number; lagnaLon: number; nakshatra: string; sign: string; lagnaSign: string } | null>(null);
   const [form, setForm] = useState({ name: '', date: '', time: '', lat: NaN, lon: NaN });
   const [partnerError, setPartnerError] = useState('');
   const [result, setResult] = useState<{ key: string; data: MuhurtaResult | null } | null>(null);
@@ -100,16 +127,17 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha }: Props) {
 
   const ev = EVENTS[event];
   const natalMoonLon = data?.positions?.find((p) => p.name === 'Moon')?.longitude;
+  const natalLagnaLon = data?.lagna?.longitude;
   const people = useMemo(() => {
-    const list: { who: string; moonLon: number }[] = [];
-    if (useChart && Number.isFinite(natalMoonLon)) list.push({ who: 'you', moonLon: natalMoonLon as number });
-    if (ev.partner && partner) list.push({ who: partner.who, moonLon: partner.moonLon });
+    const list: { who: string; moonLon: number; lagnaLon?: number }[] = [];
+    if (useChart && Number.isFinite(natalMoonLon)) list.push({ who: 'you', moonLon: natalMoonLon as number, lagnaLon: Number.isFinite(natalLagnaLon) ? natalLagnaLon : undefined });
+    if (ev.partner && partner) list.push({ who: partner.who, moonLon: partner.moonLon, lagnaLon: partner.lagnaLon });
     return list;
-  }, [useChart, natalMoonLon, ev.partner, partner]);
+  }, [useChart, natalMoonLon, natalLagnaLon, ev.partner, partner]);
 
   const request: MuhurtaRequest = useMemo(
-    () => ({ event, date, days, lat: place.lat, lon: place.lon, ayanamsha, direction: ev.direction && direction ? direction : undefined, strict, people }),
-    [event, date, days, place.lat, place.lon, ayanamsha, ev.direction, direction, strict, people],
+    () => ({ event, date, days, lat: place.lat, lon: place.lon, ayanamsha, direction: ev.direction && direction ? direction : undefined, strict, months, people }),
+    [event, date, days, place.lat, place.lon, ayanamsha, ev.direction, direction, strict, months, people],
   );
   const requestKey = JSON.stringify(request);
   const res = result?.data ?? null;
@@ -195,12 +223,16 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha }: Props) {
         <div style={{ fontSize: '1.05rem', fontWeight: 600, margin: '0.35rem 0 0.15rem' }}>
           {f.time(w.start)} – {f.time(w.end)} <span style={{ fontSize: '0.8rem', fontWeight: 400, color: 'var(--text-muted)' }}>({duration(w.end - w.start)})</span>
         </div>
+        {/* The card is headed by the Vedic day, which runs to the next sunrise: name the calendar date of a window after midnight */}
+        {f.date(w.start) !== dayLabel(w.dayDate) && (
+          <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#b45309' }}>After midnight: on the calendar this is {f.date(w.start)}</div>
+        )}
         <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
           Strongest {f.time(b.start)} – {f.time(b.end)} · strength {b.score}
           {b.people.length > 0 && <> · Tara Nirnay weight {b.taraWeight}</>}
         </div>
         <div style={{ fontSize: '0.82rem', margin: '0.45rem 0 0.1rem' }}>
-          {TITHIS[b.tithi]} · {NAKSHATRAS[b.nakshatra]} · {YOGAS[b.yoga]} · {b.karanaName} · {b.muhurta.part === 'day' ? 'day' : 'night'} muhurta {b.muhurta.n} ({b.muhurta.deity}) · {b.month}
+          {TITHIS[b.tithi]} · {NAKSHATRAS[b.nakshatra]} · {YOGAS[b.yoga]} · {b.karanaName} · {b.muhurta.part === 'day' ? 'day' : 'night'} muhurta {b.muhurta.n} ({b.muhurta.deity}) · {SIGN_NAMES[b.lagna]} rising · {b.month} (lunar), {b.solarMonth} (solar)
         </div>
         {b.people.length > 0 && (
           <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
@@ -209,13 +241,14 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha }: Props) {
         )}
         <HitList hits={b.reasons} icon="✓" color="#16a34a" />
         <HitList hits={b.cautions} icon="!" color="#f59e0b" />
-        <button
-          type="button"
-          onClick={() => setSelectedDay(w.dayDate)}
-          style={{ marginTop: '0.6rem', ...input, cursor: 'pointer', fontSize: '0.8rem' }}
-        >
-          See this day on the timeline
-        </button>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.6rem' }}>
+          <button type="button" onClick={() => setSelectedDay(w.dayDate)} style={{ ...input, cursor: 'pointer', fontSize: '0.8rem' }}>
+            See this day on the timeline
+          </button>
+          <button type="button" onClick={() => res && downloadIcs(w, res)} style={{ ...input, cursor: 'pointer', fontSize: '0.8rem' }}>
+            Add to calendar (.ics)
+          </button>
+        </div>
       </div>
     );
   };
@@ -276,13 +309,20 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha }: Props) {
           <input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} />
           Strict: treat an unhelpful tara as a fault, not as “with remedy”
         </label>
+        <div>
+          <label htmlFor="muhurta-months" style={label}>Months for the month rules</label>
+          <select id="muhurta-months" value={months} onChange={(e) => setMonths(e.target.value as 'solar' | 'lunar')} style={{ ...input, width: '100%' }}>
+            <option value="solar">Solar: by the Sun’s sign, as most panchangs read them</option>
+            <option value="lunar">Lunar: the amanta month (Narada Purana 56.11)</option>
+          </select>
+        </div>
 
         {ev.partner && (
           <div style={{ gridColumn: '1 / -1', borderTop: '1px solid var(--border)', paddingTop: '0.75rem' }}>
             <span style={{ ...label, marginBottom: '0.5rem' }}>Partner (for both people’s tara and chandra bala)</span>
             {partner ? (
               <div style={{ fontSize: '0.88rem' }}>
-                {partner.who}: Moon in {partner.nakshatra} ({partner.sign}){' '}
+                {partner.who}: Moon in {partner.nakshatra} ({partner.sign}), {partner.lagnaSign} rising{' '}
                 <button type="button" onClick={() => setPartner(null)} style={{ ...input, cursor: 'pointer', fontSize: '0.78rem', marginLeft: '0.5rem' }}>Remove</button>
               </div>
             ) : (
@@ -400,10 +440,10 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha }: Props) {
               ))}
             </ul>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              The engine checks each stretch of time in which nothing changes: the five angas, the 30 muhurtas, visha ghati, gandanta and sankranti.
+              The engine checks each stretch of time in which nothing changes: the five angas, the 30 muhurtas, the lagna, the planets, visha ghati, gandanta, sankranti and eclipses.
               Faults the texts reject remove a window. Favourable features add strength by the Narada Purana’s order (tithi 1, weekday 2,
               nakshatra 3, yoga 4, karana 5, muhurta 6; Narada Purana 56.34.429-432). Rules from the later handbooks are marked “not yet checked”
-              until they are compared with a printed edition. Not checked yet: the lagna, Jupiter and Venus setting, and eclipses (next phase).
+              until they are compared with a printed edition. The lagna comes from the horizon geometry, Jupiter and Venus count as set by the Surya Siddhanta’s arcs of visibility, and eclipses are the ones seen at the place. Not checked yet: the lagna’s six divisions (shadvarga), the navamsha fault, and the vedha and ekargala diagrams.
             </p>
           </details>
 

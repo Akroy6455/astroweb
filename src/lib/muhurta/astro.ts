@@ -66,3 +66,58 @@ export const ayanamshaAt = (jd: number) => sweph.get_ayanamsa_ut(jd) as number;
 
 /** Sidereal sign (0 = Aries) of Jupiter. Jupiter turns retrograde, so callers sample it rather than solve for crossings. */
 export const jupiterSignAt = (jd: number) => Math.floor(norm360(body(jd, sweph.constants.SE_JUPITER).lon) / 30);
+
+// ---------------------------------------------------------------- the nine grahas
+
+export const GRAHAS = ['Sun', 'Moon', 'Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'] as const;
+export type Graha = (typeof GRAHAS)[number];
+const GRAHA_ID: Record<Exclude<Graha, 'Ketu'>, number> = {
+  Sun: sweph.constants.SE_SUN,
+  Moon: sweph.constants.SE_MOON,
+  Mars: sweph.constants.SE_MARS,
+  Mercury: sweph.constants.SE_MERCURY,
+  Jupiter: sweph.constants.SE_JUPITER,
+  Venus: sweph.constants.SE_VENUS,
+  Saturn: sweph.constants.SE_SATURN,
+  Rahu: sweph.constants.SE_MEAN_NODE, // the site's Rahu is the mean node
+};
+
+/** Sidereal longitude and daily speed of a graha (Ketu opposite Rahu). */
+export function grahaPosition(jd: number, g: Graha): { lon: number; speed: number } {
+  if (g === 'Ketu') {
+    const r = body(jd, GRAHA_ID.Rahu);
+    return { lon: norm360(r.lon + 180), speed: r.speed };
+  }
+  const p = body(jd, GRAHA_ID[g]);
+  return { lon: norm360(p.lon), speed: p.speed };
+}
+
+// ---------------------------------------------------------------- the horizon
+
+const RAD = Math.PI / 180;
+const EQUATORIAL = sweph.constants.SEFLG_SWIEPH | sweph.constants.SEFLG_EQUATORIAL;
+
+/** True obliquity of the ecliptic, degrees. */
+export const trueObliquity = (jd: number) => (sweph.calc_ut(jd, sweph.constants.SE_ECL_NUT, 0) as { data: number[] }).data[0];
+
+/** Local apparent sidereal time in degrees at east longitude lon. */
+export const localSiderealDeg = (jd: number, lon: number) => norm360((sweph.sidtime(jd) as number) * 15 + lon);
+
+/** Right ascension and declination (degrees, of date) of the Sun or a planet. */
+export function equatorialOf(jd: number, g: 'Sun' | 'Jupiter' | 'Venus'): { ra: number; dec: number } {
+  const d = (sweph.calc_ut(jd, GRAHA_ID[g], EQUATORIAL) as { data: number[] }).data;
+  return { ra: d[0], dec: d[1] };
+}
+
+/** Semi-diurnal arc (degrees) of a point at declination dec seen from latitude lat; clamped for circumpolar cases. */
+export function semiDiurnalArc(dec: number, lat: number): number {
+  const c = -Math.tan(lat * RAD) * Math.tan(dec * RAD);
+  return Math.acos(Math.max(-1, Math.min(1, c))) / RAD;
+}
+
+/** RA and declination of an ecliptic point (latitude 0) at tropical longitude lambda. */
+export function eclipticToEquatorial(lambda: number, eps: number): { ra: number; dec: number } {
+  const l = lambda * RAD;
+  const e = eps * RAD;
+  return { ra: norm360(Math.atan2(Math.sin(l) * Math.cos(e), Math.cos(l)) / RAD), dec: Math.asin(Math.sin(e) * Math.sin(l)) / RAD };
+}

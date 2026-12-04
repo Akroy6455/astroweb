@@ -227,8 +227,10 @@ export interface MuhurtaRequest {
   ayanamsha: string;
   direction?: string;
   strict?: boolean;
-  /** Birth Moons to check (tara and chandra bala), at most two */
-  people?: { who: string; moonLon: number }[];
+  /** Month rules by the Sun's sign ('solar', default) or by the amanta lunar month ('lunar') */
+  months?: string;
+  /** Birth Moons (and optionally ascendants) to check, at most two */
+  people?: { who: string; moonLon: number; lagnaLon?: number }[];
 }
 
 function muhurtaInput(req: MuhurtaRequest): MuhurtaInput {
@@ -236,7 +238,11 @@ function muhurtaInput(req: MuhurtaRequest): MuhurtaInput {
   const ayanamsha = typeof req.ayanamsha === 'string' ? req.ayanamsha.slice(0, 300) : 'Raman';
   const direction = DIRECTIONS.includes(req.direction as Direction) ? (req.direction as Direction) : undefined;
   const people = Array.isArray(req.people)
-    ? req.people.slice(0, 2).map((p) => ({ who: String(p?.who ?? 'you').slice(0, 40), moonLon: Number(p?.moonLon) }))
+    ? req.people.slice(0, 2).map((p) => ({
+        who: String(p?.who ?? 'you').slice(0, 40),
+        moonLon: Number(p?.moonLon),
+        lagnaLon: Number.isFinite(Number(p?.lagnaLon)) && p?.lagnaLon !== undefined ? Number(p.lagnaLon) : undefined,
+      }))
     : [];
   return {
     event: req.event,
@@ -248,6 +254,7 @@ function muhurtaInput(req: MuhurtaRequest): MuhurtaInput {
     setAyanamsha: (jd) => setAyanamshaMode(ayanamsha, jd),
     direction,
     strict: !!req.strict,
+    months: req.months === 'lunar' ? 'lunar' : 'solar',
     people,
   };
 }

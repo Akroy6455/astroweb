@@ -21,11 +21,20 @@ function state(over: Partial<MomentState> = {}): MomentState {
   return {
     start: 0, end: 1, tithi: 2, tithiSunrises: 1, karana: 1, karanaName: getKaranaName(1), nakshatra: 3, yoga: 3, yogaBad: false,
     moonSign: 1, vara: 4, dayDate: '2027-02-11', isDay: true, dayFraction: 0.25, muhurta: slot(),
-    month: { start: 0, end: 1, index: 10, name: 'Magha', adhika: false, kshayaAfter: false, ritu: 5 },
-    sunNakshatra: 21, sunSign: 9, ayana: 0, visha: false, gandanta: '', sankranti: false, jupiterSign: 2, people: [],
+    month: { start: 0, end: 1, index: 10, name: 'Magha', adhika: false, kshayaAfter: false, ritu: 5 }, solarMonth: 10,
+    sunNakshatra: 21, sunSign: 9, ayana: 0, visha: false, gandanta: '', sankranti: false, jupiterSign: 3, people: [],
+    // Virgo rising; Sun and Mercury in Capricorn, Moon in Taurus, Mars in Scorpio, Jupiter in Cancer, Venus in Sagittarius,
+    // Saturn in Gemini, Rahu in Aquarius, Ketu in Leo: the 7th and 8th are empty, no kartari, the Moon is alone, no latta
+    lagna: 5, lagnaGandanta: false, godhuli: false,
+    signs: [9, 1, 7, 9, 3, 8, 2, 10, 4],
+    naks: [21, 3, 17, 21, 7, 19, 5, 23, 9],
+    set: { Jupiter: false, Venus: false }, infancy: { Jupiter: false, Venus: false }, oldAge: { Jupiter: false, Venus: false },
+    eclipseAfter: '', eclipseNakshatra: false,
     ...over,
   };
 }
+const withSign = (g: number, sign: number) => state().signs.map((x, i) => (i === g ? sign : x));
+const withNak = (g: number, n: number) => state().naks.map((x, i) => (i === g ? n : x));
 
 function check(event: EventId, s: MomentState, ctx: Partial<RuleContext> = {}) {
   const c: RuleContext = { event, strict: false, ...ctx };
@@ -83,8 +92,12 @@ test('kshaya, vriddhi, sankranti and gandanta: rejected for major rites, a cauti
 });
 
 test('marriage: nakshatras, months, weekdays and the seasons of the texts', () => {
-  const r = (over: Partial<MomentState>) => check('marriage', state(over)).rejected;
+  const r = (over: Partial<MomentState>) => check('marriage', state(over), { months: 'lunar' }).rejected;
   assert.ok(r({ nakshatra: 5 }).includes('marriage.nakshatra'), 'Ardra is not a marriage nakshatra');
+  // Solar months (the default): the Sun in Sagittarius is Pausha, barred; the Sun in Aries is Vaishakha, allowed
+  assert.ok(check('marriage', state({ solarMonth: 9, sunSign: 8 })).rejected.includes('marriage.month'));
+  assert.ok(!check('marriage', state({ solarMonth: 1, sunSign: 0 })).rejected.includes('marriage.month'));
+  assert.ok(check('marriage', state({ solarMonth: 9, sunSign: 8 })).hits.find((h) => h.id === 'marriage.month')?.text.includes('solar month'));
   assert.ok(r({ vara: 2 }).includes('marriage.weekday'), 'Tuesday');
   assert.ok(r({ vara: 6 }).includes('marriage.weekday'), 'Saturday');
   assert.ok(r({ month: { ...state().month, index: 9, name: 'Pausha' } }).includes('marriage.month'), 'Pausha');
@@ -112,8 +125,8 @@ test('upanayana: first third of the day, study days, and the nakshatras counted 
   assert.ok(r({ dayFraction: 0.5 }).includes('upanayana.firstThird'));
   assert.ok(r({ tithi: 0 }).includes('upanayana.anadhyaya'), 'Pratipada is a non-study day');
   assert.ok(r({ tithi: 5 }).includes('upanayana.anadhyaya'), 'the 6th');
-  assert.ok(r({ people: [{ who: 'the child', tara: 0, house: 3, fromBirth: 10 }] }).includes('upanayana.fromBirth'));
-  assert.ok(r({ month: { ...state().month, index: 6, name: 'Ashvina' } }).includes('upanayana.month'));
+  assert.ok(r({ people: [{ who: 'the child', tara: 0, house: 3, fromBirth: 10, lagnaFromMoon: 1 }] }).includes('upanayana.fromBirth'));
+  assert.ok(check('upanayana', state({ month: { ...state().month, index: 6, name: 'Ashvina' } }), { months: 'lunar' }).rejected.includes('upanayana.month'));
 });
 
 test('travel: weekday and nakshatra direction bans; Abhijit lifts panchanga faults except going south', () => {
@@ -128,7 +141,7 @@ test('travel: weekday and nakshatra direction bans; Abhijit lifts panchanga faul
 });
 
 test('personal: chandrashtama rejects; a bad tara needs a remedy (rejected in strict mode); birth tara is fine for tonsure', () => {
-  const p = (tara: number, house: number) => [{ who: 'you', tara, house, fromBirth: tara + 1 }];
+  const p = (tara: number, house: number) => [{ who: 'you', tara, house, fromBirth: tara + 1, lagnaFromMoon: 1 }];
   assert.ok(check('general', state({ people: p(1, 8) })).rejected.includes('personal.chandrashtama'));
   const vipat = check('general', state({ people: p(2, 3) }));
   assert.equal(vipat.rejected.length, 0);
@@ -138,10 +151,70 @@ test('personal: chandrashtama rejects; a bad tara needs a remedy (rejected in st
   assert.ok(check('general', state({ people: p(0, 1) })).remedy, 'but not for other work');
 });
 
+test('marriage lagna faults: jamitra, Kujashtama, Venus in the 6th, the Moon in 6/8/12, kartari, the Moon with a planet', () => {
+  const r = (over: Partial<MomentState>) => check('marriage', state(over));
+  assert.ok(r({ signs: withSign(6, 11) }).rejected.includes('lagna.jamitra'), 'Saturn in Pisces is the 7th from Virgo');
+  const kuja = r({ signs: withSign(2, 0) });
+  assert.ok(kuja.rejected.includes('lagna.eighth'), 'Mars in Aries is the 8th from Virgo');
+  assert.ok(kuja.hits.find((h) => h.id === 'lagna.eighth')?.text.includes('Kujashtama'));
+  assert.ok(r({ signs: withSign(5, 10) }).rejected.includes('lagna.venusSixth'), 'Venus in Aquarius is the 6th');
+  assert.ok(r({ signs: withSign(1, 0), moonSign: 0 }).rejected.includes('lagna.moonDusthana'), 'the Moon in Aries is the 8th');
+  const hemmed = state().signs.map((x, i) => (i === 6 ? 4 : i === 2 ? 6 : x)); // Saturn in Leo (12th), Mars in Libra (2nd)
+  assert.ok(r({ signs: hemmed }).rejected.includes('lagna.kartari'));
+  assert.ok(r({ signs: withSign(3, 1) }).rejected.includes('lagna.moonWithPlanet'), 'Mercury with the Moon in Taurus');
+  assert.ok(r({}).hits.some((h) => h.id === 'lagna.marriageSign'), 'Virgo is a marriage lagna');
+});
+
+test('the 8th house: rejected for major rites, a caution for the rest; lagna gandanta likewise', () => {
+  assert.ok(check('grihaPravesha', state({ signs: withSign(4, 0) })).rejected.includes('lagna.eighth'), 'Jupiter in the 8th');
+  const minor = check('business', state({ signs: withSign(4, 0) }));
+  assert.equal(minor.rejected.length, 0);
+  assert.ok(minor.avoid);
+  assert.ok(check('marriage', state({ lagnaGandanta: true })).rejected.includes('lagna.gandanta'));
+  assert.ok(check('vehicle', state({ lagnaGandanta: true })).avoid);
+});
+
+test('Jupiter and Venus: set, infancy and old age bar marriage', () => {
+  assert.ok(check('marriage', state({ set: { Jupiter: true, Venus: false } })).rejected.includes('planet.set'));
+  assert.ok(check('chudakarana', state({ nakshatra: 4, vara: 5, set: { Jupiter: false, Venus: true } })).rejected.includes('planet.set'));
+  assert.ok(check('marriage', state({ infancy: { Jupiter: false, Venus: true } })).rejected.includes('planet.youthAge'));
+  assert.ok(check('marriage', state({ oldAge: { Jupiter: true, Venus: false } })).rejected.includes('planet.youthAge'));
+  assert.equal(check('business', state({ set: { Jupiter: true, Venus: true } })).rejected.length, 0, 'not a rule for business');
+});
+
+test('eclipses, latta and a malefic in the Moon’s nakshatra bar marriage', () => {
+  assert.ok(check('marriage', state({ eclipseAfter: 'total' })).rejected.includes('eclipse.after'));
+  assert.ok(check('marriage', state({ eclipseAfter: 'partial' })).rejected.includes('eclipse.after'));
+  assert.ok(check('marriage', state({ eclipseNakshatra: true })).rejected.includes('eclipse.nakshatra'));
+  // The Sun kicks the 12th nakshatra ahead: the Sun in P. Ashadha (19) kicks Rohini (3)
+  const latta = check('marriage', state({ naks: withNak(0, 19) }));
+  assert.ok(latta.rejected.includes('marriage.latta'));
+  assert.ok(latta.hits.find((h) => h.id === 'marriage.latta')?.text.includes('12th'));
+  assert.ok(check('marriage', state({ naks: withNak(6, 3) })).rejected.includes('marriage.kruraSamyuta'), 'Saturn in Rohini with the Moon');
+});
+
+test('Godhuli lifts the tithi, nakshatra, yoga and karana faults for marriage, but not the weekday or the planets', () => {
+  const ardra = { nakshatra: 5, godhuli: true };
+  assert.ok(!check('marriage', state(ardra)).rejected.includes('marriage.nakshatra'), 'Ardra is lifted at Godhuli');
+  assert.ok(!check('marriage', state({ ...ardra, karana: 7, karanaName: getKaranaName(7) })).rejected.includes('karana.vishti'), 'Vishti is lifted');
+  assert.ok(check('marriage', state({ ...ardra, vara: 2 })).rejected.includes('marriage.weekday'), 'Tuesday stays barred');
+  assert.ok(check('marriage', state({ ...ardra, set: { Jupiter: true, Venus: false } })).rejected.includes('planet.set'), 'a set Jupiter stays barred');
+  assert.ok(check('marriage', state({ nakshatra: 5 })).rejected.includes('marriage.nakshatra'), 'without Godhuli Ardra is barred');
+});
+
+test('the 8th sign from a partner’s birth lagna or Moon sign is barred for major rites', () => {
+  const person = (lagnaFromLagna?: number, lagnaFromMoon = 1) => [{ who: 'Asha', tara: 1, house: 3, fromBirth: 2, lagnaFromMoon, lagnaFromLagna }];
+  const a = check('marriage', state({ people: person(8) }));
+  assert.ok(a.rejected.includes('lagna.ashtama'));
+  assert.ok(a.hits.find((h) => h.id === 'lagna.ashtama')?.text.includes('Asha’s birth lagna'));
+  assert.ok(check('upanayana', state({ people: person(undefined, 8) })).rejected.includes('lagna.ashtama'));
+  assert.ok(check('general', state({ people: [{ who: 'you', tara: 1, house: 8, fromBirth: 2, lagnaFromMoon: 1 }] })).hits.find((h) => h.id === 'personal.chandrashtama')?.text.includes('your Moon sign'));
+});
+
 test('house construction needs a soft, fixed or light nakshatra and the right month', () => {
   assert.ok(check('grihaArambha', state({ nakshatra: 5 })).rejected.includes('nakshatra.classRequired'));
   assert.equal(NAKSHATRA_CLASS[3], 'fixed');
-  assert.ok(check('grihaArambha', state({ month: { ...state().month, index: 3, name: 'Ashadha' } })).rejected.includes('grihaArambha.month'));
+  assert.ok(check('grihaArambha', state({ month: { ...state().month, index: 3, name: 'Ashadha' } }), { months: 'lunar' }).rejected.includes('grihaArambha.month'));
   assert.ok(check('grihaArambha', state({ vara: 0 })).rejected.includes('grihaArambha.weekday'));
 });
 
@@ -181,7 +254,7 @@ test('a year of marriage dates: only the allowed months and weekdays, in under 3
   assert.ok(res.windows.length > 0);
   for (const w of res.windows) {
     assert.ok(![2, 6].includes(w.vara), 'no Tuesday or Saturday');
-    assert.ok(/^(Magha|Phalguna|Vaishakha|Jyeshtha|Kartika|Margashirsha)$/.test(w.best.month), `month ${w.best.month}`);
+    assert.ok(/^(Magha|Phalguna|Vaishakha|Jyeshtha|Kartika|Margashirsha)$/.test(w.best.solarMonth), `solar month ${w.best.solarMonth}`);
     assert.ok([3, 4, 9, 11, 12, 14, 16, 18, 20, 25, 26].includes(w.best.nakshatra));
   }
 });

@@ -7,11 +7,13 @@
 import tzlookup from 'tz-lookup';
 import { DateTime } from 'luxon';
 import { getKaranaName } from '../panchang';
-import { elongation, jupiterSignAt, moonLongitude, msToJd, sunLongitude, yogaAngle, ayanamshaAt } from './astro';
+import { elongation, moonLongitude, msToJd, siderealAscendant, sunLongitude, yogaAngle, ayanamshaAt } from './astro';
+import { godhuliSpans, lagnaGandantaSpans, risingSignSegments } from './lagna';
+import { localEclipses, sampledSegments, setSpans, youthAndAge, type Eclipse } from './planets';
 import { dayFrames, segments, type DayFrame, type Segment } from './timeline';
 import { lunarMonths, type LunarMonth } from './calendar';
 import { muhurtasForDay, type MuhurtaSlot } from './muhurtas';
-import { SIGN_NAMES, TARA_WEIGHTS, VISHA_GHATI, YOGA_AVOID, ayanaOfSunSign } from './tables';
+import { MONTH_NAMES, SIGN_NAMES, TARA_WEIGHTS, VISHA_GHATI, YOGA_AVOID, ayanaOfSunSign } from './tables';
 import { NAKSHATRAS } from '../panchang';
 import { EVENTS, isEventId, DIRECTIONS, type Direction, type EventId } from './events';
 import { evaluate, rulesFor, type Effect, type Hit, type MomentState, type PersonState, type RuleContext } from './rules';
@@ -24,7 +26,14 @@ export interface Person {
   who: string;
   /** Sidereal longitude of the birth Moon, with the same ayanamsha as the search */
   moonLon: number;
+  /** Sidereal longitude of the birth ascendant, for the 8th-from-lagna check (optional) */
+  lagnaLon?: number;
 }
+
+/** The grahas after the Sun and the Moon, in the GRAHAS order. */
+type SlowGraha = 'Mars' | 'Mercury' | 'Jupiter' | 'Venus' | 'Saturn' | 'Rahu' | 'Ketu';
+const SLOW: SlowGraha[] = ['Mars', 'Mercury', 'Jupiter', 'Venus', 'Saturn', 'Rahu', 'Ketu'];
+const DAY_MS = 86400000;
 
 export interface MuhurtaInput {
   event: EventId;
@@ -38,6 +47,8 @@ export interface MuhurtaInput {
   setAyanamsha: (jd: number) => void;
   direction?: Direction;
   strict?: boolean;
+  /** Month rules by the Sun’s sign (solar, default) or by the amanta lunar month */
+  months?: 'solar' | 'lunar';
   people?: Person[];
 }
 
@@ -69,8 +80,12 @@ export interface WindowOut {
     nakshatra: number;
     yoga: number;
     karanaName: string;
+    /** Rising sign, 0 = Aries */
+    lagna: number;
     muhurta: { n: number; part: 'day' | 'night'; deity: string };
     month: string;
+    /** Solar month from the Sun’s sign */
+    solarMonth: string;
     people: PersonState[];
     /** Average Tara Nirnay weight of the people's taras (1 when nobody is given) */
     taraWeight: number;
@@ -100,6 +115,7 @@ export interface MuhurtaResult {
   end: number;
   ayanamshaDeg: number;
   strict: boolean;
+  months: 'solar' | 'lunar';
   direction?: Direction;
   people: { who: string; nakshatra: string; sign: string }[];
   windows: WindowOut[];
@@ -131,7 +147,19 @@ interface Base {
   sunSign: Segment[];
   months: LunarMonth[];
   muhurtas: MuhurtaSlot[];
-  jupiter: Segment[];
+  lagna: Segment[];
+  lagnaGandanta: Span[];
+  godhuli: Span[];
+  grahaSign: Record<SlowGraha, Segment[]>;
+  grahaNakshatra: Record<SlowGraha, Segment[]>;
+  /** Jupiter and Venus set (invisible near the Sun), and their infancy and old age */
+  set: Record<'Jupiter' | 'Venus', Span[]>;
+  infancy: Record<'Jupiter' | 'Venus', Span[]>;
+  oldAge: Record<'Jupiter' | 'Venus', Span[]>;
+  /** Eclipses at the place from six months before the range */
+  eclipses: Eclipse[];
+  afterTotal: Span[];
+  afterPartial: Span[];
   visha: Span[];
   yogaBad: Span[];
   gandantaTithi: Span[];
@@ -168,7 +196,23 @@ function buildBase(date: string, days: number, lat: number, lon: number, tz: str
   const sunSign = segments(sunLongitude, 30, 12, jdStart, jdEnd);
   const months = lunarMonths(jdStart, jdEnd);
   const muhurtas = frames.flatMap(muhurtasForDay);
-  const jupiter = frames.map((f) => ({ start: f.sunrise, end: f.nextSunrise, index: jupiterSignAt(msToJd(f.sunrise)) }));
+  const lagna = risingSignSegments(jdStart, jdEnd, lat, lon);
+  const lagnaGandanta = lagnaGandantaSpans(lagna);
+  const godhuli = godhuliSpans(frames, lagna);
+  const grahaSign = {} as Record<SlowGraha, Segment[]>;
+  const grahaNakshatra = {} as Record<SlowGraha, Segment[]>;
+  for (const g of SLOW) {
+    grahaSign[g] = sampledSegments(g, 30, 12, jdStart, jdEnd);
+    grahaNakshatra[g] = sampledSegments(g, 360 / 27, 27, jdStart, jdEnd);
+  }
+  // A month on each side, so infancy and old age reaching into the range are seen
+  const set = { Jupiter: setSpans('Jupiter', jdStart - 30, jdEnd + 30, lat), Venus: setSpans('Venus', jdStart - 30, jdEnd + 30, lat) };
+  const ages = { Jupiter: youthAndAge(set.Jupiter, 'Jupiter'), Venus: youthAndAge(set.Venus, 'Venus') };
+  // Eclipses from six months before the range: their nakshatras stay barred that long (NP 56.34.472)
+  const eclipses = localEclipses(jdStart - 190, jdEnd, lat, lon);
+  // A week after a total eclipse, three days after a partial one (NP 56.34.423)
+  const afterTotal = eclipses.filter((e) => e.total).map((e) => ({ start: e.start, end: e.max + 7 * DAY_MS }));
+  const afterPartial = eclipses.filter((e) => !e.total).map((e) => ({ start: e.start, end: e.max + 3 * DAY_MS }));
 
   // Visha ghati: 4 ghatikas from the listed ghatika, scaled to the nakshatra's real length (NP 56.34.464b-468)
   const visha = nakshatra.map((s) => {
@@ -201,7 +245,10 @@ function buildBase(date: string, days: number, lat: number, lon: number, tz: str
 
   const base: Base = {
     tz, start, end, ayanamshaDeg: ayanamshaAt(jdStart), frames, tithi, tithiSunrises, karana, nakshatra, yoga, moonSign,
-    sunNakshatra, sunSign, months, muhurtas, jupiter, visha, yogaBad, gandantaTithi, gandantaNakshatra, sankranti,
+    sunNakshatra, sunSign, months, muhurtas, lagna, lagnaGandanta, godhuli, grahaSign, grahaNakshatra, set,
+    infancy: { Jupiter: ages.Jupiter.infancy, Venus: ages.Venus.infancy },
+    oldAge: { Jupiter: ages.Jupiter.oldAge, Venus: ages.Venus.oldAge },
+    eclipses, afterTotal, afterPartial, visha, yogaBad, gandantaTithi, gandantaNakshatra, sankranti,
   };
   baseCache.set(key, base);
   if (baseCache.size > 12) baseCache.delete(baseCache.keys().next().value as string);
@@ -233,7 +280,12 @@ function boundaries(b: Base): number[] {
   const add = (t: number) => {
     if (t > b.start && t < b.end) set.add(Math.round(t));
   };
-  const lists: Span[][] = [b.tithi, b.karana, b.nakshatra, b.yoga, b.moonSign, b.sunNakshatra, b.sunSign, b.months, b.muhurtas, b.jupiter, b.visha, b.yogaBad, b.gandantaTithi, b.gandantaNakshatra, b.sankranti];
+  const lists: Span[][] = [
+    b.tithi, b.karana, b.nakshatra, b.yoga, b.moonSign, b.sunNakshatra, b.sunSign, b.months, b.muhurtas,
+    b.lagna, b.lagnaGandanta, b.godhuli, ...SLOW.map((g) => b.grahaSign[g]), ...SLOW.map((g) => b.grahaNakshatra[g]),
+    b.set.Jupiter, b.set.Venus, b.infancy.Jupiter, b.infancy.Venus, b.oldAge.Jupiter, b.oldAge.Venus, b.afterTotal, b.afterPartial,
+    b.visha, b.yogaBad, b.gandantaTithi, b.gandantaNakshatra, b.sankranti,
+  ];
   for (const list of lists) for (const s of list) {
     add(s.start);
     add(s.end);
@@ -254,18 +306,32 @@ function states(b: Base, people: Person[]): MomentState[] {
     sunSign: cursor(b.sunSign),
     month: cursor(b.months),
     muhurta: cursor(b.muhurtas),
-    jupiter: cursor(b.jupiter),
+    lagna: cursor(b.lagna),
   };
+  const signAt = SLOW.map((g) => cursor(b.grahaSign[g]));
+  const nakAt = SLOW.map((g) => cursor(b.grahaNakshatra[g]));
   const isIn = {
     visha: inside(b.visha),
     yogaBad: inside(b.yogaBad),
     gandantaTithi: inside(b.gandantaTithi),
     gandantaNakshatra: inside(b.gandantaNakshatra),
     sankranti: inside(b.sankranti),
+    lagnaGandanta: inside(b.lagnaGandanta),
+    godhuli: inside(b.godhuli),
+    setJupiter: inside(b.set.Jupiter),
+    setVenus: inside(b.set.Venus),
+    infancyJupiter: inside(b.infancy.Jupiter),
+    infancyVenus: inside(b.infancy.Venus),
+    oldAgeJupiter: inside(b.oldAge.Jupiter),
+    oldAgeVenus: inside(b.oldAge.Venus),
+    afterTotal: inside(b.afterTotal),
+    afterPartial: inside(b.afterPartial),
   };
+  const norm = (x: number) => ((x % 360) + 360) % 360;
   const natal = people.map((p) => {
-    const lon = ((p.moonLon % 360) + 360) % 360;
-    return { who: p.who, nak: Math.floor(lon / (360 / 27)), sign: Math.floor(lon / 30) };
+    const lon = norm(p.moonLon);
+    const lagna = Number.isFinite(p.lagnaLon) ? Math.floor(norm(p.lagnaLon as number) / 30) : undefined;
+    return { who: p.who, nak: Math.floor(lon / (360 / 27)), sign: Math.floor(lon / 30), lagna };
   });
 
   const out: MomentState[] = [];
@@ -283,6 +349,12 @@ function states(b: Base, people: Person[]): MomentState[] {
     const isDay = muhurta.part === 'day';
     const gt = isIn.gandantaTithi(m);
     const gn = isIn.gandantaNakshatra(m);
+    const sunNakshatra = b.sunNakshatra[at.sunNakshatra(m)].index;
+    const lagna = b.lagna[at.lagna(m)].index;
+    const signs = [sunSign, moonSign, ...SLOW.map((g, i) => b.grahaSign[g][signAt[i](m)].index)];
+    const naks = [sunNakshatra, nakshatra, ...SLOW.map((g, i) => b.grahaNakshatra[g][nakAt[i](m)].index)];
+    const total = isIn.afterTotal(m);
+    const partial = isIn.afterPartial(m);
     out.push({
       start,
       end,
@@ -300,16 +372,34 @@ function states(b: Base, people: Person[]): MomentState[] {
       dayFraction: isDay ? (m - frame.sunrise) / (frame.sunset - frame.sunrise) : 0,
       muhurta,
       month: b.months[at.month(m)],
-      sunNakshatra: b.sunNakshatra[at.sunNakshatra(m)].index,
+      solarMonth: (sunSign + 1) % 12,
+      sunNakshatra,
       sunSign,
       ayana: ayanaOfSunSign(sunSign),
       visha: isIn.visha(m),
       gandanta: gt ? 'tithi' : gn ? 'nakshatra' : '',
       sankranti: isIn.sankranti(m),
-      jupiterSign: b.jupiter[at.jupiter(m)].index,
+      jupiterSign: signs[4],
+      lagna,
+      lagnaGandanta: isIn.lagnaGandanta(m),
+      godhuli: isIn.godhuli(m),
+      signs,
+      naks,
+      set: { Jupiter: isIn.setJupiter(m), Venus: isIn.setVenus(m) },
+      infancy: { Jupiter: isIn.infancyJupiter(m), Venus: isIn.infancyVenus(m) },
+      oldAge: { Jupiter: isIn.oldAgeJupiter(m), Venus: isIn.oldAgeVenus(m) },
+      eclipseAfter: total ? 'total' : partial ? 'partial' : '',
+      eclipseNakshatra: b.eclipses.some((e) => e.max <= m && m - e.max <= 183 * DAY_MS && e.nakshatra === nakshatra),
       people: natal.map((p) => {
         const fromBirth = ((nakshatra - p.nak + 27) % 27) + 1;
-        return { who: p.who, tara: (fromBirth - 1) % 9, house: ((moonSign - p.sign + 12) % 12) + 1, fromBirth };
+        return {
+          who: p.who,
+          tara: (fromBirth - 1) % 9,
+          house: ((moonSign - p.sign + 12) % 12) + 1,
+          fromBirth,
+          lagnaFromMoon: ((lagna - p.sign + 12) % 12) + 1,
+          lagnaFromLagna: p.lagna === undefined ? undefined : ((lagna - p.lagna + 12) % 12) + 1,
+        };
       }),
     });
   }
@@ -343,8 +433,11 @@ function validate(input: MuhurtaInput) {
   if (!Number.isInteger(input.days) || input.days < 1 || input.days > MAX_DAYS) throw new Error(`days must be 1 to ${MAX_DAYS}`);
   if (!Number.isFinite(input.lat) || Math.abs(input.lat) > 90) throw new Error('lat must be between -90 and 90');
   if (!Number.isFinite(input.lon) || Math.abs(input.lon) > 180) throw new Error('lon must be between -180 and 180');
+  if (input.months !== undefined && input.months !== 'solar' && input.months !== 'lunar') throw new Error('months must be solar or lunar');
   if (input.direction !== undefined && !DIRECTIONS.includes(input.direction)) throw new Error('direction must be east, south, west or north');
-  if ((input.people ?? []).length > 2 || (input.people ?? []).some((p) => !Number.isFinite(p.moonLon))) throw new Error('up to two people, each with a birth Moon longitude');
+  if ((input.people ?? []).length > 2 || (input.people ?? []).some((p) => !Number.isFinite(p.moonLon) || (p.lagnaLon !== undefined && !Number.isFinite(p.lagnaLon)))) {
+    throw new Error('up to two people, each with a birth Moon longitude (and optionally a birth ascendant)');
+  }
 }
 
 interface Stretch {
@@ -359,7 +452,7 @@ function graded(input: MuhurtaInput): { base: Base; stretches: Stretch[] } {
   const tz = input.tz || tzlookup(input.lat, input.lon);
   const base = buildBase(input.date, input.days, input.lat, input.lon, tz, input.ayanamshaKey, input.setAyanamsha);
   const rules = rulesFor(input.event);
-  const ctx: RuleContext = { event: input.event, direction: input.direction, strict: !!input.strict };
+  const ctx: RuleContext = { event: input.event, direction: input.direction, strict: !!input.strict, months: input.months ?? 'solar' };
   const stretches = states(base, input.people ?? []).map((s) => {
     const hits = evaluate(s, ctx, rules);
     return { s, hits, ...gradeOf(hits, ctx.strict) };
@@ -451,8 +544,10 @@ export function findMuhurta(input: MuhurtaInput, maxWindows = 24): MuhurtaResult
         nakshatra: s.nakshatra,
         yoga: s.yoga,
         karanaName: s.karanaName,
+        lagna: s.lagna,
         muhurta: { n: s.muhurta.n, part: s.muhurta.part, deity: s.muhurta.deity },
         month: s.month.name,
+        solarMonth: MONTH_NAMES[s.solarMonth],
         people: s.people,
         taraWeight: Math.round(taraWeight(s.people) * 100) / 100,
         reasons: r.best.hits.filter((h) => h.effect === 'prefer' || h.effect === 'cancel').map(hitOut),
@@ -476,6 +571,7 @@ export function findMuhurta(input: MuhurtaInput, maxWindows = 24): MuhurtaResult
     end: base.end,
     ayanamshaDeg: base.ayanamshaDeg,
     strict: !!input.strict,
+    months: input.months ?? 'solar',
     direction: input.direction,
     people: (input.people ?? []).map((p) => {
       const lon = ((p.moonLon % 360) + 360) % 360;
@@ -497,12 +593,26 @@ export function natalMoon(date: string, time: string, lat: number, lon: number, 
   const jd = msToJd(birth.toMillis());
   setAyanamsha(jd);
   const moonLon = moonLongitude(jd).a;
-  return { moonLon, nakshatra: NAKSHATRAS[Math.floor(moonLon / (360 / 27))], sign: SIGN_NAMES[Math.floor(moonLon / 30)] };
+  const lagnaLon = siderealAscendant(jd, Math.max(-65, Math.min(65, lat)), lon);
+  return {
+    moonLon,
+    lagnaLon,
+    nakshatra: NAKSHATRAS[Math.floor(moonLon / (360 / 27))],
+    sign: SIGN_NAMES[Math.floor(moonLon / 30)],
+    lagnaSign: SIGN_NAMES[Math.floor(lagnaLon / 30)],
+  };
 }
 
 /** Every stretch with its grade and the ids of the rules that fired (for tests and checks). */
 export function muhurtaStretches(input: MuhurtaInput) {
-  return graded(input).stretches.map((st) => ({ start: st.s.start, end: st.s.end, grade: st.grade, score: st.score, ids: st.hits.map((h) => h.id) }));
+  return graded(input).stretches.map((st) => ({
+    start: st.s.start,
+    end: st.s.end,
+    grade: st.grade,
+    score: st.score,
+    ids: st.hits.map((h) => h.id),
+    hits: st.hits.map((h) => ({ id: h.id, effect: h.effect, factor: h.factor })),
+  }));
 }
 
 export interface DayBand {
