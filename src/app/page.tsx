@@ -180,8 +180,9 @@ export default function Home() {
         data.yogaState, 
         data.positions, 
         alSignIndex, 
-        data.awasthas, 
-        ndsWeights
+        data.awasthas,
+        ndsWeights,
+        data.shadbala
       );
     } catch (e) {
       console.error('Failed to regenerate NDS series:', e);

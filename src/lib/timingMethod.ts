@@ -20,6 +20,7 @@ export function describeTimingMethod() {
     baseDashaScore: {
       description:
         'Net Dasha Score of the running dasha: each dasha lord is scored from lordship, dignity, mutual placement of MD and AD lords, Arudha Lagna relation, Navamsha, awasthas, the dasha pravesh chart and advanced rules (combustion, Kendradhipati, Badhaka, Navtara...). ' +
+        `Shadbala: an MD or AD lord whose Shadbala is below 100% of its required rupas loses ${w.shadbalaPoints} points, above 100% gains ${w.shadbalaPoints} (Rahu and Ketu follow their dispositor). ` +
         'The lords are combined by weight, then expressed as a percentage of the maximum possible.',
       lordWeights: { mahadasha: `${w.mdWeightPercentage}%`, antardasha: `${w.adWeightPercentage}%`, pratyantardasha: `${w.pdWeightPercentage}%` },
     },

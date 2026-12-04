@@ -1028,6 +1028,37 @@ export default function TaraNirnaySettings({ weights, onSave, savedProfiles, onS
             </div>
           </div>
 
+          {/* SHADBALA TUNING */}
+          <div style={{ marginBottom: '2rem' }}>
+            <h4 style={{ margin: '0 0 1rem 0', fontSize: '1rem', color: 'var(--primary)', borderBottom: '1px solid var(--border)', paddingBottom: '0.5rem' }}>
+              Shadbala Tuning (MD/AD)
+            </h4>
+            <div style={{ background: 'var(--bg)', padding: '1rem', borderRadius: '8px', border: '1px solid var(--border)', maxWidth: '520px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                <label htmlFor="tn-shadbala-points" style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--foreground)' }}>
+                  Shadbala Points
+                </label>
+                <span style={{ fontSize: '0.9rem', color: 'var(--primary)', fontWeight: 600 }}>
+                  {localWeights.shadbalaPoints ?? 100}
+                </span>
+              </div>
+              <input
+                type="range"
+                id="tn-shadbala-points"
+                aria-describedby="tn-shadbala-points-desc"
+                min="0"
+                max="300"
+                step="5"
+                value={localWeights.shadbalaPoints ?? 100}
+                onChange={(e) => setLocalWeights(prev => ({ ...prev, shadbalaPoints: parseInt(e.target.value, 10) }))}
+                style={{ width: '100%', accentColor: 'var(--primary)' }}
+              />
+              <div id="tn-shadbala-points-desc" style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.5rem', lineHeight: 1.4 }}>
+                When an MD or AD lord&apos;s Shadbala is below 100% of its required rupas (Strength tab), these points are taken away in its MD/AD; above 100%, they are added. Rahu and Ketu have no Shadbala and follow their dispositor. 0 turns this off.
+              </div>
+            </div>
+          </div>
+
           {/* NAVTARA POINTS */}
           <div style={{ 
             marginBottom: '2rem',

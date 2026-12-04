@@ -759,7 +759,7 @@ export function calculateTaraNirnayData(chartData: any, customWeights?: any) {
 
   let dashaTimeSeries: any[] = [];
   try {
-    dashaTimeSeries = generateDashaTimeSeries(dasha, localYogaState, positions, alSignIndex, awasthas, weights);
+    dashaTimeSeries = generateDashaTimeSeries(dasha, localYogaState, positions, alSignIndex, awasthas, weights, chartData.shadbala);
   } catch (e) {
     console.warn('NDS time series generation failed:', e);
   }

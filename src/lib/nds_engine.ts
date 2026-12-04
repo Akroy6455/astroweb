@@ -60,6 +60,8 @@ export interface NDSWeights {
   advancedBadhakaWithNodePoints?: number;
   advancedDhrishtiMultiplier?: number;
   rahuKetuMoonConjunct?: number;
+  /** Points taken from an MD/AD lord whose Shadbala is below 100% of its required rupas, added when above. Unset = 100. */
+  shadbalaPoints?: number;
   version?: number;
   timingOptions?: TimingOptions;
   customQuestions?: CustomQuestion[];
@@ -192,6 +194,7 @@ export const DEFAULT_NDS_WEIGHTS: NDSWeights = {
   advancedBadhakaPoints: -80,
   advancedBadhakaWithNodePoints: -80,
   advancedDhrishtiMultiplier: 1.0,
+  shadbalaPoints: 100,
   version: 4,
   dashaNavtaraBasePoint: 'Moon',
   lordshipBaseAscendant: 'Lagna',
@@ -516,6 +519,31 @@ export interface NDSResult {
     awasthaModifiers: number;
     praveshOffset: number;
     advancedRules?: number;
+    shadbala?: number;
+  };
+}
+
+/** Each planet's Shadbala, as calculateShadbala returns it (only these two fields are read). */
+export type ShadbalaStrengths = Record<string, { totalRupas: number; requiredRupas: number } | undefined>;
+
+/**
+ * Shadbala tuning for an MD or AD lord: Shadbala below 100% of the planet's required rupas
+ * (BPHS ch. 27 minimums) takes `shadbalaPoints` (default 100) away; above 100% adds them.
+ * Rahu and Ketu have no Shadbala (they take half their dispositor's score, which carries it).
+ */
+export function getShadbalaModifier(planet: Planet, shadbala: ShadbalaStrengths | undefined, w: NDSWeights, dashaLevel?: 'MD' | 'AD' | 'PD'): { score: number, conditions: AppliedCondition[] } {
+  const none = { score: 0, conditions: [] };
+  if (dashaLevel !== 'MD' && dashaLevel !== 'AD') return none;
+  if (w.disabledParams?.shadbalaPoints) return none;
+  const points = w.shadbalaPoints ?? 100;
+  const sb = shadbala?.[planet];
+  if (!points || !sb || !(sb.requiredRupas > 0) || sb.totalRupas === sb.requiredRupas) return none;
+  const strong = sb.totalRupas > sb.requiredRupas;
+  const pct = Math.round((sb.totalRupas / sb.requiredRupas) * 100);
+  const value = strong ? points : -points;
+  return {
+    score: value,
+    conditions: [{ key: 'shadbalaPoints', name: `Shadbala ${pct}% (${strong ? 'above' : 'below'} 100%) as ${dashaLevel} lord`, value }],
   };
 }
 
@@ -1682,7 +1710,8 @@ export function calculateNDS(
   mdLord?: Planet,
   praveshData?: any,
   isDispositorCall: boolean = false,
-  dashaLevel?: 'MD' | 'AD' | 'PD'
+  dashaLevel?: 'MD' | 'AD' | 'PD',
+  shadbala?: ShadbalaStrengths
 ): NDSResult {
   const base = getBaseLordshipScore(planet, yogaState, weights);
   const dignity = getDignityScore(planet, yogaState, positions, weights);
@@ -1692,6 +1721,7 @@ export function calculateNDS(
   const awastha = getAwasthaModifiers(planet, awasthasData, weights);
   const pravesh = getPraveshOffset(planet, praveshData, weights);
   const advanced = getAdvancedModifiers(planet, positions, weights, dashaLevel, yogaState);
+  const strength = getShadbalaModifier(planet, shadbala, weights, dashaLevel);
 
   const allConditions = [
     ...base.conditions,
@@ -1701,16 +1731,17 @@ export function calculateNDS(
     ...navamsha.conditions,
     ...awastha.conditions,
     ...pravesh.conditions,
-    ...advanced.conditions
+    ...advanced.conditions,
+    ...strength.conditions
   ].filter(c => c.value !== 0);
 
-  let netScore = base.score + dignity.score + mutual.score + arudha.score + navamsha.score + awastha.score + pravesh.score + advanced.score;
+  let netScore = base.score + dignity.score + mutual.score + arudha.score + navamsha.score + awastha.score + pravesh.score + advanced.score + strength.score;
 
   if (!isDispositorCall && (planet === 'Rahu' || planet === 'Ketu')) {
     const nodeHouse = yogaState.planets[planet].house;
     const dispositor = yogaState.houses[nodeHouse].lord;
     if (dispositor && dispositor !== 'Rahu' && dispositor !== 'Ketu') {
-      const dispositorResult = calculateNDS(dispositor, yogaState, positions, alSignIndex, awasthasData, weights, mdLord, praveshData, true, dashaLevel);
+      const dispositorResult = calculateNDS(dispositor, yogaState, positions, alSignIndex, awasthasData, weights, mdLord, praveshData, true, dashaLevel, shadbala);
       const addedScore = Math.round(dispositorResult.netScore * 0.5);
       allConditions.push({
         key: 'dispositorScore' as keyof NDSWeights,
@@ -1742,6 +1773,7 @@ export function calculateNDS(
       awasthaModifiers: awastha.score,
       praveshOffset: pravesh.score,
       advancedRules: advanced.score,
+      shadbala: strength.score,
     },
   };
 }
@@ -1758,18 +1790,19 @@ export function generateDashaTimeSeries(
   positions: any[],
   alSignIndex: number,
   awasthasData: any,
-  weights: NDSWeights = DEFAULT_NDS_WEIGHTS
+  weights: NDSWeights = DEFAULT_NDS_WEIGHTS,
+  shadbala?: ShadbalaStrengths
 ): DashaTimePoint[] {
   const points: DashaTimePoint[] = [];
 
   for (const md of dashas) {
     const mdPlanet = md.planet as Planet;
-    const mdResult = calculateNDS(mdPlanet, yogaState, positions, alSignIndex, awasthasData, weights, undefined, md.pravesh, false, 'MD');
+    const mdResult = calculateNDS(mdPlanet, yogaState, positions, alSignIndex, awasthasData, weights, undefined, md.pravesh, false, 'MD', shadbala);
     const adPeriods = md.subPeriods ?? [];
 
     for (const ad of adPeriods) {
       const adPlanet = ad.planet as Planet;
-      const adResult = calculateNDS(adPlanet, yogaState, positions, alSignIndex, awasthasData, weights, mdPlanet, ad.pravesh, false, 'AD');
+      const adResult = calculateNDS(adPlanet, yogaState, positions, alSignIndex, awasthasData, weights, mdPlanet, ad.pravesh, false, 'AD', shadbala);
 
       // Fallback weights if missing
       const rawMdW = weights.mdWeightPercentage ?? 50;
