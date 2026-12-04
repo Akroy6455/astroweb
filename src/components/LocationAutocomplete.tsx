@@ -18,9 +18,13 @@ interface City {
 interface LocationProps {
   onSelect: (lat: number, lon: number, ianaTz: string, label: string) => void;
   defaultLabel?: string;
+  /** Visible label; defaults to the birth form's "Birth Location" */
+  label?: string;
+  /** Id of the text box; give every extra instance on a page its own */
+  inputId?: string;
 }
 
-export default function LocationAutocomplete({ onSelect, defaultLabel = '' }: LocationProps) {
+export default function LocationAutocomplete({ onSelect, defaultLabel = '', label, inputId = 'birth-location' }: LocationProps) {
   const { t } = useLanguage();
   const [query, setQuery] = useState(defaultLabel);
   const [results, setResults] = useState<City[]>([]);
@@ -104,13 +108,13 @@ export default function LocationAutocomplete({ onSelect, defaultLabel = '' }: Lo
 
   return (
     <div ref={wrapperRef} style={{ position: 'relative', flex: '1 1 250px' }}>
-      <label htmlFor="birth-location" style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.9rem', color: 'var(--primary)', fontWeight: 600 }}>{t('form.location')}</label>
+      <label htmlFor={inputId} style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.9rem', color: 'var(--primary)', fontWeight: 600 }}>{label ?? t('form.location')}</label>
       <div style={{ position: 'relative', display: 'flex' }}>
         <div style={{ position: 'absolute', left: '10px', top: '10px', color: 'var(--text-muted)' }}>
           <Search size={18} />
         </div>
         <input
-          id="birth-location"
+          id={inputId}
           type="text"
           value={query}
           onChange={(e) => {

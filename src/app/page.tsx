@@ -35,8 +35,9 @@ import TaraNirnaySettings from '@/components/TaraNirnaySettings';
 import { generateDashaTimeSeries, DEFAULT_NDS_WEIGHTS, NDSWeights } from '@/lib/nds_engine';
 import { DashaTab } from '@/components/DashaTab';
 import PanchangTab from '@/components/PanchangTab';
+import MuhurtaTab from '@/components/MuhurtaTab';
 import { getVargaDevta, getDivisionalSign, getDivSignName, getD60Nature } from '@/lib/vargaDevtas';
-import { Settings, Save, LayoutTemplate, Grid3X3, BarChart, Clock, Moon, Sparkles, Database, TrendingUp, List, X, Trash2 } from 'lucide-react';
+import { Settings, Save, LayoutTemplate, Grid3X3, BarChart, Clock, Moon, Sparkles, Database, TrendingUp, List, X, Trash2, CalendarCheck } from 'lucide-react';
 import type { calculateChart } from '@/lib/astrology';
 import type { PlanetPosition } from '@/lib/yoga_engine/types';
 import LocationAutocomplete from '@/components/LocationAutocomplete';
@@ -126,7 +127,7 @@ export default function Home() {
   const [data, setData] = useState<ChartData | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState<'D1' | 'Panchang' | 'Divisional' | 'Chakra' | 'Ashtakavarga' | 'Strength' | 'Transit' | 'Awasthas' | 'Dasha' | 'TaraNirnay' | 'Uttar' | 'Yog' | 'JsonData'>('D1');
+  const [activeTab, setActiveTab] = useState<'D1' | 'Panchang' | 'Muhurta' | 'Divisional' | 'Chakra' | 'Ashtakavarga' | 'Strength' | 'Transit' | 'Awasthas' | 'Dasha' | 'TaraNirnay' | 'Uttar' | 'Yog' | 'JsonData'>('D1');
   const [isPrinting, setIsPrinting] = useState(false);
   const [savedProfiles, setSavedProfiles] = useState<SavedProfile[]>([]);
   const [savedTuningSettings, setSavedTuningSettings] = useState<{name: string, weights: NDSWeights}[]>([]);
@@ -1081,6 +1082,7 @@ export default function Home() {
           <div className="glass-card" style={{ padding: '0.5rem 1rem', display: 'flex', flexDirection: 'row', gap: '0.5rem', overflowX: 'auto', whiteSpace: 'nowrap', scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             <button className={activeTab === 'D1' ? 'tab active' : 'tab'} onClick={() => setActiveTab('D1')}><LayoutTemplate size={18} /> Charts</button>
             <button className={activeTab === 'Panchang' ? 'tab active' : 'tab'} onClick={() => setActiveTab('Panchang')}><Clock size={18} /> {t('tabs.panchang')}</button>
+            <button className={activeTab === 'Muhurta' ? 'tab active' : 'tab'} onClick={() => setActiveTab('Muhurta')}><CalendarCheck size={18} /> {t('tabs.muhurta')}</button>
             <button className={activeTab === 'TaraNirnay' ? 'tab active' : 'tab'} onClick={() => setActiveTab('TaraNirnay')}><TrendingUp size={18} /> {t('tabs.taraNirnay')}</button>
             <button className={activeTab === 'Ashtakavarga' ? 'tab active' : 'tab'} onClick={() => setActiveTab('Ashtakavarga')}><Grid3X3 size={18} /> {t('tabs.ashtakavarga')}</button>
             <button className={activeTab === 'Strength' ? 'tab active' : 'tab'} onClick={() => setActiveTab('Strength')}><BarChart size={18} /> {t('tabs.strength')}</button>
@@ -1317,6 +1319,11 @@ export default function Home() {
                 <div className={isPrinting ? 'print-section' : ''}>
                   {isPrinting && <h2 className="print-only-heading">Panchang</h2>}
                   <PanchangTab data={data} lat={formLocation.lat} lon={formLocation.lon} ayanamsha={JSON.stringify(ayanamsha)} />
+                </div>
+              )}
+              {activeTab === 'Muhurta' && (
+                <div>
+                  <MuhurtaTab data={data} lat={formLocation.lat} lon={formLocation.lon} ayanamsha={JSON.stringify(ayanamsha)} />
                 </div>
               )}
               

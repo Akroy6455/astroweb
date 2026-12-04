@@ -1,6 +1,6 @@
 # Muhurta tab: sources and implementation plan
 
-Status: written 4 December 2026. Phase 0 (the timeline engine, the Panchang upgrade and the timeline graph view) is built; see "Phase 0: what was built" at the end.
+Status: written 4 December 2026. Phase 0 (the timeline engine, the Panchang upgrade and the timeline graph view) and Phase 1 (the Muhurta tab) are built; see "Phase 0: what was built" and "Phase 1: what was built" at the end.
 
 Decided: the Muhurta engine uses the site's ayanamsha setting (B.V. Raman today), not a separate Lahiri default.
 
@@ -797,3 +797,55 @@ Three years is the longest range. Typical server times: a day about 15 ms, three
 - The NP visha-ghati value for Chitra (20), scaled to the nakshatra's real length, reproduces Drik's Varjyam (6:51-8:33 pm). This supports both the NP table and the scaling convention for Phase 1.
 - Drik shows one durmuhurta for Friday; NP 56.17 gives two (Magha and Rohini). We keep NP and list Drik's choice as a variant.
 - Sunset differs from Drik by about a minute; the sunrise convention (disc centre with refraction, as the Panchang tab already used) is kept for now.
+
+---
+
+## Phase 1: what was built (4 December 2026)
+
+**The Muhurta tab** sits next to Panchang; the chart-link aliases `?tab=muhurta`, `muhurat` and `muhurtha` all open it. You choose:
+- one of the 14 events;
+- a start date and a range of 30 days, 90 days, 180 days or 1 year;
+- the event place;
+- whether to check this chart's tara and chandra bala;
+- for marriage, the partner's birth details;
+- for travel, the direction;
+- strict mode.
+
+It shows:
+- a strip with one cell per day, coloured by that day's best grade;
+- the best windows (at most two a day), each with its strongest stretch, the panchanga, both people's tara and chandra bala, and every reason and caution with its layer and linked citation;
+- a day detail: the timeline with a muhurta-grade row on top;
+- a sources-and-method panel.
+
+**Grades:**
+
+| Grade | Meaning |
+|---|---|
+| Clean | Passes every rule |
+| With cautions | A weaker fault is present |
+| With remedy | A tara the Narada Purana calls unhelpful, shown with its remedy |
+| Avoid | A fault the texts reject |
+
+The texts give no numeric thresholds for "excellent" and "average", so the tab doesn't invent them. Within a grade, windows rank by strength, using NP 56.34.429-432's order (tithi 1, vara 2, nakshatra 3, yoga 4, karana 5, muhurta 6), then by the Tara Nirnay weight.
+
+**Engine:**
+- `src/lib/muhurta/rules.ts`: about 75 rules, each citing its source and layer.
+- `engine.ts`: the range is cut wherever an anga, muhurta, visha ghati, gandanta or sankranti window changes, the rules run once per stretch, and stretches are grouped into windows.
+- `events.ts` and `sources.ts`: the events, and the citation links.
+- Actions: `findMuhurtaAction`, `getMuhurtaDayAction` and `getNatalMoonAction`.
+- Speed: 90 days take about 150 ms locally, a year of marriage dates about 220 ms.
+
+**Rule details settled from the texts:**
+- Tithi gandanta is 2 nadikas at each Purna-Nanda junction (taken as one on each side). Nakshatra gandanta is the last 16 nadikas of Ashlesha, Jyeshtha and Revati plus the first pada of the next nakshatra (NP 56.34.447-449).
+- The "last five days of the month" are taken as Krishna 11 to Amavasya (NP 56.34.425, inferred).
+- Tridyusprik is the vriddhi tithi (56.12.153b-154a).
+- The adhika-month ban for major rites comes only from the later handbooks, so it is marked "not yet checked".
+- House entry has no panchanga rules in NP 56.36; its months and nakshatras come from the handbook layer and are marked the same way.
+
+**Tests.** `npm test` runs 24 tests, about 60 checks. They cover every fault type, every marriage, upanayana, tonsure, house and travel rule, the Abhijit exception, the personal rules, and every citation having a link. Real-date runs check ranking, the at-most-two-a-day limit and speed. The Chitra visha ghati is checked against Drik's Varjyam, and the birth-Moon helper against the test chart.
+
+**Not yet:**
+- Lagna rules, Jupiter and Venus setting, and eclipses (Phase 2).
+- The MCP tool (Phase 3).
+- The handbook tables (Phase 4).
+- Hindi for the tab's content; only the tab label is translated so far.

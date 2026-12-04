@@ -17,6 +17,7 @@ export const hi: Translations = {
   tabs: {
     d1: "लग्न चक्र (D-1)",
     panchang: "पंचांग",
+    muhurta: "मुहूर्त",
     divisional: "वर्ग कुंडलियाँ",
     chakra: "चक्र",
     ashtakavarga: "अष्टकवर्ग",

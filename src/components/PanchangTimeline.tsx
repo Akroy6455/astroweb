@@ -5,7 +5,7 @@
 // lunar months, fortnights, seasons, ayana and the Sun's signs (the server
 // doesn't compute every anga for long ranges). Hover a band for details.
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { getPanchangTimelineAction } from '@/app/actions';
 import LocationAutocomplete from './LocationAutocomplete';
@@ -22,6 +22,14 @@ interface Props {
   ayanamsha: string;
   /** Sidereal longitude of the natal Moon: adds the personal rows (tara, chandra bala) */
   natalMoonLon?: number;
+  /** Start here instead of today, in this range (the Muhurta tab opens a chosen day) */
+  initialDate?: string;
+  initialRange?: TimelineRange;
+  /** A row drawn first, e.g. the muhurta grades of a day */
+  extraRow?: { label: string; bands: { start: number; end: number; title: string; fill: string; label?: string }[] };
+  /** Hide the place picker when the parent decides the place */
+  showPlace?: boolean;
+  heading?: string;
 }
 
 type Band = {
@@ -383,9 +391,10 @@ function ticksFor(t: Timeline, f: Formatters, plotW: number): { at: number; labe
   return ticks;
 }
 
-export default function PanchangTimeline({ lat, lon, ayanamsha, natalMoonLon }: Props) {
-  const [range, setRange] = useState<TimelineRange>('day');
-  const [date, setDate] = useState<string>(localToday);
+export default function PanchangTimeline({ lat, lon, ayanamsha, natalMoonLon, initialDate, initialRange, extraRow, showPlace = true, heading }: Props) {
+  const uid = useId();
+  const [range, setRange] = useState<TimelineRange>(initialRange ?? 'day');
+  const [date, setDate] = useState<string>(initialDate ?? localToday);
   // A place picked here applies until the chart's own place changes
   const [picked, setPicked] = useState<{ lat: number; lon: number; forLat: number; forLon: number } | null>(null);
   const place = picked && picked.forLat === lat && picked.forLon === lon ? picked : { lat, lon };
@@ -432,7 +441,18 @@ export default function PanchangTimeline({ lat, lon, ayanamsha, natalMoonLon }: 
   }, [requestKey]);
 
   const f = useMemo(() => (data ? makeFormatters(data.tz) : null), [data]);
-  const rows = useMemo(() => (data && f ? buildRows(data, natalMoonLon, f) : []), [data, f, natalMoonLon]);
+  const rows = useMemo(() => {
+    if (!data || !f) return [];
+    const built = buildRows(data, natalMoonLon, f);
+    if (extraRow) {
+      built.unshift({
+        key: 'extra',
+        label: extraRow.label,
+        bands: extraRow.bands.map((b) => ({ start: b.start, end: b.end, label: b.label, short: b.label?.slice(0, 3), title: b.title, fill: b.fill })),
+      });
+    }
+    return built;
+  }, [data, f, natalMoonLon, extraRow]);
 
   const plotW = width - LABEL_W - 12;
   const x = (ms: number) => (data ? LABEL_W + ((ms - data.start) / (data.end - data.start)) * plotW : 0);
@@ -528,7 +548,7 @@ export default function PanchangTimeline({ lat, lon, ayanamsha, natalMoonLon }: 
 
   return (
     <div>
-      <h3 style={{ color: 'var(--primary)', marginBottom: '0.5rem' }}>📈 Panchang Timeline</h3>
+      <h3 style={{ color: 'var(--primary)', marginBottom: '0.5rem' }}>{heading ?? '📈 Panchang Timeline'}</h3>
       <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '0 0 1rem 0' }}>{tierNote} Hover a band for details.</p>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem', marginBottom: '0.75rem' }}>
@@ -543,11 +563,11 @@ export default function PanchangTimeline({ lat, lon, ayanamsha, natalMoonLon }: 
           <button type="button" style={btn(false)} aria-label="Earlier" onClick={() => setDate((d) => shiftDate(d, range, -1))}>
             <ChevronLeft size={16} />
           </button>
-          <label htmlFor="timeline-date" style={{ position: 'absolute', left: '-9999px' }}>
+          <label htmlFor={`${uid}-date`} style={{ position: 'absolute', left: '-9999px' }}>
             Start date
           </label>
           <input
-            id="timeline-date"
+            id={`${uid}-date`}
             type="date"
             min="1900-01-01"
             max="2099-12-31"
@@ -563,9 +583,11 @@ export default function PanchangTimeline({ lat, lon, ayanamsha, natalMoonLon }: 
             Today
           </button>
         </div>
-        <div style={{ minWidth: '260px', flex: '1 1 260px' }}>
-          <LocationAutocomplete defaultLabel="Chart Location" onSelect={(la, lo) => setPicked({ lat: la, lon: lo, forLat: lat, forLon: lon })} />
-        </div>
+        {showPlace && (
+          <div style={{ minWidth: '260px', flex: '1 1 260px' }}>
+            <LocationAutocomplete label="Place" inputId={`${uid}-place`} defaultLabel="Chart Location" onSelect={(la, lo) => setPicked({ lat: la, lon: lo, forLat: lat, forLon: lon })} />
+          </div>
+        )}
       </div>
 
       <div ref={boxRef} style={{ width: '100%', overflowX: 'auto', border: '1px solid var(--border)', borderRadius: '12px', background: 'var(--card-bg)', opacity: loading ? 0.6 : 1, transition: 'opacity 0.2s' }}>

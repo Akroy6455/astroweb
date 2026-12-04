@@ -129,6 +129,8 @@ import { setAyanamshaMode } from '@/lib/astrology';
 import { msToJd } from '@/lib/muhurta/astro';
 import { buildPanchangTimeline, buildTodayPanchang, TIMELINE_RANGES, type TimelineRange } from '@/lib/muhurta/panchangTimeline';
 import { AYANA_NAMES, RITU_NAMES, SIGN_NAMES } from '@/lib/muhurta/tables';
+import { findMuhurta, muhurtaDayBands, natalMoon, MAX_DAYS, type MuhurtaInput } from '@/lib/muhurta/engine';
+import { DIRECTIONS, isEventId, type Direction } from '@/lib/muhurta/events';
 
 export async function getTodayPanchangAction(lat: number, lon: number, ayanamshaStr: string) {
   try {
@@ -211,6 +213,72 @@ export async function getPanchangTimelineAction(date: string, range: string, lat
     });
   } catch (err) {
     console.error('Error computing the panchang timeline:', err);
+    return null;
+  }
+}
+
+export interface MuhurtaRequest {
+  event: string;
+  /** First day, YYYY-MM-DD at the place */
+  date: string;
+  days: number;
+  lat: number;
+  lon: number;
+  ayanamsha: string;
+  direction?: string;
+  strict?: boolean;
+  /** Birth Moons to check (tara and chandra bala), at most two */
+  people?: { who: string; moonLon: number }[];
+}
+
+function muhurtaInput(req: MuhurtaRequest): MuhurtaInput {
+  if (!isEventId(req.event)) throw new Error('Unknown event');
+  const ayanamsha = typeof req.ayanamsha === 'string' ? req.ayanamsha.slice(0, 300) : 'Raman';
+  const direction = DIRECTIONS.includes(req.direction as Direction) ? (req.direction as Direction) : undefined;
+  const people = Array.isArray(req.people)
+    ? req.people.slice(0, 2).map((p) => ({ who: String(p?.who ?? 'you').slice(0, 40), moonLon: Number(p?.moonLon) }))
+    : [];
+  return {
+    event: req.event,
+    date: String(req.date),
+    days: Math.min(MAX_DAYS, Math.max(1, Math.round(Number(req.days) || 0))),
+    lat: Number(req.lat),
+    lon: Number(req.lon),
+    ayanamshaKey: ayanamsha,
+    setAyanamsha: (jd) => setAyanamshaMode(ayanamsha, jd),
+    direction,
+    strict: !!req.strict,
+    people,
+  };
+}
+
+/** Muhurta search over a date range: the best windows and a summary of every day. */
+export async function findMuhurtaAction(req: MuhurtaRequest) {
+  try {
+    return findMuhurta(muhurtaInput(req));
+  } catch (err) {
+    console.error('Error finding muhurtas:', err);
+    return null;
+  }
+}
+
+/** One Vedic day of the same search as graded bands, for the timeline. */
+export async function getMuhurtaDayAction(req: MuhurtaRequest) {
+  try {
+    return muhurtaDayBands(muhurtaInput({ ...req, days: 1 }));
+  } catch (err) {
+    console.error('Error grading the muhurta day:', err);
+    return null;
+  }
+}
+
+/** Sidereal birth Moon (site ayanamsha) for a second person's tara and chandra bala. */
+export async function getNatalMoonAction(date: string, time: string, lat: number, lon: number, ayanamshaStr: string) {
+  try {
+    const ayanamsha = typeof ayanamshaStr === 'string' ? ayanamshaStr.slice(0, 300) : 'Raman';
+    return natalMoon(String(date), String(time), Number(lat), Number(lon), (jd) => setAyanamshaMode(ayanamsha, jd));
+  } catch (err) {
+    console.error('Error computing the birth Moon:', err);
     return null;
   }
 }

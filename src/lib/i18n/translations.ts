@@ -15,6 +15,7 @@ export type Translations = {
   tabs: {
     d1: string;
     panchang: string;
+    muhurta: string;
     divisional: string;
     chakra: string;
     ashtakavarga: string;

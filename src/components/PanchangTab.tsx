@@ -382,9 +382,11 @@ export default function PanchangTab({ data, lat, lon, ayanamsha }: PanchangTabPr
             <div style={{ width: '1px', height: '30px', background: 'var(--border)', margin: '0 0.5rem' }}></div>
             
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', minWidth: '300px' }}>
-               <LocationAutocomplete 
-                 defaultLabel="Chart Location" 
-                 onSelect={(lat, lon) => { setClockLat(lat); setClockLon(lon); }} 
+               <LocationAutocomplete
+                 label="Location for the clocks"
+                 inputId="clock-place"
+                 defaultLabel="Chart Location"
+                 onSelect={(lat, lon) => { setClockLat(lat); setClockLon(lon); }}
                />
             </div>
           </div>

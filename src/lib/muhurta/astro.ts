@@ -63,3 +63,6 @@ export function siderealAscendant(jd: number, lat: number, lon: number): number 
 }
 
 export const ayanamshaAt = (jd: number) => sweph.get_ayanamsa_ut(jd) as number;
+
+/** Sidereal sign (0 = Aries) of Jupiter. Jupiter turns retrograde, so callers sample it rather than solve for crossings. */
+export const jupiterSignAt = (jd: number) => Math.floor(norm360(body(jd, sweph.constants.SE_JUPITER).lon) / 30);

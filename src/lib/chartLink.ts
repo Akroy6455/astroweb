@@ -8,7 +8,7 @@
 import { SITE_URL } from '@/lib/seo';
 
 export type ChartTab =
-  | 'D1' | 'Panchang' | 'Ashtakavarga' | 'Strength' | 'Transit'
+  | 'D1' | 'Panchang' | 'Muhurta' | 'Ashtakavarga' | 'Strength' | 'Transit'
   | 'Awasthas' | 'Dasha' | 'TaraNirnay' | 'Uttar' | 'Yog';
 
 export type TimingQuestion = 'job' | 'wealth' | 'marriage' | 'abroad' | 'health' | 'goodTime';
@@ -36,6 +36,7 @@ export type ChartLink = {
 const TAB_ALIASES: Record<string, ChartTab> = {
   chart: 'D1', charts: 'D1', d1: 'D1',
   panchang: 'Panchang',
+  muhurta: 'Muhurta', muhurat: 'Muhurta', muhurtha: 'Muhurta',
   ashtakavarga: 'Ashtakavarga',
   strength: 'Strength', shadbala: 'Strength',
   transit: 'Transit', transits: 'Transit',

@@ -17,6 +17,7 @@ export const en: Translations = {
   tabs: {
     d1: "D-1 Chart",
     panchang: "Panchang",
+    muhurta: "Muhurta",
     divisional: "Divisional Charts",
     chakra: "Chakra",
     ashtakavarga: "Ashtakavarga",
