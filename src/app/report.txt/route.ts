@@ -22,7 +22,9 @@ export async function GET(req: Request) {
     }
   }
   const out = await buildReport(args);
-  const status = out.kind === 'error' ? out.status : 200;
+  // A place or detail that needs checking is answered with 200: AI fetchers drop the body of a 4xx
+  // response, and the text tells the assistant what to ask the person. Server errors keep their status.
+  const status = out.kind === 'error' && out.status >= 500 ? out.status : 200;
   return new Response(reportText(out), {
     status,
     // Results depend on today's date (the running dasha, the coming months), so cache briefly

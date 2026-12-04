@@ -14,7 +14,7 @@ import { calculateTimingOfEvents, type CustomQuestion } from '@/lib/timing_engin
 import { evaluateCustomQuestion } from '@/lib/customTiming';
 import { isDayBirth } from '@/lib/sahamas';
 import { scoreTransitPoint, type TransitDataPoint } from '@/lib/transitScore';
-import { resolvePlace, type Place } from '@/lib/places';
+import { resolvePlace, similarPlaces, type Place } from '@/lib/places';
 import { buildChartLink, type ChartTab, type TimingQuestion } from '@/lib/chartLink';
 import { encodeQuestion } from '@/lib/questionLink';
 
@@ -56,7 +56,13 @@ export function resolveLocation(b: BirthInput): Location {
         'Ask which one, then call again with the country added (e.g. "London, GB") or with lat/lon.',
     );
   }
-  throw new UserFacingError(`No city named "${b.place}" was found. Try a nearby larger city, or pass lat and lon.`);
+  const near = similarPlaces(b.place);
+  throw new UserFacingError(
+    `No city named "${b.place}" was found. ` +
+      (near.length
+        ? `Similar names: ${near.map(placeText).join('; ')}. Ask which one the person means, then call again with that place or its lat/lon.`
+        : 'Try a nearby larger city, write it as "City, State, Country", or pass lat and lon.'),
+  );
 }
 
 export const placeText = (p: Place) => `${p.label} (${p.lat}, ${p.lon}, ${p.tz})`;

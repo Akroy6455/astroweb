@@ -6,7 +6,7 @@
 
 import 'server-only';
 import { AI_TOOLS, runTool } from '@/lib/aiTools';
-import { resolvePlace } from '@/lib/places';
+import { resolvePlace, similarPlaces } from '@/lib/places';
 import { SITE_URL } from '@/lib/seo';
 import { AI_RULES, REPORT_EXAMPLE, REPORT_TEMPLATE, REPORT_TEXT_TEMPLATE } from '@/lib/reportLinks';
 import type {
@@ -86,7 +86,18 @@ export async function buildReport(args: Record<string, unknown>): Promise<Report
       };
     }
     if (!found.ok) {
-      return { kind: 'error', status: 422, message: `No city named "${args.place}" was found. Try a nearby larger city, add the country (e.g. "Purnia, IN"), or give lat and lon (and optionally tz) instead of place.` };
+      const near = similarPlaces(String(args.place));
+      return {
+        kind: 'error',
+        status: 422,
+        message: near.length
+          ? `No city named "${args.place}" was found. Did the person mean one of these? Ask if unsure, then open the matching link below, or give lat and lon (and optionally tz) instead of place.`
+          : `No city named "${args.place}" was found. Try a nearby larger city, write it as "City, State, Country" (e.g. "Purnia, Bihar, India"), or give lat and lon (and optionally tz) instead of place.`,
+        suggestions: near.map((p) => ({
+          label: `${p.label} (${p.lat}, ${p.lon}, ${p.tz})`,
+          href: reportUrl({ ...args, place: p.label, lat: p.lat, lon: p.lon, tz: p.tz }),
+        })),
+      };
     }
   }
 
