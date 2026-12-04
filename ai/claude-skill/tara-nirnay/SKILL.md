@@ -34,7 +34,8 @@ When the Tara Nirnay tools are available (connector URL `https://taranirnay.com/
 | Today's tithi, nakshatra, yoga, karana | `get_panchang` |
 | How a score or multiplier is calculated | `get_timing_method` |
 | Any other "when" question (travel abroad, property, children...) | `get_timing_method`, then `get_timing_of_custom_question` |
-| Best time or day for an event (muhurta) | `find_auspicious_time` (optional `eventPlace`, `days`) |
+| Classical muhurta for an event (wedding, griha pravesha, samskara, travel, business) | `find_muhurta` (`event`, `eventPlace`; optional birth details, `partnerDate`/`partnerTime`/`partnerPlace`, `days`, `rules` classical or common) |
+| Best hours in the coming days by Tara Nirnay's own score | `find_auspicious_time` (optional `eventPlace`, `days`) |
 | When does Saturn / Jupiter enter a sign; Sade Sati dates; returns | `find_transit_event` |
 | What are my transits now / on a date | `get_transits_for_date` |
 | Just a link to the chart | `get_chart_link` |

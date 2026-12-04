@@ -1,11 +1,12 @@
 // Chart links: URLs that open taranirnay.com with a chart already generated,
 // e.g. https://taranirnay.com/?name=Asha&date=1990-05-15&time=14:30&place=Delhi&tab=uttar&q=job
-// A custom Timing of Events question can ride along as ?cq=<code> (see questionLink.ts).
+// A custom Timing of Events question can ride along as ?cq=<code> (see questionLink.ts),
+// and a Muhurta search as ?mev=marriage&mfrom=2027-01-01&mdays=90&mrules=common&mmonths=lunar.
 //
 // Used by the home page (to read them) and by anything that wants to send
 // people to a chart: llms.txt, AI tools, the MCP server.
 
-import { SITE_URL } from '@/lib/seo';
+import { SITE_URL } from '@/lib/siteUrl';
 
 export type ChartTab =
   | 'D1' | 'Panchang' | 'Muhurta' | 'Ashtakavarga' | 'Strength' | 'Transit'
@@ -30,6 +31,17 @@ export type ChartLink = {
   q?: TimingQuestion;
   /** A custom question encoded with encodeQuestion(); implies tab=Uttar */
   cq?: string;
+  /** A Muhurta search to open on the Muhurta tab */
+  muhurta?: MuhurtaLink;
+};
+
+export type MuhurtaLink = {
+  event: string;
+  /** First day, YYYY-MM-DD */
+  from?: string;
+  days?: number;
+  rules?: 'classical' | 'common';
+  months?: 'solar' | 'lunar';
 };
 
 // Friendly names accepted in ?tab= (lower-case) and the tab each opens.
@@ -83,7 +95,19 @@ export function parseChartLink(search: string): ChartLink | null {
   // Decoded and checked by the page (questionLink.ts); only the shape is checked here
   const rawCq = p.get('cq')?.trim();
   const cq = rawCq && rawCq.length <= 6000 && /^[A-Za-z0-9_-]+$/.test(rawCq) ? rawCq : undefined;
-  const tab = TAB_ALIASES[(p.get('tab') ?? '').toLowerCase()] ?? (q || cq ? 'Uttar' : undefined);
+  const mev = p.get('mev')?.trim();
+  const mfrom = p.get('mfrom')?.trim();
+  const mdays = num('mdays');
+  const muhurta: MuhurtaLink | undefined = mev && /^[A-Za-z]{3,20}$/.test(mev)
+    ? {
+        event: mev,
+        from: mfrom && DATE_RE.test(mfrom) ? mfrom : undefined,
+        days: mdays !== undefined && Number.isInteger(mdays) && mdays >= 1 && mdays <= 366 ? mdays : undefined,
+        rules: p.get('mrules') === 'common' ? 'common' : undefined,
+        months: p.get('mmonths') === 'lunar' ? 'lunar' : undefined,
+      }
+    : undefined;
+  const tab = TAB_ALIASES[(p.get('tab') ?? '').toLowerCase()] ?? (q || cq ? 'Uttar' : muhurta ? 'Muhurta' : undefined);
 
   return {
     name: p.get('name')?.trim().slice(0, 80) || undefined,
@@ -96,6 +120,7 @@ export function parseChartLink(search: string): ChartLink | null {
     tab,
     q,
     cq,
+    muhurta,
   };
 }
 
@@ -114,5 +139,12 @@ export function buildChartLink(link: ChartLink): string {
   if (link.tab) p.set('tab', link.tab.toLowerCase());
   if (link.q) p.set('q', link.q);
   if (link.cq) p.set('cq', link.cq);
+  if (link.muhurta) {
+    p.set('mev', link.muhurta.event);
+    if (link.muhurta.from) p.set('mfrom', link.muhurta.from);
+    if (link.muhurta.days) p.set('mdays', String(link.muhurta.days));
+    if (link.muhurta.rules === 'common') p.set('mrules', 'common');
+    if (link.muhurta.months === 'lunar') p.set('mmonths', 'lunar');
+  }
   return `${SITE_URL}/?${p.toString()}`;
 }

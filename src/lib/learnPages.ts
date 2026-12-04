@@ -121,6 +121,79 @@ export const LEARN_PAGES: LearnPage[] = [
     ],
     tryIt: { label: 'Open an example job timing', href: '/?date=1990-05-15&time=14:30&place=Delhi&tab=uttar&q=job' },
   },
+  {
+    slug: 'muhurta',
+    title: 'Muhurta: Finding an Auspicious Time from the Classical Texts',
+    description:
+      'How Tara Nirnay’s Muhurta tab finds an auspicious time for a wedding, griha pravesha, a samskara, travel or a business start: the panchanga, the 30 muhurtas, the lagna, Jupiter and Venus, eclipses, and tara and chandra bala, with every rule cited.',
+    intro:
+      'A muhurta is a moment chosen to begin something. The Muhurta tab searches a date range at the place of the event and grades every stretch of time against the rules of the classical texts, showing the source of each reason. Where Tara Nirnay’s other tools predict when things happen, the Muhurta tab helps choose when to start them.',
+    sections: [
+      {
+        heading: 'What is checked',
+        paragraphs: ['For each event, the engine finds the exact moment every factor changes, then checks each stretch in between once:'],
+        bullets: [
+          'The five angas of the panchanga: tithi (including Rikta and Amavasya, and kshaya or vriddhi tithis), weekday, nakshatra and its class, yoga and karana (Bhadra, or Vishti, is always avoided).',
+          'The 30 muhurtas of the day and night, with the barred ones (durmuhurta), and visha ghati, sankranti and gandanta.',
+          'The rising sign (lagna) from the horizon at the place: the 7th and 8th houses, kartari, the Moon’s house, lagna gandanta and Godhuli for weddings.',
+          'The planets: Jupiter and Venus set near the Sun (by the Surya Siddhanta’s arcs of visibility) and their infancy and old age, Jupiter in Leo, latta, and eclipses seen at the place.',
+          'For up to two people: tara from the birth star and chandra bala from the Moon sign, and the 8th sign from each person’s lagna or Moon.',
+          'Event rules: the months, nakshatras, weekdays and times the texts give for marriage, upanayana, tonsure, naming, first food, ear piercing, learning, building, entering a house, travel by direction, vehicles, business and medicine.',
+        ],
+      },
+      {
+        heading: 'The texts behind the rules',
+        paragraphs: [
+          'Every rule cites its source, grouped by layer: the Vedic texts (Rigveda, Shatapatha Brahmana), the Grihya Sutras (Asvalayana, Paraskara, Apastamba), the Surya Siddhanta, the Brihat Samhita of Varahamihira and the muhurta chapter of the Narada Purana (chapter 56). Rules from the later handbooks such as the Muhurta Chintamani are marked as not yet checked until they are compared with a printed edition.',
+        ],
+      },
+      {
+        heading: 'How windows are graded',
+        paragraphs: ['A fault the texts reject for the event removes the time. What remains is graded and ranked:'],
+        bullets: [
+          'Clean: passes every rule.',
+          'With cautions: nothing the texts reject, but a weaker fault is present.',
+          'With remedy: a tara the texts call unhelpful, with the remedy they give (a fault in strict mode).',
+          'Within a grade, windows rank by strength in the Narada Purana’s order (tithi, weekday, nakshatra, yoga, karana, muhurta, lagna), then by the Tara Nirnay weight of the people’s taras.',
+        ],
+      },
+      {
+        heading: 'Classical or common practice',
+        paragraphs: [
+          'The classical rules, read as written, are much stricter than the lists published in panchangs: compared with Drik Panchang’s 2027 marriage dates for New Delhi, they accept only 4 of 80 date blocks. The common practice setting keeps the bans every published list applies (the marriage nakshatras and months, chaturmasya, Bhadra, Jupiter or Venus set, the lagna’s 7th and 8th houses) and shows the rest, such as Tuesday and Saturday, Rikta tithis and Simha Guru, as cautions. With it, 54 of the 80 blocks have a usable window, and 79 pass the panchanga checks.',
+        ],
+      },
+      {
+        heading: 'Days run from sunrise to sunrise',
+        paragraphs: [
+          'As in the texts, a day runs from one sunrise to the next, so its weekday and muhurtas change at sunrise, not midnight. A window after midnight belongs to the previous day; the tab also gives its calendar date, and the calendar file (.ics) uses the exact time.',
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'What is a muhurta?',
+        a: 'A muhurta is an auspicious moment chosen to begin an important act, such as a wedding, entering a new house or a samskara. The word also names one of the 30 equal parts of a day, each about 48 minutes, which the classical texts rate individually.',
+      },
+      {
+        q: 'How does Tara Nirnay choose a marriage muhurta?',
+        a: 'It checks the marriage nakshatras and months, the barred weekdays and tithis, chaturmasya, Jupiter in Leo, Jupiter and Venus set or in their infancy and old age, eclipses, the lagna (the 7th and 8th houses, kartari, the Moon, Godhuli), latta, and both partners’ tara and chandra bala, citing the Brihat Samhita and the Narada Purana for each.',
+      },
+      {
+        q: 'Why are there so few marriage dates under the classical rules?',
+        a: 'Because the texts combine many bans that published panchangs relax. Switch the Rules setting to common practice to follow the published lists; the relaxed rules still show as cautions so you can see them.',
+      },
+      {
+        q: 'Which ayanamsha does the Muhurta tab use?',
+        a: 'The one set for the site (Raman by default). Nakshatra and sign boundaries, and so some windows, shift slightly with the ayanamsha.',
+      },
+      {
+        q: 'Can an AI assistant find a muhurta with Tara Nirnay?',
+        a: 'Yes. The free MCP server at taranirnay.com/mcp has a find_muhurta tool, and the same search is a JSON API at /api/v1/muhurta. See taranirnay.com/ai for setup.',
+      },
+    ],
+    tryIt: { label: 'Open example marriage dates for a year', href: '/?date=1990-05-15&time=14:30&place=Delhi&tab=muhurta&mev=marriage&mdays=365&mrules=common' },
+  },
 ];
 
 export const getLearnPage = (slug: string) => LEARN_PAGES.find((p) => p.slug === slug);

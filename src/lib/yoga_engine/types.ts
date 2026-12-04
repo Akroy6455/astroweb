@@ -1,4 +1,4 @@
-import { Planet, Sign, House } from './constants';
+import type { Planet, Sign, House } from './constants';
 
 export interface PlanetPosition {
   name: string;

@@ -1,4 +1,4 @@
-import { Translations } from './translations';
+import type { Translations } from './translations';
 
 export const hi: Translations = {
   header: {

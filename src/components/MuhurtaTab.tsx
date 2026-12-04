@@ -10,7 +10,8 @@ import LocationAutocomplete from './LocationAutocomplete';
 import PanchangTimeline from './PanchangTimeline';
 import { NAKSHATRAS, TITHIS, YOGAS } from '@/lib/panchang';
 import { SIGN_NAMES, TARA_NAMES } from '@/lib/muhurta/tables';
-import { DIRECTIONS, EVENTS, EVENT_IDS, type Direction, type EventId } from '@/lib/muhurta/events';
+import { DIRECTIONS, EVENTS, EVENT_IDS, isEventId, type Direction, type EventId } from '@/lib/muhurta/events';
+import type { MuhurtaLink } from '@/lib/chartLink';
 import { LAYER_LABEL, SOURCES } from '@/lib/muhurta/sources';
 import type { DayBand, DayOut, Grade, HitOut, MuhurtaResult, WindowOut } from '@/lib/muhurta/engine';
 
@@ -19,6 +20,8 @@ interface Props {
   lat: number;
   lon: number;
   ayanamsha: string;
+  /** A search opened from a chart link */
+  initial?: MuhurtaLink;
 }
 
 const GRADES: Record<Grade, { label: string; color: string; note: string }> = {
@@ -108,17 +111,18 @@ function HitList({ hits, icon, color }: { hits: HitOut[]; icon: string; color: s
   );
 }
 
-export default function MuhurtaTab({ data, lat, lon, ayanamsha }: Props) {
-  const [event, setEvent] = useState<EventId>('general');
-  const [date, setDate] = useState<string>(localToday);
-  const [days, setDays] = useState(90);
+export default function MuhurtaTab({ data, lat, lon, ayanamsha, initial }: Props) {
+  const [event, setEvent] = useState<EventId>(() => (isEventId(initial?.event) ? initial.event : 'general'));
+  const [date, setDate] = useState<string>(() => initial?.from ?? localToday());
+  // The range choices are 30, 90, 180 and 365 days: a linked range takes the next one up
+  const [days, setDays] = useState(() => (initial?.days ? [30, 90, 180, 365].find((d) => d >= initial.days!) ?? 365 : 90));
   const [picked, setPicked] = useState<{ lat: number; lon: number; forLat: number; forLon: number } | null>(null);
   const place = picked && picked.forLat === lat && picked.forLon === lon ? picked : { lat, lon };
   const [useChart, setUseChart] = useState(true);
   const [direction, setDirection] = useState<Direction | ''>('');
   const [strict, setStrict] = useState(false);
-  const [months, setMonths] = useState<'solar' | 'lunar'>('solar');
-  const [profile, setProfile] = useState<'classical' | 'common'>('classical');
+  const [months, setMonths] = useState<'solar' | 'lunar'>(initial?.months ?? 'solar');
+  const [profile, setProfile] = useState<'classical' | 'common'>(initial?.rules ?? 'classical');
   const [partner, setPartner] = useState<{ who: string; moonLon: number; lagnaLon: number; nakshatra: string; sign: string; lagnaSign: string } | null>(null);
   const [form, setForm] = useState({ name: '', date: '', time: '', lat: NaN, lon: NaN });
   const [partnerError, setPartnerError] = useState('');
@@ -459,6 +463,9 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha }: Props) {
               last five days of the month, kshaya and vriddhi tithis, the Sun near Ardra, Simha Guru, the barred night muhurtas, Jupiter’s and Venus’s infancy and old age, the Moon
               with a planet, latta, a malefic in the Moon’s nakshatra and an eclipse’s nakshatra. It also allows Ashadha until chaturmasya. With these changes the
               panchanga checks accept 79 of the 80 blocks. With the lagna checked too, 54 of 80 have a usable window; in nearly all of the rest every lagna of the block has a planet in the 7th or 8th house, a check a published list leaves to the priest.
+            </p>
+            <p style={{ fontSize: '0.8rem' }}>
+              <a href="/learn/muhurta" style={{ color: 'var(--primary)' }}>How muhurta works: the texts, the grades, and classical versus common practice</a>
             </p>
           </details>
 

@@ -1,4 +1,4 @@
-import { PlanetPosition } from './yoga_engine/types';
+import type { PlanetPosition } from './yoga_engine/types';
 import { getKarmaNakshatra, getLatta, getVedhaNakshatras, NAKSHATRAS_28, getNak28Index, getSampatNakshatra, getAadhanaNakshatra, getAbhishekaNakshatra, getNaidhanaNakshatra, getVainasikaNakshatra } from './sbc_engine';
 import { isAspecting } from './aspects';
 import { computeSahamas } from './sahamas';

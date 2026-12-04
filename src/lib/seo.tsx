@@ -1,6 +1,6 @@
 // Shared SEO constants and helpers.
 
-export const SITE_URL = 'https://taranirnay.com';
+export { SITE_URL } from './siteUrl';
 export const SITE_NAME = 'Tara Nirnay';
 export const SITE_TAGLINE = 'Vedic Astrology Charts, Dasha & Transits';
 export const SITE_DESCRIPTION =

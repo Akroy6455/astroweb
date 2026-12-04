@@ -1,5 +1,5 @@
-import { Planet, Sign, SIGN_LORDS, EXALTATION, MOOLATRIKONA, DEBILITATION } from './yoga_engine/constants';
-import { YogaState } from './yoga_engine/types';
+import { type Planet, type Sign, SIGN_LORDS, EXALTATION, MOOLATRIKONA, DEBILITATION } from './yoga_engine/constants';
+import type { YogaState } from './yoga_engine/types';
 
 export const SHODASAVARGA_WEIGHTS: Record<number, number> = {
   1: 3.5,

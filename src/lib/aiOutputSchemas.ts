@@ -143,6 +143,35 @@ export const OUTPUT_SCHEMAS = {
 
   get_chart_link: loose({ chartLink: str }),
 
+  find_muhurta: (() => {
+    const cited = loose({ rule: str, text: str, sources: z.array(str), layer: str });
+    return loose({
+      explanation: str,
+      event: str, label: str,
+      rules: z.enum(['classical', 'common']), months: z.enum(['solar', 'lunar']),
+      eventPlace: str, timezone: str, ayanamsha: str,
+      window: loose({ from: str, to: str, days: num }),
+      people: z.array(loose({ who: str, birthStar: str, moonSign: str })),
+      usableDays: num.describe('Days in the window with at least one usable window'),
+      windows: z.array(loose({
+        start: str.describe('Local time at the event place, YYYY-MM-DD HH:mm'), end: str,
+        vedicDay: str.describe('The Vedic day (sunrise to sunrise) the window belongs to; a window after midnight is on the next calendar date'),
+        grade: z.enum(['Clean', 'With cautions', 'With remedy']),
+        strongest: loose({ start: str, end: str, score: num }),
+        panchanga: loose({ tithi: str, nakshatra: str, yoga: str, karana: str, muhurta: str, lagna: str, lunarMonth: str, solarMonth: str }),
+        people: z.array(loose({ who: str, tara: str, moonHouse: num })),
+        reasons: z.array(cited).describe('What makes it strong, each with its rule and sources'),
+        cautions: z.array(cited).describe('Weaker faults and taras needing a remedy'),
+      })).describe('Best windows first: by grade, strength, then the Tara Nirnay weight; at most two a day'),
+      blockedDays: z.array(loose({ date: str, reasons: z.array(str) })).describe('Days with no usable time and the faults covering most of them (up to 31)'),
+      blockedDaysNote: strOpt,
+      notes: z.array(str),
+      method: str.describe('MCP resource with the full method and every rule'),
+      chartLink: strOpt.describe('Opens this search on the website (when birth details were given)'),
+      siteLink: strOpt,
+    });
+  })(),
+
   find_auspicious_time: loose({
     explanation: str,
     eventPlace: str,

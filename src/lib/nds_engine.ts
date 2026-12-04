@@ -5,8 +5,8 @@
  */
 
 import {
-  Planet,
-  House,
+  type Planet,
+  type House,
   PLANETS,
   EXALTATION,
   DEBILITATION,
@@ -14,10 +14,10 @@ import {
   KENDRA_HOUSES,
   DUSTHANA_HOUSES,
   SIGN_LORDS,
-  Sign
+  type Sign
 } from './yoga_engine/constants';
-import { YogaState } from './yoga_engine/types';
-import { TimingOptions, CustomQuestion } from './timing_engine';
+import type { YogaState } from './yoga_engine/types';
+import type { TimingOptions, CustomQuestion } from './timing_engine';
 import { getD60Nature } from './vargaDevtas';
 
 function isExalted(planet: Planet, sign: Sign): boolean {

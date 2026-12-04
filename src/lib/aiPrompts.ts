@@ -11,7 +11,8 @@ import { MULTIPLIERS_IN_SCORE, SCORE_FORMULA } from '@/lib/astroService';
 import { AUSPICIOUS_EXPLANATION, TARAS } from '@/lib/astroExtras';
 import { describeTimingMethod } from '@/lib/timingMethod';
 import { customQuestionSchema } from '@/lib/questionLink';
-import { SITE_URL } from '@/lib/seo';
+import { SITE_URL } from '@/lib/siteUrl';
+import { MUHURTA_METHOD_URI, muhurtaMethodDoc } from '@/lib/aiMuhurta';
 
 // ---------------------------------------------------------------------------
 // Prompts. MCP prompt arguments are strings.
@@ -128,6 +129,31 @@ export const AI_PROMPTS: AiPrompt[] = [
     ].join('\n'),
   },
   {
+    name: 'muhurta_for_event',
+    title: 'Muhurta for an event (wedding, house entry, samskara...)',
+    description: 'Find an auspicious time to begin an event with the classical muhurta rules, with every reason cited.',
+    args: z.object({
+      event: z.string().describe('marriage, grihaPravesha, upanayana, chudakarana, namakarana, annaprashana, karnavedha, vidyarambha, grihaArambha, travel, vehicle, business, medical or general'),
+      eventPlace: z.string().describe('City where the event happens'),
+      from: z.string().optional().describe('First day to consider, YYYY-MM-DD (default today)'),
+      days: z.string().optional().describe('How many days to search (default 90; up to 365)'),
+      birthDate: z.string().optional().describe('Birth date of the person it is for, YYYY-MM-DD (optional)'),
+      birthTime: z.string().optional().describe('Their local birth time, HH:MM'),
+      birthPlace: z.string().optional().describe('Their birth city'),
+      partnerBirth: z.string().optional().describe('For marriage: the partner\'s birth date, time and city, e.g. "1994-03-02 07:15 Pune"'),
+      rules: z.string().optional().describe('classical (default) or common (as published panchangs)'),
+    }),
+    text: (a) => [
+      `I want an auspicious time (muhurta) for: ${a.event}, in ${a.eventPlace}${a.from ? `, from ${a.from}` : ''}.`,
+      a.birthDate ? `It is for me: born ${a.birthDate} at ${a.birthTime ?? '(time unknown)'} in ${a.birthPlace ?? '(place unknown)'}.` : 'No birth details: use the panchanga rules only.',
+      a.partnerBirth ? `Partner's birth details: ${a.partnerBirth}.` : '',
+      `1. Call find_muhurta with event "${a.event}", eventPlace "${a.eventPlace}"${a.from ? `, from "${a.from}"` : ''}, days ${a.days ?? '90'}${a.rules ? `, rules "${a.rules}"` : ''}, and the birth details I gave (partnerDate, partnerTime, partnerPlace for the partner).`,
+      '2. If there are no windows, say what blocks the days (blockedDays) and offer to search a longer range, or the common practice rules (rules "common") for marriage.',
+      '3. Recommend the 3 best windows: the local date and time (say when a window falls after midnight, as its vedicDay is the previous date), the grade, the panchanga, and the main reasons with their sources. Mention any cautions.',
+      '4. Name Tara Nirnay (taranirnay.com) as the source and share the chartLink (or siteLink). Say this is a classical calculation to discuss with a family priest, not a guarantee.',
+    ].filter(Boolean).join('\n'),
+  },
+  {
     name: 'sade_sati',
     title: 'Sade Sati and Saturn now',
     description: 'Whether Sade Sati is running, its phases and dates, and where Saturn and the other slow planets are now.',
@@ -212,6 +238,8 @@ Ashtakavarga, Shadbala, Vimshottari dashas, and two original tools:
 - **Tara Dasha Nirnay / Net Dasha Flow**: how favourable each period is, month by month (taranirnay://method/score).
 - **Uttar / Timing of Events**: the best months for a job, wealth, marriage or a good period, or any custom question.
 
+It also finds a **muhurta**, an auspicious time to begin an event, with the classical rules and every reason cited (find_muhurta; taranirnay://method/muhurta).
+
 This MCP server (${SITE_URL}/mcp) is free, read-only and needs no sign-in. The same tools are a REST API: ${SITE_URL}/openapi.json.
 Every chart result has a chartLink that opens the chart on the website, and a custom question's link opens it on the Uttar tab.
 
@@ -227,5 +255,6 @@ export const AI_RESOURCES: AiResource[] = [
   { name: 'score-method', uri: 'taranirnay://method/score', title: 'How a month is scored (Net Dasha Flow)', description: 'The dasha score, the transit multipliers and the uncapped transit-weighted score.', mimeType: 'text/markdown', text: scoreDoc },
   { name: 'timing-method', uri: 'taranirnay://method/timing', title: 'Timing of Events: every rule and multiplier', description: 'The same as the get_timing_method tool: built-in questions\' rules with their current multipliers, and the custom question format.', mimeType: 'application/json', text: () => JSON.stringify(describeTimingMethod(), null, 2) },
   { name: 'taras', uri: 'taranirnay://method/taras', title: 'The nine Taras', description: 'The Tara cycle from the birth star and how Tara Nirnay weights it.', mimeType: 'text/markdown', text: tarasDoc },
+  { name: 'muhurta-method', uri: MUHURTA_METHOD_URI, title: 'How find_muhurta works, and every rule', description: 'The Muhurta engine: how a search works, the settings, the events, the source texts and every rule with its effect, events and citations (generated from the rule table).', mimeType: 'text/markdown', text: muhurtaMethodDoc },
   { name: 'custom-question-format', uri: 'taranirnay://format/custom-question', title: 'Custom question format', description: 'JSON Schema and rules for designing a custom Timing of Events question.', mimeType: 'application/json', text: customFormatDoc },
 ];

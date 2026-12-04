@@ -1,12 +1,12 @@
 import sweph from 'sweph';
 import { 
-  Planet, Sign, House, 
+  type Planet, type Sign, type House,
   SIGN_MOBILITY, SIGN_GENDER, SIGN_ELEMENT, SIGN_NATURE, SIGN_TEMPERAMENT, SIGN_BIOLOGY, SIGN_TEMPORAL, SIGN_LORDS,
   EXALTATION, DEBILITATION, MOOLATRIKONA, 
   PLANET_NATURE, PLANET_GENDER, NATURAL_RELATIONS,
   KENDRA_HOUSES, TRIKONA_HOUSES, DUSTHANA_HOUSES, UPACHAYA_HOUSES, PANAPHARA_HOUSES, APOKLIMA_HOUSES, MARAKA_HOUSES
 } from './constants';
-import { ChartContext, PlanetPosition, HouseInfo, YogaState } from './types';
+import type { ChartContext, PlanetPosition, HouseInfo, YogaState } from './types';
 
 // Normalizes an angle to 0-360
 export function norm(angle: number): number {

@@ -67,7 +67,7 @@ const mcpHandler = createMcpHandler(
     }
   },
   {
-    serverInfo: { name: 'tara-nirnay', version: '1.3.0' },
+    serverInfo: { name: 'tara-nirnay', version: '1.4.0' },
     instructions: SERVER_INSTRUCTIONS,
   },
 );

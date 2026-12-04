@@ -1,7 +1,7 @@
 import sweph from 'sweph';
 import { sunRiseSet } from '../sunrise';
-import { ChartContext, YogaState, PlanetPosition, HouseInfo } from './types';
-import { Planet, Sign, House, SIGN_LORDS } from './constants';
+import type { ChartContext, YogaState, PlanetPosition, HouseInfo } from './types';
+import { type Planet, type Sign, type House, SIGN_LORDS } from './constants';
 import { isCombust, getDignity, getCompoundRelationship, getHouseOfPlanet, isPlanetInHouse } from './dynamic';
 
 function toTimeStr(jd: number): string {

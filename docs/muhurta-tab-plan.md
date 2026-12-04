@@ -846,7 +846,7 @@ The texts give no numeric thresholds for "excellent" and "average", so the tab d
 
 **Not yet:**
 - Lagna rules, Jupiter and Venus setting, and eclipses (Phase 2).
-- The MCP tool (Phase 3).
+- The MCP tool (Phase 3; done, see below).
 - The handbook tables (Phase 4).
 - Hindi for the tab's content; only the tab label is translated so far.
 
@@ -914,3 +914,25 @@ Ashadha is also allowed, up to chaturmasya. Kept as bans: the nakshatras, the ot
 Nearly all of the 26 blocks still missed have a planet in the 7th or 8th house for every lagna in the block; Drik's list is panchanga-only and leaves the lagna to the priest. Leaving krura-samyuta as a ban was tried: it cost 6 of Drik's blocks and removed 1 extra day, so Drik doesn't apply it either. For the test chart, a year of marriage dates goes from 7 usable days (classical) to 76 (common practice).
 
 **Tests.** `npm test` runs 36 tests (37 with the common practice profile). Phase 2 adds the lagna and planet calculations, every new rule, Godhuli's scope, the 8th-from-lagna text, solar and lunar months, and the opposition regression.
+
+---
+
+## Phase 3: what was built (4 December 2026)
+
+**AI tool `find_muhurta`** (MCP and REST, one definition in `aiTools.ts`; the logic in `aiMuhurta.ts`):
+- Inputs: `event`, `from`, `days` (1–365; the plan said 180, but a year of marriage dates takes under a second), the event place (`eventPlace`, or `eventLat`/`eventLon`, with `eventTz`), the first person's birth (`date`, `time`, place or `lat`/`lon`, `name`), a partner's birth (`partner*`), `rules` (classical or common), `months` (solar or lunar), `strict`, `direction` (travel only), `count` (up to 24) and `ayanamsha` (Raman by default, as on the site).
+- Without an event place the birth place is used; with neither, the tool asks for one.
+- Outputs: the windows (start, end, Vedic day, grade, the strongest stretch with its score, the panchanga, lagna and both months, each person's tara and Moon house, the reasons and cautions with rule ids, sources and layers), the number of usable days, up to 31 blocked days with their reasons, notes, the method URI, and a chart link that opens the same search in the Muhurta tab (or the learn page when no birth is given).
+- It has its own output schema and returns `structuredContent`.
+- **Prompt** `muhurta_for_event`; **resource** `taranirnay://method/muhurta`, generated from the rule table (every rule with its effect, factor, events, layer and sources, and which ones common practice softens).
+- The server instructions say when to use `find_muhurta` (choosing a moment to begin) rather than the prediction tools or `find_auspicious_time`.
+- **REST** `/api/v1/muhurta` (GET or POST; `strict` read as a boolean); OpenAPI picks it up from the tool list.
+- **Docs:** `llms.txt`, the `/ai` page and the Claude Skill list the tool; MCP version 1.4.0 in the route and `ai/mcp-registry/server.json`. Republishing to the MCP Registry is a manual step with the registry key.
+
+**Chart links** carry a Muhurta search: `mev` (event), `mfrom`, `mdays`, `mrules`, `mmonths`. `mev` alone opens the Muhurta tab, and the tab starts with those settings.
+
+**Learn page** `/learn/muhurta`: what is checked, the texts, the grades, classical versus common practice, the sunrise-to-sunrise day, five FAQs and a "try it" link. The learn index, sitemap and `llms.txt` list it automatically. The tab's "Sources and method" links to it.
+
+**Not done:** the `get_panchang` addition (anga end times and the 30 muhurtas through MCP), and a standalone `/muhurta` page that needs no chart.
+
+**Tests.** `npm test` runs 41 tests. The new ones run the tool through `runTool` (a year of common-practice marriage dates for a couple, checked against the output schema; a search without birth details; a week with nothing usable, with the reasons; the input errors), check that the method resource lists every rule, and round-trip the chart link. To let the tests load the AI tool chain, the yoga engine, NDS engine, vimshopak and i18n imports of types now use `import type`, and the test hooks stub `server-only` and give modules a `__dirname`.

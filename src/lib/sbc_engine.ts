@@ -1,4 +1,4 @@
-import { PlanetPosition } from './yoga_engine/types';
+import type { PlanetPosition } from './yoga_engine/types';
 
 export const NAKSHATRAS_28 = [
   "Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra",

@@ -18,6 +18,8 @@ import {
   NAKSHATRAS, PLANETS, TRANSIT_EVENTS, summarizeAuspiciousTime, summarizeTransitEvents, summarizeTransitsForDate,
 } from '@/lib/astroExtras';
 import { SIGNS } from '@/lib/astroService';
+import { summarizeMuhurta } from '@/lib/aiMuhurta';
+import { DIRECTIONS, EVENT_IDS, type Direction, type EventId } from '@/lib/muhurta/events';
 
 export const SERVER_INSTRUCTIONS = `Tara Nirnay calculates Vedic (Jyotish) astrology with the Swiss Ephemeris: birth charts, Vimshottari dashas, Panchang, and two original tools from taranirnay.com:
 - Tara Dasha Nirnay / Net Dasha Flow (get_tara_nirnay): scores how favourable each dasha period is, month by month: roughly -100 to +100 for the dasha, and beyond that when transits strengthen or weaken it. get_tara_nirnay_years gives it per year over the whole life, ranked by the transit multiplier (the best and worst years of life).
@@ -31,7 +33,8 @@ How to use:
 5. For any other "when" question (travel, property, children...), call get_timing_method once to learn how the multipliers and rules work, design a custom question in that format, and run it with get_timing_of_custom_question. Tell the person which rules you used and that they are your design, not a built-in Tara Nirnay question, and give them the chartLink: it opens the question on the website's Uttar tab, where they can edit it or save it to their questions.
 6. Keep answers small: for "best and worst years" use the byYear, bestYear and hardestYear fields, and set "to" (e.g. "2027-12-31") instead of a long "months". Windows over 24 months default to detail "summary" (score per month only); ask for detail "full" on a shorter window when you need every multiplier.
 7. In apps that support MCP Apps, get_tara_nirnay and the timing tools also show an interactive chart to the person; still summarise the result in words.
-8. Other tools: find_auspicious_time (best hours and days for an event, muhurta-style), find_transit_event (when a planet enters a sign or nakshatra, returns to a natal point, or Sade Sati dates) and get_transits_for_date (where the planets are on a date, read against the birth chart).
+8. Choosing a moment to begin something (a wedding, a house entry, a samskara, travel, a business start) is find_muhurta: classical muhurta rules with every rule cited; it needs only the event place, and birth details add tara and chandra bala. get_tara_nirnay and get_timing_of_events instead predict when life events happen, and find_auspicious_time is Tara Nirnay's own hourly score from the birth chart.
+9. Other tools: find_transit_event (when a planet enters a sign or nakshatra, returns to a natal point, or Sade Sati dates) and get_transits_for_date (where the planets are on a date, read against the birth chart).
 Results are astrological indications, not certainties. Default ayanamsha is Raman (the website's default); others can be chosen.`;
 
 const windowFields = {
@@ -270,6 +273,72 @@ export const AI_TOOLS: AiTool[] = [
         ? resolveLocation({ date: '', time: '', place: a.eventPlace as string | undefined, lat: a.eventLat as number | undefined, lon: a.eventLon as number | undefined, tz: a.eventTz as string | undefined })
         : resolveLocation(b);
       return summarizeAuspiciousTime(b, eventLoc, a.from as string | undefined, (a.days as number | undefined) ?? 7);
+    },
+  },
+  {
+    name: 'find_muhurta',
+    output: OUTPUT_SCHEMAS.find_muhurta,
+    path: 'muhurta',
+    title: 'Find a muhurta (an auspicious time to begin)',
+    description:
+      'Find auspicious windows to begin an event (marriage, griha pravesha, upanayana, mundan, naming, first food, ear piercing, start of learning, house construction, travel, a vehicle, a business, medical treatment, or general work) with the classical muhurta rules: panchanga, the 30 muhurtas, lagna, Jupiter and Venus setting, eclipses, and tara and chandra bala for up to two people. Every reason cites its source text. rules "common" follows published panchangs (e.g. Tuesday/Saturday and Simha Guru become cautions for marriage). Needs the event place, or the birth details of the person it is for; add a partner for marriage.',
+    input: z.object({
+      event: z.enum(EVENT_IDS).describe(`One of: ${EVENT_IDS.join(', ')}`),
+      from: DATE.optional().describe('First day to search, YYYY-MM-DD (default today at the event place)'),
+      days: z.number().int().min(1).max(365).optional().describe('Days to search (default 30, up to 365). Marriage under the classical rules can need a year.'),
+      eventPlace: z.string().max(120).optional().describe('City where the event happens (default: the birth place)'),
+      eventLat: z.number().min(-90).max(90).optional().describe('Event latitude, with eventLon, instead of eventPlace'),
+      eventLon: z.number().min(-180).max(180).optional().describe('Event longitude'),
+      eventTz: z.string().max(64).optional().describe('Event timezone (IANA); looked up if omitted'),
+      date: DATE.optional().describe('Birth date of the person it is for (optional: adds tara, chandra bala and the 8th from their lagna)'),
+      time: TIME.optional().describe('Their local birth time'),
+      place: z.string().max(120).optional().describe('Their birth city'),
+      lat: z.number().min(-90).max(90).optional().describe('Their birth latitude, instead of place'),
+      lon: z.number().min(-180).max(180).optional().describe('Their birth longitude'),
+      tz: z.string().max(64).optional().describe('Their birth timezone (IANA)'),
+      name: z.string().max(40).optional().describe('Their name, as shown in the result'),
+      partnerDate: DATE.optional().describe('Partner\'s birth date (marriage: both people\'s tara and chandra bala)'),
+      partnerTime: TIME.optional().describe('Partner\'s local birth time'),
+      partnerPlace: z.string().max(120).optional().describe('Partner\'s birth city'),
+      partnerLat: z.number().min(-90).max(90).optional().describe('Partner\'s birth latitude, instead of partnerPlace'),
+      partnerLon: z.number().min(-180).max(180).optional().describe('Partner\'s birth longitude'),
+      partnerName: z.string().max(40).optional().describe('Partner\'s name'),
+      rules: z.enum(['classical', 'common']).optional().describe('classical (the texts as written, default) or common (as published panchangs apply them; marriage only so far)'),
+      months: z.enum(['solar', 'lunar']).optional().describe('Month rules by the Sun\'s sign (solar, default) or the amanta lunar month'),
+      strict: z.boolean().optional().describe('Treat an unhelpful tara as a fault instead of "with remedy"'),
+      direction: z.enum(DIRECTIONS as unknown as ['east', 'south', 'west', 'north']).optional().describe('Travel only: the direction of travel'),
+      count: z.number().int().min(1).max(24).optional().describe('How many windows to return (default 10)'),
+      ayanamsha: z.enum(AYANAMSHAS).optional().describe('Ayanamsha (default Raman, as on the website)'),
+    }),
+    run: (a) => {
+      const person = (p: string) => {
+        const key = (k: string) => (p ? `${p}${k[0].toUpperCase()}${k.slice(1)}` : k);
+        const date = a[key('date')] as string | undefined;
+        const time = a[key('time')] as string | undefined;
+        if (date === undefined && time === undefined) return undefined;
+        if (!date || !time) throw new UserFacingError(`Give both ${key('date')} and ${key('time')}, or neither.`);
+        return {
+          date, time, place: a[key('place')] as string | undefined, lat: a[key('lat')] as number | undefined, lon: a[key('lon')] as number | undefined,
+          tz: p ? undefined : (a.tz as string | undefined), name: a[key('name')] as string | undefined,
+        };
+      };
+      return summarizeMuhurta({
+        event: a.event as EventId,
+        from: a.from as string | undefined,
+        days: a.days as number | undefined,
+        eventPlace: a.eventPlace as string | undefined,
+        eventLat: a.eventLat as number | undefined,
+        eventLon: a.eventLon as number | undefined,
+        eventTz: a.eventTz as string | undefined,
+        birth: person(''),
+        partner: person('partner'),
+        rules: a.rules as 'classical' | 'common' | undefined,
+        months: a.months as 'solar' | 'lunar' | undefined,
+        strict: a.strict as boolean | undefined,
+        direction: a.direction as Direction | undefined,
+        count: a.count as number | undefined,
+        ayanamsha: a.ayanamsha as string | undefined,
+      });
     },
   },
   {

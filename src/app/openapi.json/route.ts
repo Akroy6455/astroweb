@@ -50,7 +50,7 @@ function buildSpec() {
     openapi: '3.1.0',
     info: {
       title: 'Tara Nirnay Vedic Astrology API',
-      version: '1.3.0',
+      version: '1.4.0',
       description:
         'Free, read-only Vedic astrology calculations from taranirnay.com: birth charts, Vimshottari dashas, Panchang, Tara Dasha Nirnay (Net Dasha Flow) and Timing of Events. Every chart result includes a chartLink that opens the full chart on taranirnay.com.',
     },

@@ -253,6 +253,8 @@ export default function Home() {
 
   // Set by a chart link (?date=...&tab=...&q=...); applied once the chart is ready.
   const pendingChartLink = useRef<ChartLink | null>(null);
+  // A Muhurta search carried by the chart link, handed to the Muhurta tab when it opens
+  const [muhurtaLink, setMuhurtaLink] = useState<ChartLink['muhurta']>(undefined);
 
   useEffect(() => {
     if (!formRef.current) return;
@@ -330,6 +332,7 @@ export default function Home() {
     if (!link || !data) return;
     pendingChartLink.current = null;
     if (!link.tab) return;
+    if (link.muhurta) setMuhurtaLink(link.muhurta);
     setActiveTab(link.tab);
     if (link.tab === 'TaraNirnay' || link.tab === 'Uttar') {
       handleGenerateTaraNirnay(ndsWeights);
@@ -1323,7 +1326,7 @@ export default function Home() {
               )}
               {activeTab === 'Muhurta' && (
                 <div>
-                  <MuhurtaTab data={data} lat={formLocation.lat} lon={formLocation.lon} ayanamsha={JSON.stringify(ayanamsha)} />
+                  <MuhurtaTab data={data} lat={formLocation.lat} lon={formLocation.lon} ayanamsha={JSON.stringify(ayanamsha)} initial={muhurtaLink} />
                 </div>
               )}
               
