@@ -7,8 +7,10 @@
 import 'server-only';
 import { AI_TOOLS, runTool } from '@/lib/aiTools';
 import { resolvePlace, similarPlaces } from '@/lib/places';
-import { SITE_URL } from '@/lib/seo';
+import { SITE_URL } from '@/lib/siteUrl';
 import { AI_RULES, REPORT_EXAMPLE, REPORT_TEMPLATE, REPORT_TEXT_TEMPLATE } from '@/lib/reportLinks';
+import { parseRuleText, ruleLines } from '@/lib/ruleText';
+import type { QuestionInput } from '@/lib/questionLink';
 import type {
   summarizeChart, summarizeDasha, summarizeTaraNirnay, summarizeTaraNirnayYears, summarizeTiming,
 } from '@/lib/astroService';
@@ -46,6 +48,7 @@ type TaraNirnay = Omit<TaraNirnayAny, 'monthlyTransitWeightedScore' | 'hardestMo
 type Years = ReturnType<typeof summarizeTaraNirnayYears>;
 type TimingAny = ReturnType<typeof summarizeTiming>;
 type Timing = Omit<TimingAny, 'monthlyScore'> & { monthlyScore: FullMonth<TimingAny['monthlyScore'][number]>[] };
+type CustomTiming = Timing & { warnings?: string[] };
 
 const tool = (name: string) => AI_TOOLS.find((t) => t.name === name)!;
 const m2 = (x: number | undefined) => (x === undefined || Number.isNaN(x) ? '' : x.toFixed(2));
@@ -59,12 +62,21 @@ export function readParams(sp: URLSearchParams): Record<string, unknown> {
     if (!v) continue;
     args[key] = NUMERIC.has(key) && !Number.isNaN(Number(v)) ? Number(v) : v;
   }
+  // A custom question: ask=name, d=dasha rules, t=transit rules (see ruleText.ts)
+  const d = sp.getAll('d').map((x) => x.trim()).filter(Boolean);
+  const t = sp.getAll('t').map((x) => x.trim()).filter(Boolean);
+  if (d.length) args.d = d;
+  if (t.length) args.t = t;
+  const ask = sp.get('ask')?.trim();
+  if (ask) args.ask = ask;
   return args;
 }
 
 export function reportUrl(args: Record<string, unknown>, text = false) {
   const qs = new URLSearchParams();
   for (const key of PARAMS) if (args[key] !== undefined && args[key] !== '') qs.set(key, String(args[key]));
+  if (args.ask) qs.set('ask', String(args.ask));
+  for (const key of ['d', 't'] as const) for (const v of (args[key] as string[] | undefined) ?? []) qs.append(key, v);
   return `${SITE_URL}/report${text ? '.txt' : ''}?${qs.toString()}`;
 }
 
@@ -101,6 +113,20 @@ export async function buildReport(args: Record<string, unknown>): Promise<Report
     }
   }
 
+  // A custom question written as d= and t= rules: report every mistake at once
+  let custom: QuestionInput | undefined;
+  if (args.d || args.t) {
+    const parsed = parseRuleText(args.ask as string | undefined, (args.d as string[] | undefined) ?? [], (args.t as string[] | undefined) ?? []);
+    if (!parsed.ok) {
+      return {
+        kind: 'error',
+        status: 422,
+        message: `The custom question's rules need fixing: ${parsed.errors.join(' ')} The rule format is explained at ${SITE_URL}/report.txt (open it without birth details).`,
+      };
+    }
+    custom = parsed.question;
+  }
+
   const birth = { date: args.date, time: args.time, place: args.place, lat: args.lat, lon: args.lon, tz: args.tz, name: args.name, ayanamsha: args.ayanamsha };
   const chartOut = await runTool(tool('get_birth_chart'), birth);
   if (!chartOut.ok) return { kind: 'error', status: chartOut.status, message: chartOut.message };
@@ -118,10 +144,14 @@ export async function buildReport(args: Record<string, unknown>): Promise<Report
     // The report is a full document: always every multiplier per month
     const tn = await run<TaraNirnay>('get_tara_nirnay', { from: args.from, months: args.months, detail: 'full' });
     const years = await run<Years>('get_tara_nirnay_years', { fromYear: args.fromYear, toYear: args.toYear });
-    const wanted = String(args.timing ?? 'all').toLowerCase();
+    // With a custom question the built-in ones are left out unless asked for (timing=all), to keep the report on the question
+    const wanted = String(args.timing ?? (custom ? 'none' : 'all')).toLowerCase();
     const questions = wanted === 'none' ? [] : QUESTIONS.filter((q) => wanted === 'all' || wanted.split(',').includes(q.toLowerCase()));
     const timing = await Promise.all(questions.map(async (q) => ({ q, r: await run<Timing>('get_timing_of_events', { question: q, from: args.from, detail: 'full' }) })));
-    return { kind: 'report', doc: compose(args, chart, lifeDasha, nextDasha, tn, years, timing) };
+    const customResult = custom
+      ? await run<CustomTiming>('get_timing_of_custom_question', { question: custom, from: args.from, months: args.months ?? 60, detail: 'full' })
+      : undefined;
+    return { kind: 'report', doc: compose(args, chart, lifeDasha, nextDasha, tn, years, timing, customResult && custom ? { q: custom, r: customResult } : undefined) };
   } catch (err) {
     if (err instanceof ReportError) return { kind: 'error', status: err.status, message: err.message };
     throw err;
@@ -129,12 +159,17 @@ export async function buildReport(args: Record<string, unknown>): Promise<Report
 }
 
 class ReportError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
 }
 
 function compose(
   args: Record<string, unknown>, chart: Chart, lifeDasha: Dasha, nextDasha: Dasha, tn: TaraNirnay, years: Years,
   timing: { q: (typeof QUESTIONS)[number]; r: Timing }[],
+  custom?: { q: QuestionInput; r: CustomTiming },
 ): ReportDoc {
   const b = chart.birth;
   const who = b.name ? `${b.name}, born` : 'Born';
@@ -156,6 +191,7 @@ function compose(
     ...tn.bestWindows.slice(0, 1).map((w) => `Best window in the next ${tn.monthlyTransitWeightedScore.length} months: ${win(w)}.`),
     ...tn.hardestMonths.slice(0, 1).map((m) => `Hardest month in that window: ${m.month} (uncapped score ${signed(m.uncappedScore)}, multiplier ${m2(m.multipliers.total)}, dasha ${m.dasha}).`),
     ...timing.flatMap(({ q, r }) => r.bestWindows.slice(0, 1).map((w) => `Best window for ${QUESTION_LABEL[q].toLowerCase()}: ${win(w)}.`)),
+    ...(custom ? custom.r.bestWindows.slice(0, 3).map((w, i) => `Best window #${i + 1} for "${custom.q.name}" (custom rules): ${win(w)}.`) : []),
   ].filter(Boolean);
 
   const sections: Section[] = [
@@ -250,6 +286,7 @@ function compose(
         },
       ],
     })),
+    ...(custom ? [customSection(custom)] : []),
     {
       id: 'notes',
       heading: 'For AI assistants',
@@ -270,9 +307,43 @@ function compose(
     links: [
       { label: 'Open the interactive Tara Nirnay graph', href: tn.chartLink },
       { label: 'Open the full birth chart', href: chart.chartLink },
+      ...(custom ? [{ label: `Open "${custom.q.name}" in Timing of Events (the rules load in the Custom Question Builder)`, href: custom.r.chartLink }] : []),
       ...(timing.length ? [{ label: 'Open Timing of Events (job)', href: timing[0].r.chartLink }] : []),
     ],
     sections,
+  };
+}
+
+/** The custom question: its rules (as given), any rules the engine couldn't use, and the results by year and month. */
+function customSection({ q, r }: { q: QuestionInput; r: CustomTiming }): Section {
+  const lines = ruleLines(q);
+  const byYear = (r as { byYear?: { year: number; monthsInWindow: number; averageScore: number; averageMultiplier?: number; bestMonth: { month: string; score: number } }[] }).byYear ?? [];
+  return {
+    id: 'timing-custom',
+    heading: `Your question: ${q.name} (custom rules), ${r.window.from} to ${r.window.to}`,
+    notes: [
+      'Timing of Events with the rules below, written by the assistant or the person, not a built-in Tara Nirnay question. Say so when you quote it, and list the rules you used.',
+      ...(r.warnings?.length ? [`Rules that could not be used (fix them and open the report again): ${r.warnings.join(' ')}`] : []),
+      r.explanation,
+    ],
+    list: [...lines.d.map((x) => `Dasha rule: ${x}`), ...lines.t.map((x) => `Transit rule: ${x}`)],
+    tables: [
+      {
+        caption: 'Best windows',
+        columns: ['From', 'To', 'Avg score', 'Avg uncapped score', 'Peak uncapped score', 'Avg multiplier', 'Dasha', 'Main factors'],
+        rows: r.bestWindows.map((w) => [w.from, w.to, w.averageScore, w.averageUncappedScore, w.peakUncappedScore, m2(w.averageMultiplier), w.dasha, (w.mainFactors ?? []).join('; ')]),
+      },
+      {
+        caption: 'By year',
+        columns: ['Year', 'Months in window', 'Avg score', 'Avg multiplier', 'Best month', 'Best month score'],
+        rows: byYear.map((y) => [y.year, y.monthsInWindow, y.averageScore, m2(y.averageMultiplier), y.bestMonth.month, y.bestMonth.score]),
+      },
+      {
+        caption: 'Every month',
+        columns: ['Month', 'Dasha', 'Score', 'Uncapped score', 'Multiplier total', 'Question multiplier', 'Rules that applied'],
+        rows: r.monthlyScore.map((m) => [m.month, m.dasha, m.score, m.uncappedScore, m2(m.multipliers.total), m2(m.multipliers.timing), ((m as { factors?: { factor: string }[] }).factors ?? []).map((f) => f.factor).join('; ')]),
+      },
+    ],
   };
 }
 
@@ -297,6 +368,24 @@ function tableText(t: Table) {
   return lines.join('\n');
 }
 
+/** How to write a custom question as URL rules (shown on the usage page). */
+export const CUSTOM_QUESTION_HELP = [
+  '## Your own question (custom Timing of Events)',
+  '',
+  'For any "when" question without a built-in answer (a child, passing an exam, moving abroad, property, recovery...), design rules from the chart\'s houses, lords, karakas, sahamas and SBC, and add them to the report address:',
+  '',
+  '- ask=<name>: what the question is, e.g. ask=Having a child',
+  '- d=<target>|<level>|<multiplier>: a dasha rule. level: md, ad, pd, both (MD or AD) or any (MD, AD or PD).',
+  '- t=<target>|<relation>|<reference>|<value>|<multiplier>: a transit rule. relation: occupy, aspect (houses only), vedha or latta (nakshatras and sahamas). reference: house (from the lagna), moonhouse (from the Moon), sbc (nakshatra 1-28 counted from the birth star, with Abhijit), nak (1-27), rasi (a sign like "5 (Leo)", or Own, Exalted, Debilitated, Moolatrikona, Friendly, Enemy, Benefic, Malefic) or sahama (a name such as Putra, Vidya, Vivaha, Karma, Artha, Paradesha, Labha).',
+  '- target: a planet; "Lord of 5th"; "Lord of 5th from Moon"; a chara karaka (AK, AmK, BK, MK, PK, GK, DK); "MD Lord", "AD Lord"; "Benefic planets only", "Malefic planets only"; "D9 Lagna Lord" and the like. Join alternatives with "or": "Lord of 5th or Lord of 9th" (counts once).',
+  '- multiplier: above 1 strengthens a month, below 1 weakens it; the built-in questions use about 1.2 to 1.5, and 0.7 to 0.9 for afflictions. Up to 20 dasha and 30 transit rules.',
+  '- Repeat d= and t= for each rule and URL-encode them (| is %7C, a space is +). The built-in questions are left out unless you add timing=all; months sets the window (default 60).',
+  '',
+  `Example (children): ${SITE_URL}/report.txt?date=1990-05-15&time=14:30&place=Delhi&ask=Having+a+child&d=Lord+of+5th%7Cany%7C1.5&d=Jupiter%7Cany%7C1.3&d=PK%7Cany%7C1.2&t=Jupiter%7Coccupy%7Chouse%7C5%7C1.3&t=Jupiter%7Caspect%7Chouse%7C5%7C1.2&t=Jupiter%7Coccupy%7Csahama%7CPutra%7C1.3&t=Saturn%7Cvedha%7Csahama%7CPutra%7C0.85`,
+  '',
+  `The report lists the rules it used, warns about any it could not use, and gives the best windows, each year and each month with the rules that applied. Tell the person the rules are your design, not a built-in Tara Nirnay question. Which houses, karakas and sahamas suit which question: the design guide in get_timing_method (MCP), or ${SITE_URL}/api/v1/timing-method.`,
+];
+
 export function usageText() {
   return [
     '# Tara Nirnay report',
@@ -310,6 +399,8 @@ export function usageText() {
     'Parameters: date (YYYY-MM-DD), time (local 24-hour HH:MM), place (city, add the country code when the name is common, e.g. "London, GB"), or lat and lon with an optional tz (IANA, e.g. Asia/Kolkata). Optional: name, ayanamsha (default Raman), from (first month, YYYY-MM-DD), months (1-120, default 24), fromYear and toYear, timing (all, none, or any of job,wealth,marriage,goodTime).',
     '',
     `Example: ${REPORT_EXAMPLE}`,
+    '',
+    ...CUSTOM_QUESTION_HELP,
     '',
     ...AI_RULES.map((r) => `- ${r}`),
   ].join('\n');

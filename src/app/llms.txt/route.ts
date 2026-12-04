@@ -28,6 +28,7 @@ The calculator on the home page runs in the browser, so the home page itself con
 - Worked example: ${REPORT_EXAMPLE} (text: ${REPORT_EXAMPLE_TEXT})
 - The same numbers as JSON: ${API_YEARS_EXAMPLE} (year by year), and the /api/v1 endpoints below.
 - If the place is ambiguous or unknown the report says so and lists the candidates; ask the person which one.
+- Your own question: for any other "when" question (a child, an exam, moving abroad...), add rules you design as \`ask=\`, \`d=target|level|multiplier\` and \`t=target|relation|reference|value|multiplier\` parameters; the report scores every month with them. The format and an example are on ${SITE_URL}/report.txt (opened without birth details), and the design guide (houses, karakas and sahamas for each life area) is in ${SITE_URL}/api/v1/timing-method.
 
 Rules:
 ${AI_RULES.map((r) => `- ${r}`).join('\n')}
@@ -47,8 +48,8 @@ Open ${SITE_URL}/ with the birth details as query parameters and the chart is ge
 - \`place\`: birth city, optionally with region and country, e.g. \`Delhi\`, \`London, GB\`, \`Springfield, IL, US\`. Add the country when a city name exists in several countries.
 - \`lat\` and \`lon\`: decimal coordinates instead of \`place\` (most precise); optional \`tz\` IANA timezone such as \`Asia/Kolkata\`
 - \`name\`: optional label for the chart
-- \`tab\`: optional tab to open: \`chart\`, \`panchang\`, \`ashtakavarga\`, \`strength\`, \`transit\`, \`awasthas\`, \`dasha\`, \`taranirnay\`, \`uttar\`, \`yog\`
-- \`q\`: Timing of Events question, \`job\`, \`wealth\`, \`marriage\` or \`goodtime\` (opens the Uttar tab)
+- \`tab\`: optional tab to open: \`chart\`, \`panchang\`, \`ashtakavarga\`, \`strength\`, \`transit\`, \`awasthas\`, \`dasha\`, \`taranirnay\`, \`uttar\`, \`muhurta\`, \`yog\`
+- \`q\`: Timing of Events question, \`job\`, \`wealth\`, \`marriage\`, \`abroad\`, \`health\` or \`goodtime\` (opens the Uttar tab)
 
 Examples:
 - Birth chart: ${SITE_URL}/?date=1990-05-15&time=14:30&place=Delhi

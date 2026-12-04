@@ -2,7 +2,7 @@
 // read them. Plain constants (no server code), so llms.txt, the /ai page and
 // SiteIntro can use them as well as src/lib/report.ts.
 
-import { SITE_URL } from '@/lib/seo';
+import { SITE_URL } from '@/lib/siteUrl';
 
 export const REPORT_TEMPLATE = `${SITE_URL}/report?date=YYYY-MM-DD&time=HH:MM&place=City, Country`;
 export const REPORT_TEXT_TEMPLATE = `${SITE_URL}/report.txt?date=YYYY-MM-DD&time=HH:MM&place=City, Country`;

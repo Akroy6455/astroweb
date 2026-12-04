@@ -135,6 +135,48 @@ export function describeTimingMethod() {
           { target: 'Jupiter or Saturn or Rahu or Ketu', relation: 'Occupying', referenceType: 'Sahama', referenceValue: 'Karma', multiplier: t.job.sahama_multiplier },
         ],
       },
+      designGuide: {
+        note: 'How to design a question. These are the classical significations (bhava and karaka) as a starting point, not built-in Tara Nirnay methods: choose and weigh the rules yourself, keep them few (about 5-12), and tell the person which rules you used.',
+        steps: [
+          'Dasha rules first: the lord of the main house (about 1.4-1.5), the lords of the supporting houses (about 1.2-1.3, joined with "or" so they count once), and the natural and chara karakas (about 1.2-1.3). Level "Any" checks MD, AD and PD, as the built-in questions do.',
+          'Transit rules: Jupiter (and Saturn, for the classical double transit) occupying or aspecting the main house, from the lagna and from the Moon; the house lord in Own or Exalted signs; slow planets occupying the matching sahama, or making vedha or latta to it.',
+          'SBC: benefic vedha to the birth star (sbc 1), the Karma nakshatra (10) or the Aadhana nakshatra (19) supports; malefic vedha weakens. The built-in job question shows the pattern.',
+          'Afflictions: use multipliers below 1 (about 0.8-0.9), e.g. Saturn, Rahu or Ketu occupying the main house, or malefic vedha to the sahama.',
+          'Check the result\'s warnings, and that the best windows fall in dashas connected to the question. If every month is near 1, the rules are too weak or never match.',
+        ],
+        areas: [
+          { question: 'Children (conception, birth)', houses: '5th (main), 9th (the 5th from the 5th), and the 5th from the Moon', karakas: 'Jupiter (putra karaka), PK (chara putra karaka)', sahamas: 'Putra', divisional: 'D7 Lagna Lord' },
+          { question: 'Education, passing an exam', houses: '4th (schooling), 5th (intelligence, exams), 9th (higher learning), 2nd (learning); for competitive exams also 6th (defeating rivals) and 11th (success)', karakas: 'Mercury, Jupiter', sahamas: 'Vidya; Karyasiddhi for success in an undertaking', divisional: 'D24 Lagna Lord' },
+          { question: 'Moving or settling abroad', houses: '12th (main), 9th (long journeys), 3rd (short journeys), 7th', karakas: 'Rahu, Moon', sahamas: 'Paradesha, Jalapatana', divisional: '' },
+          { question: 'Property, house or land', houses: '4th (main), 2nd and 11th (the means)', karakas: 'Mars (land), Venus (comforts), Moon', sahamas: '', divisional: 'D4 Lagna Lord' },
+          { question: 'Vehicle', houses: '4th (main), 11th', karakas: 'Venus', sahamas: '', divisional: 'D16 Lagna Lord' },
+          { question: 'Business, trade', houses: '7th (partners, trade), 10th, 11th (gains), 2nd', karakas: 'Mercury', sahamas: 'Vyapar, Vyapara, Labha', divisional: 'D10 Lagna Lord' },
+          { question: 'Fame, recognition, promotion', houses: '10th (main), 11th, 1st', karakas: 'Sun, AmK', sahamas: 'Yashas, Rajya, Gaurava', divisional: 'D10 Lagna Lord' },
+          { question: 'Winning a dispute or competition', houses: '6th (main), 11th, 3rd (courage)', karakas: 'Mars, Sun', sahamas: 'Shatru (malefics there weaken the opponent: use carefully), Karyasiddhi', divisional: '' },
+          { question: 'Spiritual progress, pilgrimage', houses: '9th, 12th, 5th', karakas: 'Jupiter, Ketu', sahamas: 'Punya, Shraddha', divisional: 'D20 Lagna Lord' },
+        ],
+        avoid: 'Don\'t design questions that time death, serious illness, accidents or disasters, and don\'t present results as medical, legal or financial advice.',
+      },
+      examExample: {
+        note: 'An illustration, not an established Tara Nirnay method: a competitive exam.',
+        question: {
+          name: 'Passing a competitive exam',
+          dashaRules: [
+            { level: 'Any', target: 'Lord of 5th', multiplier: 1.4 },
+            { level: 'Any', target: 'Lord of 4th or Lord of 9th', multiplier: 1.25 },
+            { level: 'Any', target: 'Lord of 6th or Lord of 11th', multiplier: 1.25 },
+            { level: 'Any', target: 'Mercury or Jupiter', multiplier: 1.2 },
+          ],
+          transitRules: [
+            { target: 'Jupiter', relation: 'Occupying', referenceType: 'House in ascendant chart', referenceValue: 5, multiplier: 1.3 },
+            { target: 'Jupiter', relation: 'House aspect', referenceType: 'House in ascendant chart', referenceValue: 5, multiplier: 1.2 },
+            { target: 'Jupiter or Mercury', relation: 'Occupying', referenceType: 'Sahama', referenceValue: 'Vidya', multiplier: 1.2 },
+            { target: 'Benefic planets only', relation: 'Vedha', referenceType: 'Sahama', referenceValue: 'Vidya', multiplier: 1.15 },
+            { target: 'Malefic planets only', relation: 'Vedha', referenceType: 'Sahama', referenceValue: 'Vidya', multiplier: 0.9 },
+            { target: 'Lord of 5th', relation: 'Occupying', referenceType: 'Rasi', referenceValue: 'Own or Exalted', multiplier: 1.15 },
+          ],
+        },
+      },
       example: {
         note: 'An illustration of the format only, not an established Tara Nirnay method. Choose rules from your own tradition and explain them to the user.',
         question: {

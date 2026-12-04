@@ -1,73 +1,73 @@
 ---
 name: tara-nirnay
-description: Vedic (Jyotish) astrology with Tara Nirnay. Use when someone asks about their birth chart (Kundli), ascendant (lagna), rashi or nakshatra, Vimshottari dasha periods, today's Panchang, or "when" questions such as when they will get a job, gain wealth or enter a good period. Calculates with the Tara Nirnay connector (taranirnay.com/mcp) and links to the full chart on taranirnay.com.
+description: Vedic (Jyotish) astrology with real calculations from Tara Nirnay (taranirnay.com). Use when someone asks about their birth chart (Kundli), ascendant (lagna), rashi or nakshatra, dasha periods, their best or worst years, "when" questions (when will I get a job, become wealthy, marry, move abroad, enter a good period), a muhurta (an auspicious date for a wedding, griha pravesha, mundan, travel or a business), today's Panchang, transits or Sade Sati. Gets the numbers from the Tara Nirnay connector or report page instead of estimating them.
 ---
 
-# Tara Nirnay astrology
+# Tara Nirnay
 
-Tara Nirnay (taranirnay.com) calculates Vedic astrology with the Swiss Ephemeris and adds two original tools:
-**Tara Dasha Nirnay / Net Dasha Flow** (how favourable each dasha period is, month by month) and
-**Uttar / Timing of Events** (the best months for a job, wealth or a good period).
+Tara Nirnay calculates Vedic astrology with the Swiss Ephemeris. Besides the chart, dashas and Panchang it has two original tools:
+**Tara Dasha Nirnay (Net Dasha Flow)**, a score for how favourable each period is, month by month and year by year, and
+**Uttar (Timing of Events)**, the best months for a job, wealth, marriage or a good period. Its **Muhurta** tab finds auspicious
+times to begin something, with every rule cited from the classical texts.
+
+The one rule that matters most: **never estimate Tara Nirnay results yourself.** A year, window or score you work out from your own
+reading of the chart is not a Tara Nirnay result, even if it sounds plausible. Get the numbers (step 2) or say you can't.
 
 ## 1. Get the birth details
 
-You need the **date of birth**, the **local time of birth** (24-hour) and the **place of birth** (city, plus country if the name is common, e.g. "London, GB"). Ask for anything missing in one short question.
+- **Date** of birth, **local time** of birth (24-hour) and **place** of birth.
+- The place can be written the way people say it: `Purnia, Bihar`, `Purnia, Bihar, India`, `Springfield, IL, US`, `London, GB`, or an old name such as `Bangalore` or `Calcutta`. Add the country when a city name exists in several countries.
+- Ask for anything missing in one short question. If the time is unknown, say the ascendant, houses and timing will be unreliable, and ask whether to use 12:00.
+- The default ayanamsha is **Raman** (the website's). Use Lahiri or another only when asked.
 
-If the time is unknown, explain that the ascendant, houses and timing will be unreliable, and ask whether to use 12:00 noon.
+## 2. Get the numbers: the first way that works
 
-The default ayanamsha is **Raman** (the website's default). Use **Lahiri** or another when asked.
-
-## 2. Calculate with the Tara Nirnay connector
-
-When the Tara Nirnay tools are available (connector URL `https://taranirnay.com/mcp`), use them. Don't calculate charts yourself.
+**A. The Tara Nirnay connector** (MCP tools such as `get_birth_chart` are available; server `https://taranirnay.com/mcp`).
+Call the tools; don't calculate charts yourself. Which tool answers which question, with every parameter: [references/tools.md](references/tools.md). The most used:
 
 | Question | Tool |
 |---|---|
-| Chart, ascendant, planets, nakshatra, houses | `get_birth_chart` |
+| Chart, ascendant, planets, nakshatra | `get_birth_chart` |
 | Which dasha am I in, dasha dates | `get_dasha_periods` |
-| How will the coming months or years be | `get_tara_nirnay` |
-| My best and worst years (of life, or up to a year) | `get_tara_nirnay_years` (optional `fromYear`, `toYear`); rank by `averageMultiplier` (`bestYearsByMultiplier`, `hardestYearsByMultiplier`) |
-| When will I get a job or career progress | `get_timing_of_events` with `question: "job"` |
-| When will I gain wealth | `get_timing_of_events` with `question: "wealth"` |
-| When will I find a partner or get married | `get_timing_of_events` with `question: "marriage"` |
-| When will my good time start | `get_timing_of_events` with `question: "goodTime"` |
-| Today's tithi, nakshatra, yoga, karana | `get_panchang` |
-| How a score or multiplier is calculated | `get_timing_method` |
-| Any other "when" question (travel abroad, property, children...) | `get_timing_method`, then `get_timing_of_custom_question` |
-| Classical muhurta for an event (wedding, griha pravesha, samskara, travel, business) | `find_muhurta` (`event`, `eventPlace`; optional birth details, `partnerDate`/`partnerTime`/`partnerPlace`, `days`, `rules` classical or common) |
-| Best hours in the coming days by Tara Nirnay's own score | `find_auspicious_time` (optional `eventPlace`, `days`) |
-| When does Saturn / Jupiter enter a sign; Sade Sati dates; returns | `find_transit_event` |
-| What are my transits now / on a date | `get_transits_for_date` |
-| Just a link to the chart | `get_chart_link` |
+| Best and worst years | `get_tara_nirnay_years` (rank by `averageMultiplier`) |
+| The coming months | `get_tara_nirnay` |
+| When: job, wealth, marriage, good time | `get_timing_of_events` with `question` |
+| When: anything else (a child, an exam, abroad, property...) | Design your own rules: `get_timing_method`, then `get_timing_of_custom_question` ([references/custom-questions.md](references/custom-questions.md)) |
+| An auspicious date to begin something | `find_muhurta` ([references/muhurta.md](references/muhurta.md)) |
+| Today's tithi, nakshatra, yoga | `get_panchang` |
 
-- If a place is ambiguous, the tool lists the options: ask which one, then call again with the country added.
-- For other "when" questions, call `get_timing_method` once, then design rules in its custom-question format (dasha rules and transit rules with multipliers) and run `get_timing_of_custom_question`. Base the rules on the built-in questions and classical principles (e.g. 7th house, its lord, Venus and the Vivaha Sahama for marriage), tell the person which rules you used, and say they are your design rather than a built-in Tara Nirnay question. Check `warnings` for rules that were skipped.
+**B. You can open web pages** (no connector). Fetch the plain-text report and quote it:
 
-If the tools are **not** available, don't invent results. Give the person a chart link instead (section 4), and mention they can add the connector by following taranirnay.com/ai.
+```
+https://taranirnay.com/report.txt?date=YYYY-MM-DD&time=HH:MM&place=City, State, Country
+```
 
-## 3. Explain the results
+It has the chart, the dashas, the Tara Nirnay score of every year of life and of the coming months, the best and hardest years and
+windows, and Timing of Events for job, wealth, marriage and a good time. URL-encode the place (`Purnia%2C+Bihar`).
+For any other "when" question (a child, an exam, abroad...), design your own rules and add them to the same address as
+`d=` and `t=` parameters: the report then scores every month with them ([references/custom-questions.md](references/custom-questions.md)).
+If it says the birth details need checking, it lists the likely places with ready links: ask the person which one (or open the
+only plausible one) and use that link. More parameters: [references/links.md](references/links.md).
 
-- Net Dasha Flow and timing scores run from **-100** (very difficult) to **+100** (very favourable). Above about +50 is strong; below 0 is challenging.
-- `score` is clipped at ±100, like the website graph. When several months show 100, compare `uncappedScore` to tell them apart; best windows are already ranked by it.
-- To explain *why* a month scores as it does, use `baseDashaScore` (the dasha's own score) and `multipliers` (`total` plus each part: Ashtakavarga, Navtara and lordship transits, and `timing` for Uttar). Above 1 helps, below 1 hinders; `multipliersInScore` says which parts count. For Uttar, `factors` names each rule that applied (e.g. "Saturn in Karma Nak. (x1.5)"). For a dasha period, `mahadashaLord` and `antardashaLord` show the score components (lordship, dignity, mutual placement, Arudha, Navamsha, awasthas, pravesh, advanced rules).
-- Lead with the answer: the best windows (month ranges), then the running Mahadasha/Antardasha and why periods differ. Keep it short and offer more detail.
-- Use plain language and explain Sanskrit terms the first time.
+**C. Neither works.** Say plainly that you couldn't get the calculation. Give the person the report link and the chart link
+(section 4) to open themselves, and offer to explain the results if they paste them. Don't fill the gap with your own estimate.
+
+## 3. Answer
+
+- **Lead with the answer**: the best years or windows, or the muhurta windows, then the running Mahadasha/Antardasha and why periods differ. Keep it short and offer more detail.
+- Say the results come from Tara Nirnay (taranirnay.com).
+- How to read and explain scores and multipliers: [references/reading-results.md](references/reading-results.md).
+- Use plain language and explain each Sanskrit term the first time. Reply in the person's language.
 - Present results as astrological indications, not certainties. Never predict death, serious illness or disasters, and never give astrology as medical, legal or financial advice.
-- Reply in the language the person uses.
 
-## 4. Always share the chart link
+## 4. End with the chart link
 
-Every tool result has a `chartLink`; end with it, e.g. "See your full chart and graphs: <link>".
-
-Without the tools, build the link yourself:
+Every tool result has a `chartLink` (and the report has one at the top): end with it, e.g. "See your full chart and graphs: <link>".
+Without either, build it:
 
 ```
-https://taranirnay.com/?date=YYYY-MM-DD&time=HH:MM&place=City&tab=TAB&q=QUESTION
+https://taranirnay.com/?date=YYYY-MM-DD&time=HH:MM&place=City&tab=uttar&q=wealth
 ```
 
-- `place` can be `City, Country` (e.g. `London, GB`), or use `lat`, `lon` and `tz` (IANA timezone) instead.
-- `tab` (optional): `chart`, `dasha`, `taranirnay`, `uttar`, `panchang`, `transit`, `strength`, `ashtakavarga`, `awasthas`, `yog`.
-- `q` (optional, opens the Uttar tab): `job`, `wealth` or `goodtime`.
-- URL-encode spaces and commas (e.g. `London%2C+GB`).
-
-Example: `https://taranirnay.com/?date=1990-05-15&time=14:30&place=Delhi&tab=uttar&q=job`
+Tabs, questions and the Muhurta parameters: [references/links.md](references/links.md). The chart link opens an interactive page that
+runs in the browser, so it is for the person; for your own reading use the report (2B).

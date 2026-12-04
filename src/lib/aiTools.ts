@@ -204,7 +204,7 @@ export const AI_TOOLS: AiTool[] = [
     chartApp: true,
     path: 'custom-timing',
     title: 'Timing of Events for a custom question',
-    description: 'Timing of Events for any question you define with rules, in the format of the website\'s Custom Question Builder (see get_timing_method): e.g. travel abroad, property, children. Returns the best windows and month-by-month scores with every multiplier and the rules that applied, like get_timing_of_events.',
+    description: 'Timing of Events for any question you define with rules, in the format of the website\'s Custom Question Builder (see get_timing_method): use it for every "when" question without a built-in answer, e.g. having a child, passing an exam, moving abroad, property, a vehicle, a business, recognition. Design the rules yourself from house lords (MD/AD/PD), karakas, transits over houses and signs, sahamas and SBC vedha/latta; get_timing_method has a design guide with the classical houses, karakas and sahamas for each life area. Returns the best windows and month-by-month scores with every multiplier and the rules that applied, like get_timing_of_events.',
     input: z.object({
       ...birthFields,
       question: customQuestionSchema,

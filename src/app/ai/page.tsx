@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { JsonLd, SITE_URL, socialMeta } from '@/lib/seo';
 import { AI_RULES, API_YEARS_EXAMPLE, REPORT_EXAMPLE, REPORT_EXAMPLE_TEXT, REPORT_TEMPLATE, REPORT_TEXT_TEMPLATE } from '@/lib/reportLinks';
+import { ASSISTANT_INSTRUCTIONS } from '@/lib/aiInstructions';
 
 const title = 'Use Tara Nirnay in ChatGPT, Claude and other AI assistants';
 const description =
@@ -113,12 +114,19 @@ export default function AiPage() {
         <h2 style={h2}>Claude Skill</h2>
         <p>
           The Tara Nirnay skill teaches Claude when to use these tools and how to explain Net Dasha Flow and Timing of Events
-          scores. It works best together with the connector above.
+          scores, and what to do when the connector isn&rsquo;t available. It works best together with the connector above.
         </p>
         <ol>
           <li>Download <a href="/downloads/tara-nirnay-claude-skill.zip" style={{ color: 'var(--primary)' }}>tara-nirnay-claude-skill.zip</a>.</li>
           <li>In Claude, open <strong>Settings → Capabilities → Skills</strong> and upload the zip.</li>
         </ol>
+
+        <h2 style={h2}>Gemini, Grok and other assistants</h2>
+        <p>
+          Assistants that can open web pages but can&rsquo;t connect to the server (a Gemini Gem, a Grok project, a ChatGPT GPT) can read Tara Nirnay&rsquo;s plain-text report.
+          Paste these instructions into the assistant&rsquo;s instructions, or download <a href="/downloads/tara-nirnay-instructions.txt" style={{ color: 'var(--primary)' }}>tara-nirnay-instructions.txt</a>.
+        </p>
+        <pre style={{ whiteSpace: 'pre-wrap', fontSize: '0.85rem', background: 'var(--surface, rgba(127,127,127,0.08))', padding: '1rem', borderRadius: 8, maxHeight: 360, overflow: 'auto' }}>{ASSISTANT_INSTRUCTIONS}</pre>
 
         <h2 style={h2}>For developers: REST API</h2>
         <p>
