@@ -896,6 +896,21 @@ Further findings:
 - Jupiter's set period matches Drik: the Surya Siddhanta rule gives 13 August to 13 September 2027, and Drik's Jupiter "infancy" starts on 13 September. Venus differs by method: the Surya Siddhanta gives 12 July to 28 September, Drik 20 July to 9 September (evidently a modern visibility model), and Drik uses 3-day infancy and old age where NP gives 13/5 and 15/15 days.
 - The validation found a real bug: at Jupiter's opposition the horizon gap wrapped past 180°, so Jupiter was marked set in February 2027. It is fixed, with a test.
 
-**What this means.** The astronomy and the core panchanga rules agree with Drik. The classical rules (the Narada Purana with the lagna) are far stricter than published practice: a full year of marriage dates in Delhi leaves only a handful of days. Whether to offer a "common practice" profile next to the classical one is an open decision.
+**What this means.** The astronomy and the core panchanga rules agree with Drik. The classical rules (the Narada Purana with the lagna) are far stricter than published practice: a full year of marriage dates in Delhi leaves only a handful of days. So a "common practice" profile was added next to the classical one (below).
 
-**Tests.** `npm test` runs 36 tests. Phase 2 adds the lagna and planet calculations, every new rule, Godhuli's scope, the 8th-from-lagna text, solar and lunar months, and the opposition regression.
+**The common practice profile (added the same day).** A "Rules" setting picks between *Classical* (the texts as written, the default) and *Common practice* (as published panchangs apply them). In common practice the marriage bans that Drik's list doesn't apply become cautions, each labelled "a ban in the classical texts; a caution in common practice":
+- the weekday (Tuesday, Saturday), Rikta tithis, Ashtami, the last five days, kshaya and vriddhi tithis;
+- the Sun near Ardra, Simha Guru, BS Appendix 9's night muhurtas, the infancy and old age of Jupiter and Venus;
+- the Moon with a planet, latta, a malefic in the Moon's nakshatra, an eclipse's nakshatra.
+
+Ashadha is also allowed, up to chaturmasya. Kept as bans: the nakshatras, the other months, chaturmasya, adhika, Bhadra, Amavasya, the bad yogas, visha ghati, durmuhurta, sankranti, gandanta, Jupiter or Venus set, the week after an eclipse, and the lagna checks (the 7th and 8th houses, kartari, the Moon in 6/8/12, lagna gandanta, the 8th from a person's lagna or Moon). Other events are unchanged.
+
+| Profile (Drik 2027, New Delhi, Lahiri) | Drik blocks with a usable window | Our days Drik doesn't list (Jan 15–Jul 12) |
+|---|---|---|
+| Classical, full engine | 4 / 80 | 1 |
+| Common practice, full engine | 54 / 80 | 14 |
+| Common practice, panchanga checks only | 79 / 80 | — |
+
+Nearly all of the 26 blocks still missed have a planet in the 7th or 8th house for every lagna in the block; Drik's list is panchanga-only and leaves the lagna to the priest. Leaving krura-samyuta as a ban was tried: it cost 6 of Drik's blocks and removed 1 extra day, so Drik doesn't apply it either. For the test chart, a year of marriage dates goes from 7 usable days (classical) to 76 (common practice).
+
+**Tests.** `npm test` runs 36 tests (37 with the common practice profile). Phase 2 adds the lagna and planet calculations, every new rule, Godhuli's scope, the 8th-from-lagna text, solar and lunar months, and the opposition regression.

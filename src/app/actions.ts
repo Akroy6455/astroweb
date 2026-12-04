@@ -229,6 +229,8 @@ export interface MuhurtaRequest {
   strict?: boolean;
   /** Month rules by the Sun's sign ('solar', default) or by the amanta lunar month ('lunar') */
   months?: string;
+  /** 'classical' (default) or 'common' practice */
+  profile?: string;
   /** Birth Moons (and optionally ascendants) to check, at most two */
   people?: { who: string; moonLon: number; lagnaLon?: number }[];
 }
@@ -255,6 +257,7 @@ function muhurtaInput(req: MuhurtaRequest): MuhurtaInput {
     direction,
     strict: !!req.strict,
     months: req.months === 'lunar' ? 'lunar' : 'solar',
+    profile: req.profile === 'common' ? 'common' : 'classical',
     people,
   };
 }

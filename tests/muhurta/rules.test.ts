@@ -120,6 +120,35 @@ test('marriage: nakshatras, months, weekdays and the seasons of the texts', () =
   assert.equal(check('marriage', state()).hits.find((h) => h.id === 'major.adhika'), undefined);
 });
 
+test('common practice: the classical-only marriage bans become cautions; the core bans stay', () => {
+  const common = (over: Partial<MomentState>, event: EventId = 'marriage') => check(event, state(over), { profile: 'common' });
+  // Classical-only bans: a caution, with the reason given
+  for (const [over, id] of [
+    [{ vara: 2 }, 'marriage.weekday'], [{ tithi: 3 }, 'tithi.rikta'], [{ tithi: 7 }, 'marriage.ashtami'], [{ tithi: 26 }, 'marriage.lastFive'],
+    [{ jupiterSign: 4 }, 'marriage.jupiterLeo'], [{ sunNakshatra: 7 }, 'major.sunInArdra'], [{ tithiSunrises: 0 }, 'tithi.kshayaVriddhiMajor'],
+    [{ signs: withSign(2, 1) }, 'lagna.moonWithPlanet'],
+  ] as [Partial<MomentState>, string][]) {
+    assert.ok(check('marriage', state(over)).rejected.includes(id), `classical rejects ${id}`);
+    const r = common(over);
+    assert.ok(!r.rejected.includes(id), `common doesn't reject ${id}`);
+    const hit = r.hits.find((h) => h.id === id);
+    assert.equal(hit?.effect, 'avoid', id);
+    assert.ok(hit?.text.includes('a caution in common practice'), id);
+  }
+  // Ashadha is allowed until chaturmasya
+  assert.ok(check('marriage', state({ solarMonth: 3, sunSign: 2 })).rejected.includes('marriage.month'));
+  assert.ok(!common({ solarMonth: 3, sunSign: 2 }).rejected.includes('marriage.month'));
+  assert.ok(common({ month: { ...state().month, index: 3, name: 'Ashadha' }, tithi: 10 }).rejected.includes('marriage.chaturmasya'));
+  // The bans published lists keep
+  assert.ok(common({ nakshatra: 5 }).rejected.includes('marriage.nakshatra'));
+  assert.ok(common({ solarMonth: 9, sunSign: 8 }).rejected.includes('marriage.month'), 'Pausha');
+  assert.ok(common({ karana: 7, karanaName: getKaranaName(7) }).rejected.includes('karana.vishti'));
+  assert.ok(common({ signs: withSign(2, 11) }).rejected.includes('lagna.jamitra'), 'a planet in the 7th');
+  assert.ok(common({ set: { Jupiter: true, Venus: false } }).rejected.includes('planet.set'));
+  // Other events are unchanged
+  assert.ok(common({ tithi: 3 }, 'grihaArambha').rejected.includes('tithi.rikta'));
+});
+
 test('upanayana: first third of the day, study days, and the nakshatras counted from birth', () => {
   const r = (over: Partial<MomentState>) => check('upanayana', state(over)).rejected;
   assert.ok(r({ dayFraction: 0.5 }).includes('upanayana.firstThird'));
@@ -257,6 +286,17 @@ test('a year of marriage dates: only the allowed months and weekdays, in under 3
     assert.ok(/^(Magha|Phalguna|Vaishakha|Jyeshtha|Kartika|Margashirsha)$/.test(w.best.solarMonth), `solar month ${w.best.solarMonth}`);
     assert.ok([3, 4, 9, 11, 12, 14, 16, 18, 20, 25, 26].includes(w.best.nakshatra));
   }
+  // Common practice finds more days, says so, and still keeps the nakshatra and month bans
+  const common = findMuhurta(base({ event: 'marriage', date: '2027-01-01', days: 365, profile: 'common' }));
+  const usableDays = (r: typeof res) => r.days.filter((d) => d.usableMinutes > 0).length;
+  assert.equal(common.profile, 'common');
+  assert.ok(usableDays(common) > 3 * usableDays(res), `${usableDays(common)} vs ${usableDays(res)} days`);
+  assert.ok(common.notes.some((n) => n.startsWith('Common practice')));
+  for (const w of common.windows) {
+    assert.ok(/^(Magha|Phalguna|Vaishakha|Jyeshtha|Ashadha|Kartika|Margashirsha)$/.test(w.best.solarMonth), `solar month ${w.best.solarMonth}`);
+    assert.ok([3, 4, 9, 11, 12, 14, 16, 18, 20, 25, 26].includes(w.best.nakshatra));
+  }
+  assert.throws(() => findMuhurta(base({ profile: 'loose' as never })), /profile/);
 });
 
 test('a second person’s birth Moon: the test chart’s Moon is in Chitra (Raman), and bad input is refused', () => {

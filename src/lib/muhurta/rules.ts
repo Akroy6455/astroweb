@@ -94,7 +94,22 @@ export interface RuleContext {
   strict: boolean;
   /** How the month rules name the month: by the Sun's sign (solar, the default) or by the amanta lunar month */
   months?: 'solar' | 'lunar';
+  /** Classical (the texts as written, the default) or common practice (as published panchangs apply them) */
+  profile?: Profile;
 }
+
+export type Profile = 'classical' | 'common';
+
+/**
+ * Common practice: classical marriage bans that published panchangs don't apply (checked against Drik
+ * Panchang's 2027 list) are shown as cautions instead. The rules every published list keeps stay bans.
+ */
+export const COMMON_CAUTIONS: Partial<Record<EventId, readonly string[]>> = {
+  marriage: [
+    'marriage.weekday', 'tithi.rikta', 'marriage.ashtami', 'marriage.lastFive', 'major.sunInArdra', 'marriage.jupiterLeo',
+    'muhurta.nightRejected', 'planet.youthAge', 'lagna.moonWithPlanet', 'marriage.latta', 'marriage.kruraSamyuta', 'eclipse.nakshatra', 'tithi.kshayaVriddhiMajor',
+  ],
+};
 
 export interface Hit {
   id: string;
@@ -340,7 +355,9 @@ export const RULES: Rule[] = [
     id: 'marriage.month', events: ['marriage'], effect: 'reject', factor: 'month', layer: 'purana', refs: ['NP 56.34.416'],
     when: (s, c) => {
       const m = monthOf(s, c);
-      return ![10, 11, 1, 2, 7, 8].includes(m.index) && `${m.name} is not a month for marriage`;
+      // Common practice also allows Ashadha, up to chaturmasya (which has its own rule)
+      const allowed = c.profile === 'common' ? [10, 11, 1, 2, 3, 7, 8] : [10, 11, 1, 2, 7, 8];
+      return !allowed.includes(m.index) && `${m.name} is not a month for marriage`;
     },
   },
   {
@@ -767,13 +784,16 @@ export const rulesFor = (event: EventId) => RULES.filter((r) => r.events === 'al
 export function evaluate(s: MomentState, c: RuleContext, rules: Rule[]): Hit[] {
   let hits: Hit[] = [];
   const cancelling: Rule[] = [];
+  const relaxed = (c.profile === 'common' && COMMON_CAUTIONS[c.event]) || [];
   for (const r of rules) {
     const out = r.when(s, c);
+    const soften = r.effect === 'reject' && relaxed.includes(r.id);
     for (const f of Array.isArray(out) ? out : [out]) {
       if (!f) continue;
-      const text = typeof f === 'string' ? f : f.text;
+      let text = typeof f === 'string' ? f : f.text;
+      if (soften) text += ' (a ban in the classical texts; a caution in common practice)';
       const refs = typeof f === 'string' ? r.refs : f.refs ?? r.refs;
-      hits.push({ id: r.id, effect: r.effect, factor: r.factor, text, refs, layer: r.layer, weight: r.weight ?? FACTOR_WEIGHT[r.factor], checked: r.checked ?? true });
+      hits.push({ id: r.id, effect: soften ? 'avoid' : r.effect, factor: r.factor, text, refs, layer: r.layer, weight: r.weight ?? FACTOR_WEIGHT[r.factor], checked: r.checked ?? true });
       if (r.effect === 'cancel') cancelling.push(r);
     }
   }

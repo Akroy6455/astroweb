@@ -16,7 +16,7 @@ import { muhurtasForDay, type MuhurtaSlot } from './muhurtas';
 import { MONTH_NAMES, SIGN_NAMES, TARA_WEIGHTS, VISHA_GHATI, YOGA_AVOID, ayanaOfSunSign } from './tables';
 import { NAKSHATRAS } from '../panchang';
 import { EVENTS, isEventId, DIRECTIONS, type Direction, type EventId } from './events';
-import { evaluate, rulesFor, type Effect, type Hit, type MomentState, type PersonState, type RuleContext } from './rules';
+import { COMMON_CAUTIONS, evaluate, rulesFor, type Effect, type Hit, type MomentState, type PersonState, type Profile, type RuleContext } from './rules';
 import { citationUrl, type Layer } from './sources';
 
 const NADIKA = 24 * 60000;
@@ -49,6 +49,8 @@ export interface MuhurtaInput {
   strict?: boolean;
   /** Month rules by the Sun’s sign (solar, default) or by the amanta lunar month */
   months?: 'solar' | 'lunar';
+  /** Classical texts as written (default), or common practice as published panchangs apply them */
+  profile?: Profile;
   people?: Person[];
 }
 
@@ -116,6 +118,7 @@ export interface MuhurtaResult {
   ayanamshaDeg: number;
   strict: boolean;
   months: 'solar' | 'lunar';
+  profile: Profile;
   direction?: Direction;
   people: { who: string; nakshatra: string; sign: string }[];
   windows: WindowOut[];
@@ -434,6 +437,7 @@ function validate(input: MuhurtaInput) {
   if (!Number.isFinite(input.lat) || Math.abs(input.lat) > 90) throw new Error('lat must be between -90 and 90');
   if (!Number.isFinite(input.lon) || Math.abs(input.lon) > 180) throw new Error('lon must be between -180 and 180');
   if (input.months !== undefined && input.months !== 'solar' && input.months !== 'lunar') throw new Error('months must be solar or lunar');
+  if (input.profile !== undefined && input.profile !== 'classical' && input.profile !== 'common') throw new Error('profile must be classical or common');
   if (input.direction !== undefined && !DIRECTIONS.includes(input.direction)) throw new Error('direction must be east, south, west or north');
   if ((input.people ?? []).length > 2 || (input.people ?? []).some((p) => !Number.isFinite(p.moonLon) || (p.lagnaLon !== undefined && !Number.isFinite(p.lagnaLon)))) {
     throw new Error('up to two people, each with a birth Moon longitude (and optionally a birth ascendant)');
@@ -452,7 +456,7 @@ function graded(input: MuhurtaInput): { base: Base; stretches: Stretch[] } {
   const tz = input.tz || tzlookup(input.lat, input.lon);
   const base = buildBase(input.date, input.days, input.lat, input.lon, tz, input.ayanamshaKey, input.setAyanamsha);
   const rules = rulesFor(input.event);
-  const ctx: RuleContext = { event: input.event, direction: input.direction, strict: !!input.strict, months: input.months ?? 'solar' };
+  const ctx: RuleContext = { event: input.event, direction: input.direction, strict: !!input.strict, months: input.months ?? 'solar', profile: input.profile ?? 'classical' };
   const stretches = states(base, input.people ?? []).map((s) => {
     const hits = evaluate(s, ctx, rules);
     return { s, hits, ...gradeOf(hits, ctx.strict) };
@@ -559,6 +563,13 @@ export function findMuhurta(input: MuhurtaInput, maxWindows = 24): MuhurtaResult
   const ev = EVENTS[input.event];
   const notes: string[] = [];
   if (ev.note) notes.push(ev.note);
+  if (input.profile === 'common') {
+    notes.push(
+      COMMON_CAUTIONS[input.event]?.length
+        ? 'Common practice: the classical bans that published panchangs don’t apply (Tuesday and Saturday, Rikta tithis, Simha Guru, the Moon with a planet, latta and others) show as cautions, and Ashadha is allowed until chaturmasya. The 7th and 8th houses of the lagna are still checked.'
+        : 'Common practice changes only the marriage rules so far; this event uses the classical rules.',
+    );
+  }
   if (!input.people?.length) notes.push('No birth Moon given, so tara and chandra bala are not checked.');
   else if (ev.partner && input.people.length < 2) notes.push('Add the partner’s birth details to check both people’s tara and chandra bala.');
   if (ev.direction && !input.direction) notes.push('Direction not set, so the weekday and nakshatra direction rules are not applied.');
@@ -572,6 +583,7 @@ export function findMuhurta(input: MuhurtaInput, maxWindows = 24): MuhurtaResult
     ayanamshaDeg: base.ayanamshaDeg,
     strict: !!input.strict,
     months: input.months ?? 'solar',
+    profile: input.profile ?? 'classical',
     direction: input.direction,
     people: (input.people ?? []).map((p) => {
       const lon = ((p.moonLon % 360) + 360) % 360;

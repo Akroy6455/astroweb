@@ -118,6 +118,7 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha }: Props) {
   const [direction, setDirection] = useState<Direction | ''>('');
   const [strict, setStrict] = useState(false);
   const [months, setMonths] = useState<'solar' | 'lunar'>('solar');
+  const [profile, setProfile] = useState<'classical' | 'common'>('classical');
   const [partner, setPartner] = useState<{ who: string; moonLon: number; lagnaLon: number; nakshatra: string; sign: string; lagnaSign: string } | null>(null);
   const [form, setForm] = useState({ name: '', date: '', time: '', lat: NaN, lon: NaN });
   const [partnerError, setPartnerError] = useState('');
@@ -136,8 +137,8 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha }: Props) {
   }, [useChart, natalMoonLon, natalLagnaLon, ev.partner, partner]);
 
   const request: MuhurtaRequest = useMemo(
-    () => ({ event, date, days, lat: place.lat, lon: place.lon, ayanamsha, direction: ev.direction && direction ? direction : undefined, strict, months, people }),
-    [event, date, days, place.lat, place.lon, ayanamsha, ev.direction, direction, strict, months, people],
+    () => ({ event, date, days, lat: place.lat, lon: place.lon, ayanamsha, direction: ev.direction && direction ? direction : undefined, strict, months, profile, people }),
+    [event, date, days, place.lat, place.lon, ayanamsha, ev.direction, direction, strict, months, profile, people],
   );
   const requestKey = JSON.stringify(request);
   const res = result?.data ?? null;
@@ -316,6 +317,13 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha }: Props) {
             <option value="lunar">Lunar: the amanta month (Narada Purana 56.11)</option>
           </select>
         </div>
+        <div>
+          <label htmlFor="muhurta-profile" style={label}>Rules</label>
+          <select id="muhurta-profile" value={profile} onChange={(e) => setProfile(e.target.value as 'classical' | 'common')} style={{ ...input, width: '100%' }}>
+            <option value="classical">Classical: the texts as written</option>
+            <option value="common">Common practice: as published panchangs apply them</option>
+          </select>
+        </div>
 
         {ev.partner && (
           <div style={{ gridColumn: '1 / -1', borderTop: '1px solid var(--border)', paddingTop: '0.75rem' }}>
@@ -444,6 +452,13 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha }: Props) {
               Faults the texts reject remove a window. Favourable features add strength by the Narada Purana’s order (tithi 1, weekday 2,
               nakshatra 3, yoga 4, karana 5, muhurta 6; Narada Purana 56.34.429-432). Rules from the later handbooks are marked “not yet checked”
               until they are compared with a printed edition. The lagna comes from the horizon geometry, Jupiter and Venus count as set by the Surya Siddhanta’s arcs of visibility, and eclipses are the ones seen at the place. Not checked yet: the lagna’s six divisions (shadvarga), the navamsha fault, and the vedha and ekargala diagrams.
+            </p>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              Common practice (marriage): compared with Drik Panchang’s 2027 marriage dates for New Delhi, the classical rules accept only 4 of its 80 date blocks.
+              Published lists don’t apply several classical bans, so this profile shows them as cautions instead: Tuesday and Saturday, Rikta tithis, Ashtami, the
+              last five days of the month, kshaya and vriddhi tithis, the Sun near Ardra, Simha Guru, the barred night muhurtas, Jupiter’s and Venus’s infancy and old age, the Moon
+              with a planet, latta, a malefic in the Moon’s nakshatra and an eclipse’s nakshatra. It also allows Ashadha until chaturmasya. With these changes the
+              panchanga checks accept 79 of the 80 blocks. With the lagna checked too, 54 of 80 have a usable window; in nearly all of the rest every lagna of the block has a planet in the 7th or 8th house, a check a published list leaves to the priest.
             </p>
           </details>
 
