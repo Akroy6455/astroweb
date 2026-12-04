@@ -130,6 +130,7 @@ import { msToJd } from '@/lib/muhurta/astro';
 import { buildPanchangTimeline, buildTodayPanchang, TIMELINE_RANGES, type TimelineRange } from '@/lib/muhurta/panchangTimeline';
 import { AYANA_NAMES, RITU_NAMES, SIGN_NAMES } from '@/lib/muhurta/tables';
 import { findMuhurta, muhurtaDayBands, natalMoon, MAX_DAYS, type MuhurtaInput } from '@/lib/muhurta/engine';
+import { REGIONS, type Region } from '@/lib/muhurta/handbook';
 import { DIRECTIONS, isEventId, type Direction } from '@/lib/muhurta/events';
 
 export async function getTodayPanchangAction(lat: number, lon: number, ayanamshaStr: string) {
@@ -231,6 +232,8 @@ export interface MuhurtaRequest {
   months?: string;
   /** 'classical' (default) or 'common' practice */
   profile?: string;
+  /** Regional rules: 'none' (default), 'north', 'south' or 'west' */
+  region?: string;
   /** Birth Moons (and optionally ascendants) to check, at most two */
   people?: { who: string; moonLon: number; lagnaLon?: number }[];
 }
@@ -258,6 +261,7 @@ function muhurtaInput(req: MuhurtaRequest): MuhurtaInput {
     strict: !!req.strict,
     months: req.months === 'lunar' ? 'lunar' : 'solar',
     profile: req.profile === 'common' ? 'common' : 'classical',
+    region: REGIONS.includes(req.region as Region) ? (req.region as Region) : 'none',
     people,
   };
 }

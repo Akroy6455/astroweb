@@ -19,8 +19,8 @@ const slot = (over: Partial<MuhurtaSlot> = {}): MuhurtaSlot => ({ n: 3, part: 'd
 /** A clean Thursday forenoon in Magha: Shukla Tritiya, Rohini, Saubhagya, Bava, muhurta 3. */
 function state(over: Partial<MomentState> = {}): MomentState {
   return {
-    start: 0, end: 1, tithi: 2, tithiSunrises: 1, karana: 1, karanaName: getKaranaName(1), nakshatra: 3, yoga: 3, yogaBad: false,
-    moonSign: 1, vara: 4, dayDate: '2027-02-11', isDay: true, dayFraction: 0.25, muhurta: slot(),
+    start: 0, end: 1, tithi: 2, tithiSunrises: 1, karana: 1, karanaName: getKaranaName(1), nakshatra: 3, nak28: 3, yoga: 3, yogaBad: false,
+    moonSign: 1, vara: 4, dayDate: '2027-02-11', isDay: true, dayFraction: 0.25, muhurta: slot(), eighth: { part: 'day', n: 3 },
     month: { start: 0, end: 1, index: 10, name: 'Magha', adhika: false, kshayaAfter: false, ritu: 5 }, solarMonth: 10,
     sunNakshatra: 21, sunSign: 9, ayana: 0, visha: false, gandanta: '', sankranti: false, jupiterSign: 3, people: [],
     // Virgo rising; Sun and Mercury in Capricorn, Moon in Taurus, Mars in Scorpio, Jupiter in Cancer, Venus in Sagittarius,

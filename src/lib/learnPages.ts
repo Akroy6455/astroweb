@@ -144,7 +144,23 @@ export const LEARN_PAGES: LearnPage[] = [
       {
         heading: 'The texts behind the rules',
         paragraphs: [
-          'Every rule cites its source, grouped by layer: the Vedic texts (Rigveda, Shatapatha Brahmana), the Grihya Sutras (Asvalayana, Paraskara, Apastamba), the Surya Siddhanta, the Brihat Samhita of Varahamihira and the muhurta chapter of the Narada Purana (chapter 56). Rules from the later handbooks such as the Muhurta Chintamani are marked as not yet checked until they are compared with a printed edition.',
+          'Every rule cites its source, grouped by layer: the Vedic texts (Rigveda, Shatapatha Brahmana), the Grihya Sutras (Asvalayana, Paraskara, Apastamba), the Surya Siddhanta, the Brihat Samhita of Varahamihira and the muhurta chapter of the Narada Purana (chapter 56). Rules from the later handbook, the Muhurta Chintamani of Rama Daivajna (1600), are checked verse by verse against Kedar Datt Joshi’s edition with Govinda’s Piyushadhara commentary.',
+        ],
+      },
+      {
+        heading: 'The Muhurta Chintamani’s yogas',
+        paragraphs: [
+          'The Muhurta Chintamani adds combinations of weekday, tithi and nakshatra. Its faults are shown as cautions, not bans, because the text itself lifts them: a Ravi yoga (the Moon’s nakshatra 4, 6, 9, 10, 13 or 20 from the Sun’s), a sarvartha siddhi yoga, or a strong Moon for everyone involved. Two stay bans: yamaghanta for travel, and Panchaka for a journey south.',
+        ],
+        bullets: [
+          'Faults: the dagdha, visha and hutashana tithis of each weekday, krakacha and samvartaka, the nakshatra each weekday makes bad, yamaghanta, the bad tithi and nakshatra pairs, the bad Anandadi yogas, and the Kulika, Kalavela, Yamaghanta and Kantaka muhurtas of the day.',
+          'Strengths: sarvartha siddhi and Ravi yoga. Tripushkara and Dvipushkara multiply what is begun, good for business, a caution for medicine.',
+        ],
+      },
+      {
+        heading: 'Regional rules',
+        paragraphs: [
+          'Regional rules are off by default. North India adds the month’s shunya tithis, nakshatras and signs and Holashtaka, which the Muhurta Chintamani gives for Madhyadesha and Punjab only, and kharmas. South India adds Rahu kalam, Yamaganda and Gulika kalam; West India adds the Udveg, Rog and Kaal choghadiyas. These customs are not in the texts and show only as cautions.',
         ],
       },
       {

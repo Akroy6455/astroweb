@@ -149,6 +149,7 @@ export const OUTPUT_SCHEMAS = {
       explanation: str,
       event: str, label: str,
       rules: z.enum(['classical', 'common']), months: z.enum(['solar', 'lunar']),
+      region: z.enum(['none', 'north', 'south', 'west']).describe('Regional rules added as cautions'),
       eventPlace: str, timezone: str, ayanamsha: str,
       window: loose({ from: str, to: str, days: num }),
       people: z.array(loose({ who: str, birthStar: str, moonSign: str })),

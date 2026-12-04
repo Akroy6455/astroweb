@@ -7,10 +7,11 @@
 import tzlookup from 'tz-lookup';
 import { DateTime } from 'luxon';
 import { getKaranaName } from '../panchang';
-import { elongation, moonLongitude, msToJd, siderealAscendant, sunLongitude, yogaAngle, ayanamshaAt } from './astro';
+import { elongation, jdToMs, moonLongitude, msToJd, siderealAscendant, sunLongitude, yogaAngle, ayanamshaAt } from './astro';
 import { godhuliSpans, lagnaGandantaSpans, risingSignSegments } from './lagna';
 import { localEclipses, sampledSegments, setSpans, youthAndAge, type Eclipse } from './planets';
-import { dayFrames, segments, type DayFrame, type Segment } from './timeline';
+import { dayFrames, nextCrossing, prevCrossing, segments, type DayFrame, type Segment } from './timeline';
+import { ABHIJIT_FROM, ABHIJIT_TO, REGIONS, REGION_LABEL, nak28, type Region } from './handbook';
 import { lunarMonths, type LunarMonth } from './calendar';
 import { muhurtasForDay, type MuhurtaSlot } from './muhurtas';
 import { MONTH_NAMES, SIGN_NAMES, TARA_WEIGHTS, VISHA_GHATI, YOGA_AVOID, ayanaOfSunSign } from './tables';
@@ -51,6 +52,8 @@ export interface MuhurtaInput {
   months?: 'solar' | 'lunar';
   /** Classical texts as written (default), or common practice as published panchangs apply them */
   profile?: Profile;
+  /** Regional rules to add (default none): north = MC's Madhyadesha rules and Kharmas, south = Rahu kalam, west = Choghadiya */
+  region?: Region;
   people?: Person[];
 }
 
@@ -119,6 +122,7 @@ export interface MuhurtaResult {
   strict: boolean;
   months: 'solar' | 'lunar';
   profile: Profile;
+  region: Region;
   direction?: Direction;
   people: { who: string; nakshatra: string; sign: string }[];
   windows: WindowOut[];
@@ -168,6 +172,27 @@ interface Base {
   gandantaTithi: Span[];
   gandantaNakshatra: Span[];
   sankranti: Span[];
+  /** The Moon in Abhijit, the 28th nakshatra (for the Anandadi yogas) */
+  abhijit: Span[];
+  /** The day and the night each in eighths (Rahu kalam, Choghadiya) */
+  eighths: (Span & { part: 'day' | 'night'; n: number })[];
+}
+
+/**
+ * When the Moon is in Abhijit, the 28th nakshatra: from the last quarter of Uttara Ashadha to the first
+ * fifteenth of Shravana (MC 1.25 counts the Anandadi yogas with it). Takes the Moon's nakshatra segments.
+ */
+export function abhijitSpans(nakshatra: Segment[]): Span[] {
+  return nakshatra.flatMap((s, i) => {
+    if (s.index === 20) {
+      const from = nextCrossing(moonLongitude, msToJd(s.start), ABHIJIT_FROM);
+      return [{ start: jdToMs(from), end: jdToMs(nextCrossing(moonLongitude, from, ABHIJIT_TO)) }];
+    }
+    if (s.index === 21 && i === 0) {
+      return [{ start: jdToMs(prevCrossing(moonLongitude, msToJd(s.start), ABHIJIT_FROM)), end: jdToMs(nextCrossing(moonLongitude, msToJd(s.start), ABHIJIT_TO)) }];
+    }
+    return [];
+  });
 }
 
 const baseCache = new Map<string, Base>();
@@ -245,13 +270,20 @@ function buildBase(date: string, days: number, lat: number, lon: number, tz: str
   }
   // 16 nadikas on each side of every sankranti (NP 56.34.443b-444a)
   const sankranti = sunSign.map((s) => ({ start: s.start - 16 * NADIKA, end: s.start + 16 * NADIKA }));
+  const abhijit = abhijitSpans(nakshatra);
+  const eighths = frames.flatMap((f) =>
+    (['day', 'night'] as const).flatMap((part) => {
+      const [a, z] = part === 'day' ? [f.sunrise, f.sunset] : [f.sunset, f.nextSunrise];
+      return Array.from({ length: 8 }, (_, k) => ({ part, n: k + 1, start: a + ((z - a) * k) / 8, end: a + ((z - a) * (k + 1)) / 8 }));
+    }),
+  );
 
   const base: Base = {
     tz, start, end, ayanamshaDeg: ayanamshaAt(jdStart), frames, tithi, tithiSunrises, karana, nakshatra, yoga, moonSign,
     sunNakshatra, sunSign, months, muhurtas, lagna, lagnaGandanta, godhuli, grahaSign, grahaNakshatra, set,
     infancy: { Jupiter: ages.Jupiter.infancy, Venus: ages.Venus.infancy },
     oldAge: { Jupiter: ages.Jupiter.oldAge, Venus: ages.Venus.oldAge },
-    eclipses, afterTotal, afterPartial, visha, yogaBad, gandantaTithi, gandantaNakshatra, sankranti,
+    eclipses, afterTotal, afterPartial, visha, yogaBad, gandantaTithi, gandantaNakshatra, sankranti, abhijit, eighths,
   };
   baseCache.set(key, base);
   if (baseCache.size > 12) baseCache.delete(baseCache.keys().next().value as string);
@@ -287,7 +319,7 @@ function boundaries(b: Base): number[] {
     b.tithi, b.karana, b.nakshatra, b.yoga, b.moonSign, b.sunNakshatra, b.sunSign, b.months, b.muhurtas,
     b.lagna, b.lagnaGandanta, b.godhuli, ...SLOW.map((g) => b.grahaSign[g]), ...SLOW.map((g) => b.grahaNakshatra[g]),
     b.set.Jupiter, b.set.Venus, b.infancy.Jupiter, b.infancy.Venus, b.oldAge.Jupiter, b.oldAge.Venus, b.afterTotal, b.afterPartial,
-    b.visha, b.yogaBad, b.gandantaTithi, b.gandantaNakshatra, b.sankranti,
+    b.visha, b.yogaBad, b.gandantaTithi, b.gandantaNakshatra, b.sankranti, b.abhijit, b.eighths,
   ];
   for (const list of lists) for (const s of list) {
     add(s.start);
@@ -310,6 +342,7 @@ function states(b: Base, people: Person[]): MomentState[] {
     month: cursor(b.months),
     muhurta: cursor(b.muhurtas),
     lagna: cursor(b.lagna),
+    eighth: cursor(b.eighths),
   };
   const signAt = SLOW.map((g) => cursor(b.grahaSign[g]));
   const nakAt = SLOW.map((g) => cursor(b.grahaNakshatra[g]));
@@ -329,6 +362,7 @@ function states(b: Base, people: Person[]): MomentState[] {
     oldAgeVenus: inside(b.oldAge.Venus),
     afterTotal: inside(b.afterTotal),
     afterPartial: inside(b.afterPartial),
+    abhijit: inside(b.abhijit),
   };
   const norm = (x: number) => ((x % 360) + 360) % 360;
   const natal = people.map((p) => {
@@ -358,6 +392,7 @@ function states(b: Base, people: Person[]): MomentState[] {
     const naks = [sunNakshatra, nakshatra, ...SLOW.map((g, i) => b.grahaNakshatra[g][nakAt[i](m)].index)];
     const total = isIn.afterTotal(m);
     const partial = isIn.afterPartial(m);
+    const eighth = b.eighths[at.eighth(m)];
     out.push({
       start,
       end,
@@ -366,6 +401,7 @@ function states(b: Base, people: Person[]): MomentState[] {
       karana,
       karanaName: getKaranaName(karana),
       nakshatra,
+      nak28: nak28(nakshatra, isIn.abhijit(m)),
       yoga: b.yoga[at.yoga(m)].index,
       yogaBad: isIn.yogaBad(m),
       moonSign,
@@ -374,6 +410,7 @@ function states(b: Base, people: Person[]): MomentState[] {
       isDay,
       dayFraction: isDay ? (m - frame.sunrise) / (frame.sunset - frame.sunrise) : 0,
       muhurta,
+      eighth: { part: eighth.part, n: eighth.n },
       month: b.months[at.month(m)],
       solarMonth: (sunSign + 1) % 12,
       sunNakshatra,
@@ -438,6 +475,7 @@ function validate(input: MuhurtaInput) {
   if (!Number.isFinite(input.lon) || Math.abs(input.lon) > 180) throw new Error('lon must be between -180 and 180');
   if (input.months !== undefined && input.months !== 'solar' && input.months !== 'lunar') throw new Error('months must be solar or lunar');
   if (input.profile !== undefined && input.profile !== 'classical' && input.profile !== 'common') throw new Error('profile must be classical or common');
+  if (input.region !== undefined && !REGIONS.includes(input.region)) throw new Error('region must be none, north, south or west');
   if (input.direction !== undefined && !DIRECTIONS.includes(input.direction)) throw new Error('direction must be east, south, west or north');
   if ((input.people ?? []).length > 2 || (input.people ?? []).some((p) => !Number.isFinite(p.moonLon) || (p.lagnaLon !== undefined && !Number.isFinite(p.lagnaLon)))) {
     throw new Error('up to two people, each with a birth Moon longitude (and optionally a birth ascendant)');
@@ -456,7 +494,7 @@ function graded(input: MuhurtaInput): { base: Base; stretches: Stretch[] } {
   const tz = input.tz || tzlookup(input.lat, input.lon);
   const base = buildBase(input.date, input.days, input.lat, input.lon, tz, input.ayanamshaKey, input.setAyanamsha);
   const rules = rulesFor(input.event);
-  const ctx: RuleContext = { event: input.event, direction: input.direction, strict: !!input.strict, months: input.months ?? 'solar', profile: input.profile ?? 'classical' };
+  const ctx: RuleContext = { event: input.event, direction: input.direction, strict: !!input.strict, months: input.months ?? 'solar', profile: input.profile ?? 'classical', region: input.region ?? 'none' };
   const stretches = states(base, input.people ?? []).map((s) => {
     const hits = evaluate(s, ctx, rules);
     return { s, hits, ...gradeOf(hits, ctx.strict) };
@@ -570,6 +608,16 @@ export function findMuhurta(input: MuhurtaInput, maxWindows = 24): MuhurtaResult
         : 'Common practice changes only the marriage rules so far; this event uses the classical rules.',
     );
   }
+  const region = input.region ?? 'none';
+  if (region !== 'none') {
+    notes.push(
+      region === 'north'
+        ? `Regional rules: ${REGION_LABEL.north}. The Muhurta Chintamani’s Madhyadesha rules (the month’s shunya tithis, nakshatras and signs, the dagdha lagnas; MC 1.18) and Holashtaka (MC 1.40) are cautions, read in full-moon months, and so is the Kharmas custom.`
+        : region === 'south'
+          ? 'Regional rules: Rahu kalam, Yamaganda and Gulika kalam (South Indian custom, not from the texts) are cautions.'
+          : 'Regional rules: Udveg, Rog and Kaal choghadiyas (West Indian custom, not from the texts) are cautions.',
+    );
+  }
   if (!input.people?.length) notes.push('No birth Moon given, so tara and chandra bala are not checked.');
   else if (ev.partner && input.people.length < 2) notes.push('Add the partner’s birth details to check both people’s tara and chandra bala.');
   if (ev.direction && !input.direction) notes.push('Direction not set, so the weekday and nakshatra direction rules are not applied.');
@@ -584,6 +632,7 @@ export function findMuhurta(input: MuhurtaInput, maxWindows = 24): MuhurtaResult
     strict: !!input.strict,
     months: input.months ?? 'solar',
     profile: input.profile ?? 'classical',
+    region,
     direction: input.direction,
     people: (input.people ?? []).map((p) => {
       const lon = ((p.moonLon % 360) + 360) % 360;

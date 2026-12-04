@@ -13,6 +13,7 @@ import { SIGN_NAMES, TARA_NAMES } from '@/lib/muhurta/tables';
 import { DIRECTIONS, EVENTS, EVENT_IDS, isEventId, type Direction, type EventId } from '@/lib/muhurta/events';
 import type { MuhurtaLink } from '@/lib/chartLink';
 import { LAYER_LABEL, SOURCES } from '@/lib/muhurta/sources';
+import { REGIONS, REGION_LABEL, type Region } from '@/lib/muhurta/handbook';
 import type { DayBand, DayOut, Grade, HitOut, MuhurtaResult, WindowOut } from '@/lib/muhurta/engine';
 
 interface Props {
@@ -123,6 +124,7 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha, initial }: Props
   const [strict, setStrict] = useState(false);
   const [months, setMonths] = useState<'solar' | 'lunar'>(initial?.months ?? 'solar');
   const [profile, setProfile] = useState<'classical' | 'common'>(initial?.rules ?? 'classical');
+  const [region, setRegion] = useState<Region>(initial?.region ?? 'none');
   const [partner, setPartner] = useState<{ who: string; moonLon: number; lagnaLon: number; nakshatra: string; sign: string; lagnaSign: string } | null>(null);
   const [form, setForm] = useState({ name: '', date: '', time: '', lat: NaN, lon: NaN });
   const [partnerError, setPartnerError] = useState('');
@@ -141,8 +143,8 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha, initial }: Props
   }, [useChart, natalMoonLon, natalLagnaLon, ev.partner, partner]);
 
   const request: MuhurtaRequest = useMemo(
-    () => ({ event, date, days, lat: place.lat, lon: place.lon, ayanamsha, direction: ev.direction && direction ? direction : undefined, strict, months, profile, people }),
-    [event, date, days, place.lat, place.lon, ayanamsha, ev.direction, direction, strict, months, profile, people],
+    () => ({ event, date, days, lat: place.lat, lon: place.lon, ayanamsha, direction: ev.direction && direction ? direction : undefined, strict, months, profile, region, people }),
+    [event, date, days, place.lat, place.lon, ayanamsha, ev.direction, direction, strict, months, profile, region, people],
   );
   const requestKey = JSON.stringify(request);
   const res = result?.data ?? null;
@@ -262,8 +264,8 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha, initial }: Props
     <div style={{ padding: '1rem' }}>
       <h3 style={{ color: 'var(--primary)', marginBottom: '0.35rem' }}>🪔 Muhurta</h3>
       <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginTop: 0 }}>
-        Pick an event and a date range. Each window is checked against the classical rules (the Brihat Samhita, the Narada Purana, the Grihya Sutras and
-        the Brahmanas), and every reason shows the text it comes from. Ranking follows the Narada Purana’s order of strength, then your Tara Nirnay
+        Pick an event and a date range. Each window is checked against the classical rules (the Brihat Samhita, the Narada Purana, the Grihya Sutras,
+        the Brahmanas and the Muhurta Chintamani), and every reason shows the text it comes from. Ranking follows the Narada Purana’s order of strength, then your Tara Nirnay
         weights.
       </p>
 
@@ -326,6 +328,16 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha, initial }: Props
           <select id="muhurta-profile" value={profile} onChange={(e) => setProfile(e.target.value as 'classical' | 'common')} style={{ ...input, width: '100%' }}>
             <option value="classical">Classical: the texts as written</option>
             <option value="common">Common practice: as published panchangs apply them</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="muhurta-region" style={label}>Regional rules</label>
+          <select id="muhurta-region" value={region} onChange={(e) => setRegion(e.target.value as Region)} style={{ ...input, width: '100%' }}>
+            {REGIONS.map((r) => (
+              <option key={r} value={r}>
+                {r === 'none' ? 'None: only the rules every region shares' : r === 'north' ? `${REGION_LABEL.north}: shunya tithis, Holashtaka, Kharmas` : r === 'south' ? `${REGION_LABEL.south}: Rahu kalam, Yamaganda, Gulika` : `${REGION_LABEL.west}: Choghadiya`}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -454,8 +466,10 @@ export default function MuhurtaTab({ data, lat, lon, ayanamsha, initial }: Props
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
               The engine checks each stretch of time in which nothing changes: the five angas, the 30 muhurtas, the lagna, the planets, visha ghati, gandanta, sankranti and eclipses.
               Faults the texts reject remove a window. Favourable features add strength by the Narada Purana’s order (tithi 1, weekday 2,
-              nakshatra 3, yoga 4, karana 5, muhurta 6; Narada Purana 56.34.429-432). Rules from the later handbooks are marked “not yet checked”
-              until they are compared with a printed edition. The lagna comes from the horizon geometry, Jupiter and Venus count as set by the Surya Siddhanta’s arcs of visibility, and eclipses are the ones seen at the place. Not checked yet: the lagna’s six divisions (shadvarga), the navamsha fault, and the vedha and ekargala diagrams.
+              nakshatra 3, yoga 4, karana 5, muhurta 6; Narada Purana 56.34.429-432). The later handbook, the Muhurta Chintamani, is checked verse by verse against
+              Kedar Datt Joshi’s edition: its bad tithi-weekday and nakshatra-weekday yogas, the Anandadi yogas, Kulika and the other weekday muhurtas are cautions, which
+              a Ravi yoga, a siddhi yoga or a strong Moon lifts, as the text itself allows (MC 1.27, 1.41-42); sarvartha siddhi and Ravi yoga add strength.
+              Its Madhyadesha rules and the regional customs apply only when you choose a region. The lagna comes from the horizon geometry, Jupiter and Venus count as set by the Surya Siddhanta’s arcs of visibility, and eclipses are the ones seen at the place. Not checked yet: the lagna’s six divisions (shadvarga), the navamsha fault, and the vedha and ekargala diagrams.
             </p>
             <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
               Common practice (marriage): compared with Drik Panchang’s 2027 marriage dates for New Delhi, the classical rules accept only 4 of its 80 date blocks.

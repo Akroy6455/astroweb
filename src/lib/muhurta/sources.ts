@@ -1,7 +1,7 @@
 // The texts behind the Muhurta rules, and a link for each citation. Every rule
 // cites at least one of these; docs/muhurta-tab-plan.md has the full digest.
 
-export type Layer = 'vedic' | 'grihya' | 'siddhanta' | 'samhita' | 'purana' | 'handbook';
+export type Layer = 'vedic' | 'grihya' | 'siddhanta' | 'samhita' | 'purana' | 'handbook' | 'regional';
 
 export const LAYER_LABEL: Record<Layer, string> = {
   vedic: 'Vedic',
@@ -10,6 +10,7 @@ export const LAYER_LABEL: Record<Layer, string> = {
   samhita: 'Samhita',
   purana: 'Purana',
   handbook: 'Later handbook',
+  regional: 'Regional custom',
 };
 
 const WL = 'https://www.wisdomlib.org/hinduism/book';
@@ -23,7 +24,8 @@ export const SOURCES: { key: string; title: string; detail: string; url: string;
   { key: 'SS', title: 'Surya Siddhanta', detail: 'tr. Burgess 1860, ch. 9: when Jupiter and Venus set and rise near the Sun (arcs of visibility)', url: 'https://www.swaveda.com/texts/surya-siddhanta/9/', layer: 'siddhanta' },
   { key: 'BS', title: 'Brihat Samhita of Varahamihira', detail: 'tr. Chidambaram Iyer 1884: nakshatra classes, tithis, karanas, marriage, gochara', url: `${WL}/brihat-samhita`, layer: 'samhita' },
   { key: 'NP', title: 'Narada Purana, chapter 56', detail: 'the muhurta code: tithi, vara, nakshatra, yoga, karana, muhurtas, tara, samskaras, marriage, house, travel', url: `${WL}/narada-purana-english`, layer: 'purana' },
-  { key: 'MC', title: 'Muhurta Chintamani (Rama Daivajna, c. 1600)', detail: 'later handbook; these rules are not yet checked against a printed edition', url: 'https://openn.library.upenn.edu/Data/0002/html/mscoll390_item1870.html', layer: 'handbook' },
+  { key: 'MC', title: 'Muhurta Chintamani (Rama Daivajna, 1600)', detail: 'with Govinda’s Piyushadhara, ed. Kedar Datt Joshi; verse numbers follow this edition. Rules marked “not yet checked” still wait for it', url: 'https://archive.org/details/muhurta-chintamani-kedar-datt-joshi', layer: 'handbook' },
+  { key: 'Regional', title: 'Regional customs', detail: 'Rahu kalam, Yamaganda and Gulika kalam (South India), Choghadiya (West India), Kharmas (North India): widely kept, but not rules of the texts above. Applied only when a region is chosen', url: 'https://en.wikipedia.org/wiki/Rahukaalam', layer: 'regional' },
 ];
 
 /** Pages for chapters and sections, matched by the longest prefix of a citation such as "NP 56.34.426". */
@@ -44,7 +46,8 @@ const PAGES: Record<string, string> = {
   'BS 100': `${WL}/brihat-samhita/d/doc229364.html`,
   'BS 103': `${WL}/brihat-samhita/d/doc229367.html`,
   'BS 104': `${WL}/brihat-samhita/d/doc229368.html`,
-  'MC': 'https://openn.library.upenn.edu/Data/0002/html/mscoll390_item1870.html',
+  'MC': 'https://archive.org/details/muhurta-chintamani-kedar-datt-joshi',
+  'Regional': 'https://en.wikipedia.org/wiki/Rahukaalam',
   'SS 9': 'https://www.swaveda.com/texts/surya-siddhanta/9/',
 };
 for (let s = 11; s <= 37; s++) PAGES[`NP 56.${s}`] = `${WL}/narada-purana-english/d/doc15978${String(s).padStart(2, '0')}.html`;

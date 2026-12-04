@@ -76,12 +76,13 @@ test('the method resource lists every rule and the common practice cautions; the
 });
 
 test('chart links carry a Muhurta search both ways', () => {
-  const url = buildChartLink({ date: '1990-05-15', time: '14:30', place: 'Delhi', tab: 'Muhurta', muhurta: { event: 'marriage', from: '2027-01-01', days: 365, rules: 'common', months: 'lunar' } });
+  const url = buildChartLink({ date: '1990-05-15', time: '14:30', place: 'Delhi', tab: 'Muhurta', muhurta: { event: 'marriage', from: '2027-01-01', days: 365, rules: 'common', months: 'lunar', region: 'north' } });
   const back = parseChartLink(new URL(url).search)!;
-  assert.deepEqual(back.muhurta, { event: 'marriage', from: '2027-01-01', days: 365, rules: 'common', months: 'lunar' });
+  assert.deepEqual(back.muhurta, { event: 'marriage', from: '2027-01-01', days: 365, rules: 'common', months: 'lunar', region: 'north' });
+  assert.ok(url.includes('mreg=north'));
   assert.equal(back.tab, 'Muhurta');
   // mev alone opens the Muhurta tab; bad values are dropped
-  const loose = parseChartLink('?date=1990-05-15&time=14:30&mev=general&mfrom=2027-13&mdays=9999&mrules=x')!;
-  assert.deepEqual(loose.muhurta, { event: 'general', from: undefined, days: undefined, rules: undefined, months: undefined });
+  const loose = parseChartLink('?date=1990-05-15&time=14:30&mev=general&mfrom=2027-13&mdays=9999&mrules=x&mreg=east')!;
+  assert.deepEqual(loose.muhurta, { event: 'general', from: undefined, days: undefined, rules: undefined, months: undefined, region: undefined });
   assert.equal(loose.tab, 'Muhurta');
 });

@@ -1,7 +1,7 @@
 // Chart links: URLs that open taranirnay.com with a chart already generated,
 // e.g. https://taranirnay.com/?name=Asha&date=1990-05-15&time=14:30&place=Delhi&tab=uttar&q=job
 // A custom Timing of Events question can ride along as ?cq=<code> (see questionLink.ts),
-// and a Muhurta search as ?mev=marriage&mfrom=2027-01-01&mdays=90&mrules=common&mmonths=lunar.
+// and a Muhurta search as ?mev=marriage&mfrom=2027-01-01&mdays=90&mrules=common&mmonths=lunar&mreg=north.
 //
 // Used by the home page (to read them) and by anything that wants to send
 // people to a chart: llms.txt, AI tools, the MCP server.
@@ -42,6 +42,8 @@ export type MuhurtaLink = {
   days?: number;
   rules?: 'classical' | 'common';
   months?: 'solar' | 'lunar';
+  /** Regional rules: north, south or west (none when absent) */
+  region?: 'north' | 'south' | 'west';
 };
 
 // Friendly names accepted in ?tab= (lower-case) and the tab each opens.
@@ -105,6 +107,7 @@ export function parseChartLink(search: string): ChartLink | null {
         days: mdays !== undefined && Number.isInteger(mdays) && mdays >= 1 && mdays <= 366 ? mdays : undefined,
         rules: p.get('mrules') === 'common' ? 'common' : undefined,
         months: p.get('mmonths') === 'lunar' ? 'lunar' : undefined,
+        region: (['north', 'south', 'west'] as const).find((r) => r === p.get('mreg')),
       }
     : undefined;
   const tab = TAB_ALIASES[(p.get('tab') ?? '').toLowerCase()] ?? (q || cq ? 'Uttar' : muhurta ? 'Muhurta' : undefined);
@@ -145,6 +148,7 @@ export function buildChartLink(link: ChartLink): string {
     if (link.muhurta.days) p.set('mdays', String(link.muhurta.days));
     if (link.muhurta.rules === 'common') p.set('mrules', 'common');
     if (link.muhurta.months === 'lunar') p.set('mmonths', 'lunar');
+    if (link.muhurta.region) p.set('mreg', link.muhurta.region);
   }
   return `${SITE_URL}/?${p.toString()}`;
 }

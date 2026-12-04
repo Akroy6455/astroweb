@@ -13,6 +13,12 @@ import { EVENTS, EVENT_IDS, type Direction, type EventId } from './events';
 import type { Layer } from './sources';
 import type { LunarMonth } from './calendar';
 import type { MuhurtaSlot } from './muhurtas';
+import {
+  ANANDADI, ANANDADI_BAD, CHOGHADIYA_BAD, DAGDHA_LAGNA, DAGDHA_TITHI, GULIKA_KALAM, HUTASHANA_TITHI, RAHU_KALAM, RAVI_YOGA_COUNTS, SARVARTHA_SIDDHI,
+  SHUNYA_NAKSHATRA, SHUNYA_RASHI, SIDDHI_EXCEPTIONS, TITHI_NAKSHATRA_BAD, VARA_BAD_NAKSHATRA, VISHA_TITHI, YAMAGANDA, YAMAGHANTA_NAKSHATRA,
+  anandadiIndex, choghadiya, isHolashtaka, isKrakacha, isSamvartaka, isShunyaTithi, purnimantaMonth, pushkara, raviYogaCount, weekdayMuhurtaFaults,
+  type Region,
+} from './handbook';
 
 export type Effect = 'reject' | 'remedy' | 'avoid' | 'prefer' | 'cancel';
 export type Factor = 'vedic' | 'tithi' | 'vara' | 'nakshatra' | 'yoga' | 'karana' | 'muhurta' | 'lagna' | 'month' | 'sun' | 'planet' | 'time' | 'personal';
@@ -46,6 +52,8 @@ export interface MomentState {
   karana: number;
   karanaName: string;
   nakshatra: number;
+  /** The nakshatra in the 28-fold count with Abhijit (Abhijit = 21, Shravana = 22 ... Revati = 27) */
+  nak28: number;
   yoga: number;
   /** Inside the part of the yoga to avoid (NP 56.15) */
   yogaBad: boolean;
@@ -57,6 +65,8 @@ export interface MomentState {
   /** 0 at sunrise, 1 at sunset */
   dayFraction: number;
   muhurta: MuhurtaSlot;
+  /** Which eighth of the day or the night (sunrise to sunset, sunset to sunrise), 1-8 */
+  eighth: { part: 'day' | 'night'; n: number };
   month: LunarMonth;
   /** Solar month from the Sun's sign (Aries = Vaishakha ... Pisces = Chaitra), 0 = Chaitra */
   solarMonth: number;
@@ -96,6 +106,8 @@ export interface RuleContext {
   months?: 'solar' | 'lunar';
   /** Classical (the texts as written, the default) or common practice (as published panchangs apply them) */
   profile?: Profile;
+  /** Regional rules to add: MC's Madhyadesha rules and Kharmas (north), Rahu kalam (south), Choghadiya (west) */
+  region?: Region;
 }
 
 export type Profile = 'classical' | 'common';
@@ -368,8 +380,8 @@ export const RULES: Rule[] = [
     },
   },
   {
-    id: 'major.adhika', events: ['marriage', 'upanayana', 'grihaArambha', 'grihaPravesha'], effect: 'reject', factor: 'month', layer: 'handbook', refs: ['MC'], checked: false,
-    when: (s) => s.month.adhika && `${s.month.name}: the later handbooks avoid an adhika (intercalary) month for major rites`,
+    id: 'major.adhika', events: ['marriage', 'upanayana', 'grihaArambha', 'grihaPravesha'], effect: 'reject', factor: 'month', layer: 'handbook', refs: ['MC 1.46-47'],
+    when: (s) => s.month.adhika && `${s.month.name}: the Muhurta Chintamani bars major rites in an adhika (intercalary) month`,
   },
   {
     id: 'major.sunInArdra', events: ['marriage', 'upanayana'], effect: 'reject', factor: 'sun', layer: 'purana', refs: ['NP 56.34.417'],
@@ -504,10 +516,10 @@ export const RULES: Rule[] = [
     when: (s) => /^(Taitila|Gara)/.test(s.karanaName) && `${s.karanaName} karana: house building`,
   },
   {
-    id: 'grihaPravesha.month', events: ['grihaPravesha'], effect: 'prefer', factor: 'month', layer: 'handbook', refs: ['MC'], checked: false,
+    id: 'grihaPravesha.month', events: ['grihaPravesha'], effect: 'prefer', factor: 'month', layer: 'handbook', refs: ['MC 13.1'],
     when: (s, c) => {
       const m = monthOf(s, c);
-      return !m.adhika && [10, 11, 1, 2].includes(m.index) && `${m.name}: a month the later handbooks give for entering a house`;
+      return !m.adhika && [10, 11, 1, 2].includes(m.index) && `${m.name}: a month the Muhurta Chintamani gives for entering a new house`;
     },
   },
 
@@ -752,6 +764,167 @@ export const RULES: Rule[] = [
     when: (s) => {
       const g = MALEFICS.filter((x) => s.naks[x] === s.nakshatra);
       return g.length > 0 && `${nak(s.nakshatra)} holds ${names(g)}: a nakshatra joined by a malefic`;
+    },
+  },
+
+  // ---------------------------------------------------------------- the Muhurta Chintamani (Joshi ed.)
+  // Faults of the later handbook are cautions: MC itself lifts them with a siddhi or Ravi yoga, a strong
+  // Moon or lagna (MC 1.27, 1.41-42), and some teachers count them only for travel (MC 1.41).
+  {
+    id: 'mc.dagdhaTithi', events: 'all', effect: 'avoid', factor: 'vara', layer: 'handbook', refs: ['MC 1.8'],
+    when: (s) => {
+      const n = n15(s.tithi);
+      return [
+        DAGDHA_TITHI[s.vara] === n && `${TITHIS[s.tithi]} on a ${WEEKDAY[s.vara]} is a dagdha (burnt) tithi`,
+        VISHA_TITHI[s.vara] === n && `${TITHIS[s.tithi]} on a ${WEEKDAY[s.vara]} is a visha (poison) tithi`,
+        HUTASHANA_TITHI[s.vara] === n && `${TITHIS[s.tithi]} on a ${WEEKDAY[s.vara]} is a hutashana (fire) tithi`,
+      ];
+    },
+  },
+  {
+    id: 'mc.krakacha', events: 'all', effect: 'avoid', factor: 'vara', layer: 'handbook', refs: ['MC 1.6'],
+    when: (s) => {
+      const n = n15(s.tithi);
+      if (isKrakacha(n, s.vara)) return `Krakacha: ${TITHIS[s.tithi]} on a ${WEEKDAY[s.vara]} (tithi and weekday make 13)`;
+      return isSamvartaka(n, s.vara) && `Samvartaka: ${TITHIS[s.tithi]} on a ${WEEKDAY[s.vara]}`;
+    },
+  },
+  {
+    id: 'mc.varaNakshatra', events: 'all', effect: 'avoid', factor: 'vara', layer: 'handbook', refs: ['MC 1.5'],
+    when: (s) => VARA_BAD_NAKSHATRA[s.vara] === s.nakshatra && `${nak(s.nakshatra)} on a ${WEEKDAY[s.vara]} is a bad weekday-nakshatra pair`,
+  },
+  {
+    id: 'mc.yamaghanta', events: 'all', effect: 'avoid', factor: 'vara', layer: 'handbook', refs: ['MC 1.9'],
+    when: (s, c) => c.event !== 'travel' && YAMAGHANTA_NAKSHATRA[s.vara] === s.nakshatra && `Yamaghanta: ${nak(s.nakshatra)} on a ${WEEKDAY[s.vara]}`,
+  },
+  {
+    id: 'mc.yamaghantaTravel', events: ['travel'], effect: 'reject', factor: 'vara', layer: 'handbook', refs: ['MC 1.9'],
+    when: (s) => YAMAGHANTA_NAKSHATRA[s.vara] === s.nakshatra && `Yamaghanta: ${nak(s.nakshatra)} on a ${WEEKDAY[s.vara]}, always avoided for travel`,
+  },
+  {
+    id: 'mc.tithiNakshatra', events: 'all', effect: 'avoid', factor: 'nakshatra', layer: 'handbook', refs: ['MC 1.11-13'],
+    when: (s) => TITHI_NAKSHATRA_BAD[n15(s.tithi)]?.includes(s.nakshatra) && `${nak(s.nakshatra)} on ${TITHIS[s.tithi]}: a tithi-nakshatra pair to avoid`,
+  },
+  {
+    id: 'mc.anandadi', events: 'all', effect: 'avoid', factor: 'yoga', layer: 'handbook', refs: ['MC 1.23-26'],
+    when: (s) => {
+      const y = anandadiIndex(s.vara, s.nak28);
+      const g = ANANDADI_BAD[y];
+      if (g === undefined) return null;
+      const name = `${ANANDADI[y]} yoga (Anandadi ${y + 1}: ${s.nak28 === 21 ? 'Abhijit' : nak(s.nakshatra)} on a ${WEEKDAY[s.vara]})`;
+      return g === 60 ? `${name}: avoided throughout` : `${name}: if the work can’t wait, MC avoids only its first ${g} ghati${g > 1 ? 's' : ''}`;
+    },
+  },
+  {
+    id: 'mc.weekdayMuhurta', events: 'all', effect: 'avoid', factor: 'muhurta', layer: 'handbook', refs: ['MC 1.37'],
+    when: (s) =>
+      s.muhurta.part === 'day' &&
+      weekdayMuhurtaFaults(s.vara).filter((f) => f.n === s.muhurta.n).map((f) => `${f.name}: day muhurta ${f.n} on a ${WEEKDAY[s.vara]}`),
+  },
+  {
+    id: 'mc.siddhiException', events: ['grihaPravesha', 'travel', 'marriage'], effect: 'avoid', factor: 'vara', layer: 'handbook', refs: ['MC 1.22'],
+    when: (s, c) =>
+      SIDDHI_EXCEPTIONS.filter((x) => x.event === c.event && x.vara === s.vara && x.nakshatra === s.nakshatra).map(
+        (x) => `${x.text}: a siddhi yoga, but barred for this event`,
+      ),
+  },
+  {
+    id: 'mc.sarvarthaSiddhi', events: 'all', effect: 'prefer', factor: 'nakshatra', layer: 'handbook', refs: ['MC 1.28-29'],
+    when: (s, c) =>
+      SARVARTHA_SIDDHI[s.vara].includes(s.nakshatra) &&
+      !SIDDHI_EXCEPTIONS.some((x) => x.event === c.event && x.vara === s.vara && x.nakshatra === s.nakshatra) &&
+      `Sarvartha siddhi yoga: ${nak(s.nakshatra)} on a ${WEEKDAY[s.vara]}`,
+  },
+  {
+    id: 'mc.raviYoga', events: 'all', effect: 'prefer', factor: 'sun', layer: 'handbook', refs: ['MC 1.27'],
+    when: (s) => {
+      const k = raviYogaCount(s.sunNakshatra, s.nakshatra);
+      return RAVI_YOGA_COUNTS.includes(k) && `Ravi yoga: the Moon’s nakshatra is ${ordinal(k)} from the Sun’s`;
+    },
+  },
+  {
+    id: 'mc.pushkaraGain', events: ['business', 'vehicle'], effect: 'prefer', factor: 'nakshatra', layer: 'handbook', refs: ['MC 2.50'],
+    when: (s) => {
+      const p = pushkara(n15(s.tithi), s.vara, s.nakshatra);
+      return p > 0 && `${p === 3 ? 'Tripushkara' : 'Dvipushkara'} yoga: what is gained comes ${p === 3 ? 'threefold' : 'twofold'}`;
+    },
+  },
+  {
+    id: 'mc.pushkaraLoss', events: ['medical'], effect: 'avoid', factor: 'nakshatra', layer: 'handbook', refs: ['MC 2.50'],
+    when: (s) => {
+      const p = pushkara(n15(s.tithi), s.vara, s.nakshatra);
+      return p > 0 && `${p === 3 ? 'Tripushkara' : 'Dvipushkara'} yoga: a loss repeats ${p === 3 ? 'three times' : 'twice'}`;
+    },
+  },
+  {
+    id: 'mc.panchakaSouth', events: ['travel'], effect: 'reject', factor: 'nakshatra', layer: 'handbook', refs: ['MC 2.48'],
+    when: (s, c) => c.direction === 'south' && [10, 11].includes(s.moonSign) && `Panchaka (the Moon in ${SIGN_NAMES[s.moonSign]}): no journey to the south`,
+  },
+  {
+    id: 'mc.panchakaHouse', events: ['grihaArambha'], effect: 'avoid', factor: 'nakshatra', layer: 'handbook', refs: ['MC 2.48'],
+    when: (s) => [10, 11].includes(s.moonSign) && `Panchaka (the Moon in ${SIGN_NAMES[s.moonSign]}): the text bars roofing a house and gathering wood`,
+  },
+  // Exceptions (MC 1.27, 1.41, 1.42)
+  {
+    id: 'mc.raviYogaLifts', events: 'all', effect: 'cancel', factor: 'sun', layer: 'handbook', refs: ['MC 1.27'],
+    when: (s) => RAVI_YOGA_COUNTS.includes(raviYogaCount(s.sunNakshatra, s.nakshatra)) && 'Ravi yoga lifts the faults of the later handbook',
+    cancels: (h) => h.layer === 'handbook' && h.effect === 'avoid',
+  },
+  {
+    id: 'mc.siddhiLifts', events: 'all', effect: 'cancel', factor: 'nakshatra', layer: 'handbook', refs: ['MC 1.42'],
+    when: (s, c) =>
+      SARVARTHA_SIDDHI[s.vara].includes(s.nakshatra) &&
+      !SIDDHI_EXCEPTIONS.some((x) => x.event === c.event && x.vara === s.vara && x.nakshatra === s.nakshatra) &&
+      'A siddhi yoga overrides the bad tithi and weekday yogas',
+    cancels: (h) => ['mc.dagdhaTithi', 'mc.krakacha', 'mc.varaNakshatra', 'mc.yamaghanta', 'mc.tithiNakshatra', 'mc.anandadi'].includes(h.id),
+  },
+  {
+    id: 'mc.moonLifts', events: 'all', effect: 'cancel', factor: 'personal', layer: 'handbook', refs: ['MC 1.41'],
+    when: (s) => s.people.length > 0 && s.people.every((p) => CHANDRA_BALA_GOOD.includes(p.house)) && 'A strong Moon (chandra bala) lifts the mrityu, krakacha, dagdha and visha yogas',
+    cancels: (h) => ['mc.dagdhaTithi', 'mc.krakacha'].includes(h.id) || (h.id === 'mc.anandadi' && h.text.startsWith('Mrityu')),
+  },
+
+  // ---------------------------------------------------------------- regional rules (only when a region is chosen)
+  // MC 1.18: the month's shunya tithis and lagnas are faults in Madhyadesha only; MC 1.40: Holashtaka by the
+  // Beas, Ravi and Sutlej and at Pushkar. The month tables are read in Madhyadesha's full-moon months.
+  {
+    id: 'region.shunya', events: 'all', effect: 'avoid', factor: 'month', layer: 'handbook', refs: ['MC 1.10-18'],
+    when: (s, c) => {
+      if (c.region !== 'north') return null;
+      const m = purnimantaMonth(s.month.index, s.tithi);
+      const name = `${MONTH_NAMES[m]} (full-moon month)`;
+      return [
+        isShunyaTithi(m, s.tithi) && { text: `${TITHIS[s.tithi]} is a shunya (empty) tithi of ${name}`, refs: ['MC 1.10-11', 'MC 1.18'] },
+        SHUNYA_NAKSHATRA[m].includes(s.nakshatra) && { text: `${nak(s.nakshatra)} is a shunya nakshatra of ${name}`, refs: ['MC 1.14-15', 'MC 1.18'] },
+        SHUNYA_RASHI[m] === s.lagna && { text: `${SIGN_NAMES[s.lagna]} rising is a shunya sign of ${name}`, refs: ['MC 1.16', 'MC 1.18'] },
+        DAGDHA_LAGNA[n15(s.tithi)]?.includes(s.lagna) && { text: `${SIGN_NAMES[s.lagna]} rising is a dagdha lagna on ${TITHIS[s.tithi]}`, refs: ['MC 1.17', 'MC 1.18'] },
+      ];
+    },
+  },
+  {
+    id: 'region.holashtaka', events: 'all', effect: 'avoid', factor: 'month', layer: 'handbook', refs: ['MC 1.40'],
+    when: (s, c) => c.region === 'north' && isHolashtaka(s.month.index, s.month.adhika, s.tithi) && 'Holashtaka, the eight days before Holi (kept in the Punjab and at Pushkar)',
+  },
+  {
+    id: 'region.kharmas', events: 'all', effect: 'avoid', factor: 'sun', layer: 'regional', refs: ['Regional'],
+    when: (s, c) => c.region === 'north' && [8, 11].includes(s.sunSign) && `Kharmas: the Sun in ${SIGN_NAMES[s.sunSign]} (North Indian custom)`,
+  },
+  {
+    id: 'region.rahuKalam', events: 'all', effect: 'avoid', factor: 'time', layer: 'regional', refs: ['Regional'],
+    when: (s, c) =>
+      c.region === 'south' &&
+      s.eighth.part === 'day' && [
+        RAHU_KALAM[s.vara] === s.eighth.n && 'Rahu kalam (South Indian custom)',
+        YAMAGANDA[s.vara] === s.eighth.n && 'Yamaganda (South Indian custom)',
+        GULIKA_KALAM[s.vara] === s.eighth.n && 'Gulika kalam (South Indian custom)',
+      ],
+  },
+  {
+    id: 'region.choghadiya', events: 'all', effect: 'avoid', factor: 'time', layer: 'regional', refs: ['Regional'],
+    when: (s, c) => {
+      if (c.region !== 'west') return null;
+      const ch = choghadiya(s.vara, s.eighth.part, s.eighth.n);
+      return CHOGHADIYA_BAD.includes(ch) && `${ch} choghadiya (West Indian custom)`;
     },
   },
 

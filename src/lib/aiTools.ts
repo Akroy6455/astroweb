@@ -20,6 +20,7 @@ import {
 import { SIGNS } from '@/lib/astroService';
 import { summarizeMuhurta } from '@/lib/aiMuhurta';
 import { DIRECTIONS, EVENT_IDS, type Direction, type EventId } from '@/lib/muhurta/events';
+import { REGIONS, type Region } from '@/lib/muhurta/handbook';
 
 export const SERVER_INSTRUCTIONS = `Tara Nirnay calculates Vedic (Jyotish) astrology with the Swiss Ephemeris: birth charts, Vimshottari dashas, Panchang, and two original tools from taranirnay.com:
 - Tara Dasha Nirnay / Net Dasha Flow (get_tara_nirnay): scores how favourable each dasha period is, month by month: roughly -100 to +100 for the dasha, and beyond that when transits strengthen or weaken it. get_tara_nirnay_years gives it per year over the whole life, ranked by the transit multiplier (the best and worst years of life).
@@ -281,7 +282,7 @@ export const AI_TOOLS: AiTool[] = [
     path: 'muhurta',
     title: 'Find a muhurta (an auspicious time to begin)',
     description:
-      'Find auspicious windows to begin an event (marriage, griha pravesha, upanayana, mundan, naming, first food, ear piercing, start of learning, house construction, travel, a vehicle, a business, medical treatment, or general work) with the classical muhurta rules: panchanga, the 30 muhurtas, lagna, Jupiter and Venus setting, eclipses, and tara and chandra bala for up to two people. Every reason cites its source text. rules "common" follows published panchangs (e.g. Tuesday/Saturday and Simha Guru become cautions for marriage). Needs the event place, or the birth details of the person it is for; add a partner for marriage.',
+      'Find auspicious windows to begin an event (marriage, griha pravesha, upanayana, mundan, naming, first food, ear piercing, start of learning, house construction, travel, a vehicle, a business, medical treatment, or general work) with the classical muhurta rules: panchanga, the 30 muhurtas, lagna, Jupiter and Venus setting, eclipses, the Muhurta Chintamani\'s yogas (sarvartha siddhi, Ravi yoga, Anandadi, dagdha and krakacha), and tara and chandra bala for up to two people. Every reason cites its source text. rules "common" follows published panchangs (e.g. Tuesday/Saturday and Simha Guru become cautions for marriage). Needs the event place, or the birth details of the person it is for; add a partner for marriage.',
     input: z.object({
       event: z.enum(EVENT_IDS).describe(`One of: ${EVENT_IDS.join(', ')}`),
       from: DATE.optional().describe('First day to search, YYYY-MM-DD (default today at the event place)'),
@@ -305,6 +306,7 @@ export const AI_TOOLS: AiTool[] = [
       partnerName: z.string().max(40).optional().describe('Partner\'s name'),
       rules: z.enum(['classical', 'common']).optional().describe('classical (the texts as written, default) or common (as published panchangs apply them; marriage only so far)'),
       months: z.enum(['solar', 'lunar']).optional().describe('Month rules by the Sun\'s sign (solar, default) or the amanta lunar month'),
+      region: z.enum(REGIONS as unknown as ['none', 'north', 'south', 'west']).optional().describe('Regional rules to add as cautions (default none): north = the Muhurta Chintamani\'s Madhyadesha rules (shunya tithis, nakshatras and lagnas), Holashtaka and Kharmas; south = Rahu kalam, Yamaganda and Gulika kalam; west = Choghadiya. Use the region the person follows.'),
       strict: z.boolean().optional().describe('Treat an unhelpful tara as a fault instead of "with remedy"'),
       direction: z.enum(DIRECTIONS as unknown as ['east', 'south', 'west', 'north']).optional().describe('Travel only: the direction of travel'),
       count: z.number().int().min(1).max(24).optional().describe('How many windows to return (default 10)'),
@@ -334,6 +336,7 @@ export const AI_TOOLS: AiTool[] = [
         partner: person('partner'),
         rules: a.rules as 'classical' | 'common' | undefined,
         months: a.months as 'solar' | 'lunar' | undefined,
+        region: a.region as Region | undefined,
         strict: a.strict as boolean | undefined,
         direction: a.direction as Direction | undefined,
         count: a.count as number | undefined,

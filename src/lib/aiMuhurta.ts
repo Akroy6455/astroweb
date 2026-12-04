@@ -11,6 +11,7 @@ import { SITE_URL } from '@/lib/siteUrl';
 import { findMuhurta, natalMoon, GRADE_LABEL, MAX_DAYS, type HitOut, type MuhurtaResult } from '@/lib/muhurta/engine';
 import { EVENTS, EVENT_IDS, type Direction, type EventId } from '@/lib/muhurta/events';
 import { COMMON_CAUTIONS, RULES, type Profile } from '@/lib/muhurta/rules';
+import type { Region } from '@/lib/muhurta/handbook';
 import { LAYER_LABEL, SOURCES } from '@/lib/muhurta/sources';
 import { SIGN_NAMES, TARA_NAMES } from '@/lib/muhurta/tables';
 
@@ -29,6 +30,7 @@ export type MuhurtaToolInput = {
   partner?: BirthInput;
   rules?: Profile;
   months?: 'solar' | 'lunar';
+  region?: Region;
   strict?: boolean;
   direction?: Direction;
   count?: number;
@@ -76,7 +78,7 @@ export function summarizeMuhurta(a: MuhurtaToolInput) {
     res = findMuhurta(
       {
         event: a.event, date: from, days, lat: loc.lat, lon: loc.lon, tz: loc.tz, ayanamshaKey: setting, setAyanamsha,
-        direction: a.direction, strict: !!a.strict, months: a.months ?? 'solar', profile: a.rules ?? 'classical', people,
+        direction: a.direction, strict: !!a.strict, months: a.months ?? 'solar', profile: a.rules ?? 'classical', region: a.region ?? 'none', people,
       },
       count,
     );
@@ -95,20 +97,21 @@ export function summarizeMuhurta(a: MuhurtaToolInput) {
         name: a.birth.name, date: a.birth.date, time: a.birth.time,
         ...(() => { const bl = resolveLocation(a.birth!); return { lat: Number(bl.lat.toFixed(4)), lon: Number(bl.lon.toFixed(4)), tz: bl.tz, place: a.birth!.place ? bl.label : undefined }; })(),
         tab: 'Muhurta',
-        muhurta: { event: a.event, from, days, rules: a.rules ?? 'classical', months: a.months ?? 'solar' },
+        muhurta: { event: a.event, from, days, rules: a.rules ?? 'classical', months: a.months ?? 'solar', region: res.region === 'none' ? undefined : res.region },
       })
     : undefined;
   const linkField: { chartLink?: string; siteLink?: string } = link ? { chartLink: link } : { siteLink: `${SITE_URL}/learn/muhurta` };
 
   return {
     explanation:
-      'Windows of time checked against the classical muhurta rules (Brihat Samhita, Narada Purana, Grihya Sutras, Surya Siddhanta), each rule cited. ' +
+      'Windows of time checked against the classical muhurta rules (Brihat Samhita, Narada Purana, Grihya Sutras, Surya Siddhanta, and the Muhurta Chintamani as a later handbook), each rule cited. ' +
       'Grades: Clean (passes every rule), With cautions (no fault the texts reject, but a weaker one), With remedy (an unhelpful tara with its remedy). ' +
       `Windows are ranked by grade, then strength (Narada Purana 56.34.429-432), then the Tara Nirnay weight of the taras. Full method: ${MUHURTA_METHOD_URI}.`,
     event: a.event,
     label: res.label,
     rules: res.profile,
     months: res.months,
+    region: res.region,
     eventPlace: loc.label,
     timezone: res.tz,
     ayanamsha: `${ayanamshaId} (${res.ayanamshaDeg.toFixed(3)}°)`,
@@ -176,7 +179,19 @@ It is different from get_tara_nirnay and get_timing_of_events, which predict whe
   (79 at panchanga level; the rest fail the lagna's 7th and 8th house checks, which a published list leaves to the priest).
 - **months**: the month rules read solar months (the Sun's sign, Aries = Vaishakha; default) or the amanta lunar month.
 - **strict**: an unhelpful tara rejects instead of needing a remedy.
+- **region**: regional rules, added as cautions (default none). north: the Muhurta Chintamani's Madhyadesha rules (the month's
+  shunya tithis, nakshatras and signs and the dagdha lagnas, MC 1.10-18, read in full-moon months), Holashtaka (MC 1.40) and
+  the Kharmas custom; south: Rahu kalam, Yamaganda and Gulika kalam; west: the Udveg, Rog and Kaal choghadiyas. The southern
+  and western rules are customs, not rules of the texts.
 - The ayanamsha defaults to Raman, as on the website.
+
+## The later handbook (Muhurta Chintamani)
+Checked verse by verse against Kedar Datt Joshi's edition with Govinda's Piyushadhara. Its bad tithi-weekday yogas
+(dagdha, visha, hutashana, krakacha, samvartaka), bad weekday-nakshatra pairs, yamaghanta, the tithi-nakshatra faults, the
+13 bad Anandadi yogas and the Kulika, Kalavela, Yamaghanta and Kantaka muhurtas are **cautions**, because the text lifts
+them itself: a Ravi yoga (MC 1.27), a siddhi yoga (MC 1.42) or a strong Moon (MC 1.41). Yamaghanta stays a ban for travel
+(MC 1.9), and so does Panchaka for travel to the south (MC 2.48). Sarvartha siddhi and Ravi yoga add strength; Tripushkara
+and Dvipushkara add strength for business and vehicles and a caution for medical treatment (MC 2.50).
 
 ## Events
 ${EVENT_IDS.map((e) => `- **${e}**: ${EVENTS[e].label}${EVENTS[e].note ? `. ${EVENTS[e].note}` : ''}`).join('\n')}
@@ -189,7 +204,7 @@ ${SOURCES.map((s) => `- **${s.key}**: ${s.title} (${LAYER_LABEL[s.layer]}): ${s.
 |---|---|---|---|---|---|
 ${rows.join('\n')}
 
-Not checked yet: the lagna's six divisions (shadvarga), the navamsha fault, the vedha and ekargala diagrams, and the
-later handbooks' tables (Muhurta Chintamani), which wait for a printed edition.
+Not checked yet: the lagna's six divisions (shadvarga), the navamsha fault, and the vedha and ekargala diagrams
+(Muhurta Chintamani, the marriage chapter), and the Kalaprakashika.
 `;
 }

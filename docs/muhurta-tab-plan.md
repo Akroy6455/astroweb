@@ -936,3 +936,65 @@ Nearly all of the 26 blocks still missed have a planet in the 7th or 8th house f
 **Not done:** the `get_panchang` addition (anga end times and the 30 muhurtas through MCP), and a standalone `/muhurta` page that needs no chart.
 
 **Tests.** `npm test` runs 41 tests. The new ones run the tool through `runTool` (a year of common-practice marriage dates for a couple, checked against the output schema; a search without birth details; a week with nothing usable, with the reasons; the input errors), check that the method resource lists every rule, and round-trip the chart link. To let the tests load the AI tool chain, the yoga engine, NDS engine, vimshopak and i18n imports of types now use `import type`, and the test hooks stub `server-only` and give modules a `__dirname`.
+
+## Phase 4: what was built (4 December 2026)
+
+**Source.** The Muhurta Chintamani of Rama Daivajna (1600) with Govinda's Piyushadhara commentary, in Kedar Datt Joshi's edition (Sanskrit with Hindi; archive.org `muhurta-chintamani-kedar-datt-joshi`, public domain). Every table in `src/lib/muhurta/handbook.ts` was checked against its verse, and the verse numbers ("MC 1.8") follow that edition. The tests check the commentary's own worked examples (the Anandadi yogas, Ravi yoga, the Kulika muhurta).
+
+**The handbook yogas** (`rules.ts`, layer `handbook`):
+- **Cautions:**
+  - the dagdha, visha and hutashana tithis of each weekday (MC 1.8);
+  - krakacha and samvartaka (1.6);
+  - the nakshatra each weekday makes bad (1.5);
+  - yamaghanta (1.9);
+  - the bad tithi and nakshatra pairs (1.11-13);
+  - the 13 bad Anandadi yogas, counted with Abhijit as the 28th nakshatra (1.23-26);
+  - Kulika, Kalavela, Yamaghanta and Kantaka among the day muhurtas (1.37);
+  - the siddhi yogas still barred for one event (1.22);
+  - Panchaka for roofing a house (2.48).
+- **Bans:**
+  - yamaghanta for travel (1.9);
+  - Panchaka for a journey south (2.48).
+- **Strengths:**
+  - sarvartha siddhi (1.28-29);
+  - Ravi yoga (1.27);
+  - Tripushkara and Dvipushkara (2.50): a strength for business and vehicles, a caution for medicine.
+- **Exceptions, as the text gives them:**
+  - Ravi yoga lifts every handbook caution (1.27);
+  - a siddhi yoga lifts the bad weekday yogas;
+  - a strong Moon for everyone lifts dagdha, krakacha and the Mrityu yoga (1.41-42).
+
+  None of them lifts a ban from the older texts.
+- **Why cautions and not bans:** the text lifts these faults itself, and teachers differ on how widely they apply. Ravi yoga alone falls on about a fifth of all days.
+- **Checked rules:**
+  - `major.adhika` now cites MC 1.46-47.
+  - `grihaPravesha.month` cites MC 13.1: Magha, Phalguna, Vaishakha or Jyeshtha, with a fixed or soft nakshatra.
+  - No rule is marked unchecked any more.
+
+**Regional rules** (setting "Regional rules", off by default; `region` in the AI tool, the REST API and chart links as `mreg`):
+- **North (Madhyadesha):**
+  - the month's shunya tithis, nakshatras and signs (MC 1.10-18, read in full-moon months as the text's region counts them);
+  - Holashtaka (MC 1.40);
+  - kharmas (custom).
+- **South:** Rahu kalam, Yamaganda and Gulika kalam, eighths of the day by weekday.
+- **West:** the Udveg, Rog and Kaal choghadiyas, eight parts of the day and of the night in the hora order.
+- All regional rules are cautions. The customs not in the texts use the new layer "Regional custom".
+- **Engine changes:**
+  - It now finds Abhijit (the Moon from 276°40′ to 280°53′20″) and the eighths of the day and night as boundaries.
+  - So a stretch never straddles a change in either.
+
+**Learn page:** new sections on the Muhurta Chintamani's yogas and on the regional rules.
+
+**Not done:**
+- **Shadvarga and the navamsha fault (MC chapter 6, marriage):** these need the lagna's divisional charts and the text's own exceptions, a step of their own.
+- **Also not done:**
+  - the Kalaprakashika and the Muhurta Martanda;
+  - the vedha and ekargala diagrams;
+  - the weekday tithi pairs of MC 1.5, whose reading the commentators dispute.
+
+**Tests.** `npm test` runs 50 tests.
+- The new file `handbook.test.ts` covers:
+  - each table, the commentary's examples, the exceptions and region gating;
+  - Abhijit spans, checked with the ephemeris;
+  - a week's search with and without the South Indian rules.
+- The chart link test round-trips `mreg`.

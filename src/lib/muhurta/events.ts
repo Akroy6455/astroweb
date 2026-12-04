@@ -57,7 +57,7 @@ export const EVENTS: Record<EventId, EventDef> = {
   grihaArambha: { id: 'grihaArambha', label: 'Start of house construction', group: 'Home', major: true, classes: ['soft', 'fixed', 'light'] },
   grihaPravesha: {
     id: 'grihaPravesha', label: 'Griha pravesha (entering a new house)', group: 'Home', major: true, classes: ['fixed', 'soft'],
-    note: 'The Narada Purana gives no panchanga rules for the entry itself: enter a finished house, with the rites (56.36.619). The months and nakshatras here come from the later handbooks and are not yet checked against a printed text.',
+    note: 'The Narada Purana gives no panchanga rules for the entry itself: enter a finished house, with the rites (56.36.619). The months and nakshatras come from the Muhurta Chintamani (13.1): Magha, Phalguna, Vaishakha or Jyeshtha, with a fixed or soft nakshatra.',
   },
   travel: {
     id: 'travel', label: 'Travel (yatra)', group: 'Travel', major: false, classes: ['movable', 'light'], direction: true,
