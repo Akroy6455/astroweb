@@ -13,6 +13,7 @@ import {
   buildReport, readParams, reportUrl, type Table,
 } from '@/lib/report';
 import { clientIp, rateLimited } from '@/lib/rateLimit';
+import { recordUsage } from '@/lib/usage';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -110,6 +111,10 @@ export default async function ReportPage({ searchParams }: Props) {
   }
 
   const out = await buildReport(args);
+  if (args.date && args.time) {
+    const kind = out.kind === 'error' ? 'report_needs_check' : args.ask || args.d || args.t ? 'report_custom_question' : 'report';
+    recordUsage({ channel: 'report', tools: [`${kind}_html`], userAgent: (await headers()).get('user-agent') });
+  }
   return (
     <main className="app-container tn-report" style={main}>
       <style>{CSS}</style>

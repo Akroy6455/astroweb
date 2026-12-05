@@ -8,6 +8,7 @@ import { AI_TOOLS, SERVER_INSTRUCTIONS, runTool } from '@/lib/aiTools';
 import { AI_PROMPTS, AI_RESOURCES } from '@/lib/aiPrompts';
 import { CHART_APP_HTML, CHART_APP_MIME, CHART_APP_URI } from '@/lib/mcpChartApp';
 import { clientIp, rateLimited } from '@/lib/rateLimit';
+import { recordUsage } from '@/lib/usage';
 
 // MCP Apps (io.modelcontextprotocol/ui): tools with chartApp point hosts to the
 // interactive chart. The flat 'ui/resourceUri' key is the older form some hosts read.
@@ -72,6 +73,20 @@ const mcpHandler = createMcpHandler(
   },
 );
 
+/** Counts the tool calls in a POST body (one JSON-RPC message or a batch) and the client that connected. */
+async function countMcp(req: Request) {
+  try {
+    const body: unknown = await req.clone().json();
+    const messages = (Array.isArray(body) ? body : [body]) as { method?: string; params?: { name?: unknown; clientInfo?: { name?: unknown } } }[];
+    const tools = messages.filter((m) => m?.method === 'tools/call').map((m) => String(m.params?.name ?? 'unknown'));
+    const init = messages.find((m) => m?.method === 'initialize');
+    const mcpClient = typeof init?.params?.clientInfo?.name === 'string' ? init.params.clientInfo.name : undefined;
+    if (tools.length || mcpClient) recordUsage({ channel: 'mcp', count: tools.length, tools, userAgent: req.headers.get('user-agent'), mcpClient });
+  } catch {
+    // Not JSON: the MCP handler answers it; nothing to count.
+  }
+}
+
 // 60 MCP requests per minute per IP address (per server instance)
 async function handler(req: Request) {
   if (req.method === 'POST') {
@@ -82,6 +97,7 @@ async function handler(req: Request) {
         headers: { 'Content-Type': 'application/json', 'Retry-After': String(wait) },
       });
     }
+    await countMcp(req);
   }
   return mcpHandler(req);
 }

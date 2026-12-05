@@ -3,6 +3,7 @@
 
 import { buildReport, readParams, reportText } from '@/lib/report';
 import { clientIp, rateLimited } from '@/lib/rateLimit';
+import { recordUsage } from '@/lib/usage';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -22,6 +23,12 @@ export async function GET(req: Request) {
     }
   }
   const out = await buildReport(args);
+  // Requests with birth details only (the bare address is the usage guide). CDN-cached repeats of the
+  // same address within the hour don't reach this code, so they aren't counted.
+  if (args.date && args.time) {
+    const kind = out.kind === 'error' ? 'report_needs_check' : args.ask || args.d || args.t ? 'report_custom_question' : 'report';
+    recordUsage({ channel: 'report', tools: [kind], userAgent: req.headers.get('user-agent') });
+  }
   // A place or detail that needs checking is answered with 200: AI fetchers drop the body of a 4xx
   // response, and the text tells the assistant what to ask the person. Server errors keep their status.
   const status = out.kind === 'error' && out.status >= 500 ? out.status : 200;

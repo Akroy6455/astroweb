@@ -49,6 +49,7 @@ export default function PrivacyPage() {
         <ul>
           <li><strong>Essential:</strong> sign-in session cookies, and local storage for your preferences and cookie-notice choice.</li>
           <li><strong>Analytics:</strong> Vercel Web Analytics and Speed Insights count page views and measure loading speed without cookies and without identifying you.</li>
+          <li><strong>Usage counts:</strong> we keep daily totals of calculations and AI or API requests, by feature and by the name of the requesting app (from its user agent), without birth details, IP addresses or account IDs. When you&rsquo;re signed in, the date you last used the site is stored on your account so each person is counted once a day.</li>
           <li><strong>Advertising:</strong> we show ads through Google AdSense. Google and its partners may use cookies to show ads based on your visits to this and other sites and to measure them. You can turn off personalised ads at <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer">adssettings.google.com</a>.</li>
           <li><strong>Abuse protection:</strong> Google reCAPTCHA (through Firebase App Check) checks that requests to our database come from this website. Google may collect device and usage information for this, under Google&rsquo;s privacy policy.</li>
           <li><strong>Hosting:</strong> the site runs on Vercel, whose servers may briefly log request details such as IP address and the address requested, for security and reliability.</li>

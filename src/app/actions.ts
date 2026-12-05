@@ -4,6 +4,7 @@ import { calculateChart, calculateTaraNirnayData, generateAuspiciousTimeSeries }
 import { DateTime } from 'luxon';
 import fs from 'fs';
 import path from 'path';
+import { recordUsage } from '@/lib/usage';
 
 let citiesCache: any[] | null = null;
 
@@ -80,6 +81,7 @@ export async function getKundliData(formData: FormData) {
     try {
       res.birthDate = utDate.toISOString();
     const jsonStr = JSON.stringify(res);
+      recordUsage({ channel: 'web', tools: ['chart'] });
       return { __success: jsonStr };
     } catch (stringifyErr: any) {
       return { __error: "JSON Stringify failed: " + stringifyErr.message };
@@ -91,6 +93,7 @@ export async function getKundliData(formData: FormData) {
 }
 
 export async function getTaraNirnayData(chartData: any, customWeights?: any) {
+  recordUsage({ channel: 'web', tools: ['tara_nirnay'] });
   return calculateTaraNirnayData(chartData, customWeights);
 }
 
@@ -107,6 +110,7 @@ export async function findNextTransitEvent(
   direction: number = 1,
   ayanamsha: string = 'Raman'
 ) {
+  recordUsage({ channel: 'web', tools: ['transit_finder'] });
   const date = new Date(currentDateIso);
   const jd = sweph.julday(
     date.getUTCFullYear(),
@@ -120,6 +124,7 @@ export async function findNextTransitEvent(
 }
 
 export async function getAuspiciousTimeData(startDateISO: string, lat: number, lon: number, chartData: any, navtaraMoonSettings?: { enabled: boolean, weights: number[], taraEnabled?: boolean[] }, matrices?: any, durationDays?: number, navtaraPointsSettings?: { enabled: boolean, matrix: number[] }) {
+  recordUsage({ channel: 'web', tools: ['auspicious_time'] });
   return generateAuspiciousTimeSeries(startDateISO, lat, lon, chartData, navtaraMoonSettings, matrices, durationDays, navtaraPointsSettings);
 }
 
@@ -269,6 +274,7 @@ function muhurtaInput(req: MuhurtaRequest): MuhurtaInput {
 /** Muhurta search over a date range: the best windows and a summary of every day. */
 export async function findMuhurtaAction(req: MuhurtaRequest) {
   try {
+    recordUsage({ channel: 'web', tools: ['muhurta'] });
     return findMuhurta(muhurtaInput(req));
   } catch (err) {
     console.error('Error finding muhurtas:', err);

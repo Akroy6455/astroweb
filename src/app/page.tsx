@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { getKundliData, getTaraNirnayData, fetchAyanamshaValues } from './actions';
 import { resolvePlaceAction } from './placeActions';
+import { recordSignedInAction } from './usageActions';
 import { parseChartLink, type ChartLink } from '@/lib/chartLink';
 import SiteIntro from '@/components/SiteIntro';
 import Link from 'next/link';
@@ -372,6 +373,8 @@ export default function Home() {
           createdAt: currentUser.metadata.creationTime,
           lastLogin: serverTimestamp(),
         }, { merge: true });
+        // Daily active signed-in people (admin Usage page)
+        currentUser.getIdToken().then((t) => recordSignedInAction(t, false)).catch(() => {});
 
         // User is signed in. Listen to Firestore profiles in real-time
         const profilesRef = collection(db, 'users', currentUser.uid, 'profiles');
@@ -526,7 +529,8 @@ export default function Home() {
   const handleLogin = async () => {
     try {
       if (!auth) throw new Error("Auth not initialized");
-      await signInWithPopup(auth, googleProvider);
+      const cred = await signInWithPopup(auth, googleProvider);
+      cred.user.getIdToken().then((t) => recordSignedInAction(t, true)).catch(() => {});
     } catch (err) {
       console.error(err);
     }

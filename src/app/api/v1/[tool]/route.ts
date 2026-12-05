@@ -6,6 +6,7 @@
 
 import { AI_TOOLS, runTool, type AiTool } from '@/lib/aiTools';
 import { clientIp, rateLimited } from '@/lib/rateLimit';
+import { recordUsage } from '@/lib/usage';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -32,6 +33,7 @@ async function prepare(req: Request, params: Promise<{ tool: string }>): Promise
   if (!tool) return { error: json({ error: `Unknown endpoint. Use one of: ${AI_TOOLS.map((t) => t.path).join(', ')}` }, 404) };
   const wait = rateLimited(`api:${clientIp(req)}`, 60);
   if (wait !== null) return { error: json({ error: `Too many requests. Try again in ${wait} seconds.` }, 429, { 'Retry-After': String(wait) }) };
+  recordUsage({ channel: 'api', tools: [tool.name], userAgent: req.headers.get('user-agent') });
   return { tool };
 }
 

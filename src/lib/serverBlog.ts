@@ -7,8 +7,7 @@
 // falls back to the browser SDK, which works until enforcement is turned on.
 
 import 'server-only';
-import { cert, getApps, initializeApp } from 'firebase-admin/app';
-import { getFirestore, type Firestore } from 'firebase-admin/firestore';
+import { getAdminDb } from '@/lib/firebaseAdmin';
 
 export type BlogPost = {
   slug: string;
@@ -20,37 +19,6 @@ export type BlogPost = {
   content?: string;
   likes?: number;
 };
-
-const SERVER_APP = 'server-reads';
-let adminDb: Firestore | null | undefined;
-
-function getAdminDb(): Firestore | null {
-  if (adminDb !== undefined) return adminDb;
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
-  if (!raw) {
-    adminDb = null;
-    return adminDb;
-  }
-  try {
-    // Accept the JSON as-is or base64-encoded (one line, safe to paste).
-    const trimmed = raw.trim();
-    const json = trimmed.startsWith('{') ? trimmed : Buffer.from(trimmed, 'base64').toString('utf8');
-    const account = JSON.parse(json);
-    const app =
-      getApps().find((a) => a.name === SERVER_APP) ??
-      initializeApp({ credential: cert(account), projectId: account.project_id }, SERVER_APP);
-    adminDb = getFirestore(app);
-  } catch (err) {
-    // Log only the shape of the value, never its contents.
-    console.error(
-      `FIREBASE_SERVICE_ACCOUNT_KEY is set but invalid (length ${raw.length}, ` +
-        `starts with "{": ${raw.trim().startsWith('{')}):`,
-      err instanceof Error ? err.message : err,
-    );
-    adminDb = null;
-  }
-  return adminDb;
-}
 
 /**
  * Keep only published posts. Drafts (published: false) and docs holding just a

@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { onAuthStateChanged } from 'firebase/auth';
-import { ExternalLink, FileText, LayoutDashboard, ShieldAlert } from 'lucide-react';
+import { BarChart3, ExternalLink, FileText, LayoutDashboard, ShieldAlert } from 'lucide-react';
 import { auth } from '@/lib/firebaseClient';
 import { isAdminUser } from '@/lib/admin';
 import styles from './admin.module.css';
 
 const NAV = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard },
+  { href: '/admin/usage', label: 'Usage', icon: BarChart3 },
   { href: '/admin/blog', label: 'Blog', icon: FileText },
 ];
 

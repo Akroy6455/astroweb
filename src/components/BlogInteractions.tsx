@@ -6,6 +6,7 @@ import { doc, getDoc, writeBatch, collection, query, orderBy, onSnapshot, increm
 import { signInWithPopup, onAuthStateChanged, User } from 'firebase/auth';
 import { Heart, MessageCircle, LogIn, Send } from 'lucide-react';
 import { DateTime } from 'luxon';
+import { recordSignedInAction } from '@/app/usageActions';
 
 export default function BlogInteractions({ slug, initialLikes }: { slug: string, initialLikes: number }) {
   const [user, setUser] = useState<User | null>(null);
@@ -55,7 +56,8 @@ export default function BlogInteractions({ slug, initialLikes }: { slug: string,
   const handleLogin = async () => {
     try {
       if (!auth) throw new Error("Auth not initialized");
-      await signInWithPopup(auth, googleProvider);
+      const cred = await signInWithPopup(auth, googleProvider);
+      cred.user.getIdToken().then((t) => recordSignedInAction(t, true)).catch(() => {});
     } catch (err: any) {
       console.error("Login failed:", err);
     }
