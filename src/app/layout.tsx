@@ -5,7 +5,9 @@ import CursorGlow from "@/components/CursorGlow";
 import BackgroundChakra from "@/components/BackgroundChakra";
 import CookieConsent from "@/components/CookieConsent";
 import VisitorTracker from "@/components/VisitorTracker";
-import { ThemeProvider } from "@/components/ThemeProvider";
+import { ThemeProvider, THEME_INIT_SCRIPT } from "@/components/ThemeProvider";
+import Starfield from "@/components/Starfield";
+import { FloatingThemeToggle } from "@/components/ThemeToggle";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -75,19 +77,24 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${cormorant.variable} h-full antialiased`}
     >
       <head>
+        {/* Applies a saved dark theme before the first paint (no light flash) */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1047224705899121" crossOrigin="anonymous"></script>
       </head>
       <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <LanguageProvider>
+            <Starfield />
             <BackgroundChakra />
             <CursorGlow />
             <VisitorTracker />
             {children}
             <CookieConsent />
+            <FloatingThemeToggle />
           </LanguageProvider>
         </ThemeProvider>
         <JsonLd data={siteJsonLd} />

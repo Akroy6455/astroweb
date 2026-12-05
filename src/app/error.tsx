@@ -15,7 +15,7 @@ export default function Error({
   }, [error]);
  
   return (
-    <div style={{ padding: '2rem', fontFamily: 'monospace', maxWidth: '100%', overflowX: 'auto', color: 'red' }}>
+    <div style={{ padding: '2rem', fontFamily: 'monospace', maxWidth: '100%', overflowX: 'auto', color: 'var(--c-red)' }}>
       <h2>Something went wrong in the UI!</h2>
       <p style={{ fontWeight: 'bold' }}>{error.name}: {error.message}</p>
       <pre style={{ background: '#111', color: '#0f0', padding: '1rem', borderRadius: '4px', whiteSpace: 'pre-wrap' }}>

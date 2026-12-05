@@ -115,7 +115,7 @@ export default function TransitBreakdownTable({ data, weights }: TransitBreakdow
           </thead>
           <tbody>
             {currentData.map((d, i) => (
-              <tr key={i} style={{ background: i % 2 === 0 ? 'transparent' : 'rgba(232, 220, 203, 0.3)' }}>
+              <tr key={i} style={{ background: i % 2 === 0 ? 'transparent' : 'rgba(var(--tint-rgb), 0.3)' }}>
                 <td style={{ whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>
                   {new Date(d.date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                 </td>

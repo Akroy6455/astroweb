@@ -33,7 +33,7 @@ export default function BackgroundChakra() {
           to { transform: rotate(360deg); }
         }
       `}</style>
-      <div style={{
+      <div className="chakra-background" aria-hidden="true" style={{
         position: 'fixed',
         top: '50%',
         left: '50%',

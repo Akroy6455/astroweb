@@ -110,11 +110,11 @@ export function DashaTab({ defaultDashas, chartData }: DashaTabProps) {
       case 'Sun': return { color: '#eab308', bg: 'rgba(234, 179, 8, 0.1)', border: 'rgba(234, 179, 8, 0.2)' }; // Yellow
       case 'Moon': return { color: '#9ca3af', bg: 'rgba(156, 163, 175, 0.1)', border: 'rgba(156, 163, 175, 0.2)' }; // Silver
       case 'Mars': return { color: '#ef4444', bg: 'rgba(239, 68, 68, 0.1)', border: 'rgba(239, 68, 68, 0.2)' }; // Red
-      case 'Rahu': return { color: '#52525b', bg: 'rgba(82, 82, 91, 0.1)', border: 'rgba(82, 82, 91, 0.2)' }; // Smoky
+      case 'Rahu': return { color: 'var(--c-rahu)', bg: 'rgba(82, 82, 91, 0.1)', border: 'rgba(82, 82, 91, 0.2)' }; // Smoky
       case 'Jupiter': return { color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.1)', border: 'rgba(245, 158, 11, 0.2)' }; // Gold
       case 'Saturn': return { color: '#3b82f6', bg: 'rgba(59, 130, 246, 0.1)', border: 'rgba(59, 130, 246, 0.2)' }; // Blue
       case 'Mercury': return { color: '#10b981', bg: 'rgba(16, 185, 129, 0.1)', border: 'rgba(16, 185, 129, 0.2)' }; // Green
-      case 'Ketu': return { color: '#ffffff', bg: 'rgba(255, 255, 255, 0.3)', border: 'rgba(255, 255, 255, 0.5)' }; // White
+      case 'Ketu': return { color: 'var(--c-ketu)', bg: 'rgba(var(--c-ketu-rgb), 0.12)', border: 'rgba(var(--c-ketu-rgb), 0.4)' }; // White (smoky grey on the light theme, where white can't be read)
       case 'Venus': return { color: 'var(--primary)', bg: 'rgba(255, 255, 255, 0.15)', border: 'rgba(255, 255, 255, 0.3)', backdropFilter: 'blur(4px)' }; // Translucent
       default: return { color: 'var(--foreground)', bg: 'transparent', border: 'var(--border)' };
     }

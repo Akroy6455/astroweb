@@ -8,6 +8,31 @@
   --text-muted: #5E7C7B;
   --chart-line: #C9A86A;
   --chart-text: #2E3131;
+  /* Aliases some components use */
+  --bg: var(--background);
+  --bg-alt: rgba(0, 0, 0, 0.02);
+  --bg-secondary: var(--card-bg);
+  --surface: var(--card-bg);
+  --text: var(--foreground);
+  --on-primary: #ffffff;
+  --card-shadow: 0 4px 20px rgba(80, 60, 20, 0.08);
+  --tint-rgb: 232, 220, 203;
+  --thead-bg: var(--text-muted);
+  --thead-fg: var(--background);
+  --c-blue: #0000ff;
+  --c-red: #cc0000;
+  --c-rahu: #52525b;
+  --c-ketu: #57534e;
+  --c-ketu-rgb: 87, 83, 78;
+  --viz-1: #257de0;
+  --viz-2: #f47230;
+  --viz-3: #00b894;
+  --viz-4: #f2a600;
+  --viz-5: #ee7fac;
+  --viz-6: #008a17;
+  --viz-7: #6a4ce2;
+  --viz-8: #ec4647;
+  --viz-grid: rgba(46, 49, 49, 0.08);
 }
 
 * {
@@ -244,7 +269,7 @@ h1, h2, h3, h4, h5, h6 {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 2rem;
-  box-shadow: 0 4px 20px rgba(80, 60, 20, 0.08);
+  box-shadow: var(--card-shadow);
   position: relative;
   z-index: 1;
 }
@@ -294,7 +319,7 @@ h1, h2, h3, h4, h5, h6 {
   width: 100%;
   padding: 1rem;
   background: var(--primary);
-  color: white;
+  color: var(--on-primary);
   border: none;
   border-radius: 8px;
   font-size: 1rem;
@@ -391,7 +416,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .tab.active {
   background: var(--primary);
-  color: white;
+  color: var(--on-primary);
 }
 
 .tab-content {
@@ -648,3 +673,201 @@ h1, h2, h3, h4, h5, h6 {
 
 @media (max-width: 768px) { .desktop-only { display: none !important; } }
 
+
+/* ===========================================================
+   DARK THEME: night sky (data-theme="dark", set by ThemeProvider)
+   =========================================================== */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #110f22;
+  --foreground: #ebe7f7;
+  --primary: #d9b46a;
+  --primary-hover: #e9c983;
+  --card-bg: rgba(22, 19, 43, 0.86);
+  --border: rgba(217, 180, 106, 0.18);
+  --text-muted: #aaa5c8;
+  --chart-line: #cfae6c;
+  --chart-text: #ebe7f7;
+  --bg-alt: rgba(255, 255, 255, 0.03);
+  --on-primary: #17122a;
+  --card-shadow: 0 10px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --tint-rgb: 46, 40, 84;
+  --thead-bg: rgba(217, 180, 106, 0.16);
+  --thead-fg: #f0d9a8;
+  --c-blue: #8ab4ff;
+  --c-red: #ff7a7a;
+  --c-rahu: #a1a1aa;
+  --c-ketu: #ffffff;
+  --c-ketu-rgb: 255, 255, 255;
+  --viz-1: #338ced;
+  --viz-2: #e76624;
+  --viz-3: #00a888;
+  --viz-4: #d28e05;
+  --viz-5: #e24d8b;
+  --viz-6: #0aac23;
+  --viz-7: #9887ef;
+  --viz-8: #eb6263;
+  --viz-grid: rgba(235, 231, 247, 0.08);
+}
+
+[data-theme="dark"] body {
+  background:
+    radial-gradient(ellipse 60% 45% at 85% 5%, rgba(120, 70, 190, 0.22), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 10% 90%, rgba(40, 80, 170, 0.18), transparent 70%),
+    radial-gradient(ellipse 40% 30% at 50% 50%, rgba(217, 180, 106, 0.05), transparent 70%),
+    #0a0915;
+  background-attachment: fixed;
+}
+
+/* Stars sit behind everything */
+.starfield {
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+}
+
+[data-theme="dark"] .glass-card {
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+[data-theme="dark"] .cursor-glow {
+  background: radial-gradient(circle 320px at var(--mouse-x, 50vw) var(--mouse-y, 50vh), rgba(217, 180, 106, 0.09), transparent 80%);
+}
+
+[data-theme="dark"] .chakra-background {
+  opacity: 0.35 !important;
+  filter: drop-shadow(0 0 6px rgba(217, 180, 106, 0.35));
+}
+
+[data-theme="dark"] .header h1,
+[data-theme="dark"] .header-brand h1 {
+  filter: drop-shadow(0 0 18px rgba(217, 180, 106, 0.35)) !important;
+}
+
+[data-theme="dark"] .btn-login-google {
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="dark"] .btn-login-google:hover,
+[data-theme="dark"] .submit-btn:hover {
+  box-shadow: 0 0 22px rgba(217, 180, 106, 0.25);
+}
+
+[data-theme="dark"] .form-group input,
+[data-theme="dark"] .form-group select,
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  color-scheme: dark;
+}
+
+[data-theme="dark"] .tab.active {
+  box-shadow: 0 0 16px rgba(217, 180, 106, 0.3);
+}
+
+[data-theme="dark"] .kundli-svg,
+[data-theme="dark"] .chakra-svg {
+  filter: drop-shadow(0 0 4px rgba(217, 180, 106, 0.25));
+}
+
+[data-theme="dark"] ::selection {
+  background: rgba(217, 180, 106, 0.4);
+  color: #fff;
+}
+
+[data-theme="dark"] a {
+  color: var(--primary);
+}
+
+/* Recharts: grid lines and axis text readable on the dark background */
+[data-theme="dark"] .recharts-cartesian-grid line {
+  stroke: rgba(235, 231, 247, 0.08);
+}
+[data-theme="dark"] .recharts-cartesian-axis-tick-value {
+  fill: var(--text-muted);
+}
+[data-theme="dark"] .recharts-default-tooltip {
+  background: #16132b !important;
+  border-color: var(--border) !important;
+  color: var(--foreground);
+}
+
+/* Smooth cross-fade while switching themes */
+.theme-fading,
+.theme-fading *,
+.theme-fading *::before,
+.theme-fading *::after {
+  transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, fill 0.4s ease, stroke 0.4s ease !important;
+}
+
+/* Sun/moon button */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--primary);
+  cursor: pointer;
+  flex: none;
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+.theme-toggle:hover {
+  border-color: var(--primary);
+  transform: rotate(-15deg);
+  box-shadow: 0 0 18px rgba(217, 180, 106, 0.3);
+}
+.theme-toggle:focus-visible,
+.theme-switcher-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.theme-toggle-floating {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 60;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+/* Lift the floating button above the cookie notice while it shows */
+body:has(.cookie-bar) .theme-toggle-floating {
+  bottom: 15rem;
+}
+@media (min-width: 768px) {
+  body:has(.cookie-bar) .theme-toggle-floating { bottom: 10.5rem; }
+}
+
+/* Theme choice in Settings */
+.theme-switcher {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+}
+.theme-switcher-btn {
+  flex: 1;
+  padding: 0.4rem 0.75rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.theme-switcher-btn.active {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+@media print {
+  .starfield, .theme-toggle { display: none !important; }
+}

@@ -44,6 +44,7 @@ import type { PlanetPosition } from '@/lib/yoga_engine/types';
 import LocationAutocomplete from '@/components/LocationAutocomplete';
 import DateSelect from '@/components/DateSelect';
 import ThemeSwitcher from '@/components/ThemeSwitcher';
+import ThemeToggle from '@/components/ThemeToggle';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import { useLanguage } from '@/contexts/LanguageContext';
 import ExportTimeline from '@/components/ExportTimeline';
@@ -841,7 +842,8 @@ export default function Home() {
           </h1>
           <p style={{ color: 'var(--text-muted)' }}>{t('header.subtitle')}</p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '2rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <ThemeToggle />
           {/* Settings Dropdown */}
           <div style={{ position: 'relative' }}>
             <button 
@@ -1023,7 +1025,7 @@ export default function Home() {
             </button>
           </div>
         </form>
-        {error && <p style={{ color: '#cc0000', marginTop: '1rem', fontWeight: 500 }}>{error}</p>}
+        {error && <p style={{ color: 'var(--c-red)', marginTop: '1rem', fontWeight: 500 }}>{error}</p>}
       </div>
 
       
@@ -1242,33 +1244,33 @@ export default function Home() {
                     return (
                       <div style={{ overflowX: 'auto', marginTop: '2rem' }}>
                         <table className="details-table" style={{ minWidth: '800px', width: '100%' }}>
-                          <thead style={{ background: 'var(--text-muted)', color: 'var(--background)' }}>
+                          <thead style={{ background: 'var(--thead-bg)', color: 'var(--thead-fg)' }}>
                             <tr>
-                              <th style={{ color: 'var(--background)' }}>Planet</th>
-                              <th style={{ color: 'var(--background)' }}>Longitude</th>
+                              <th style={{ color: 'var(--thead-fg)' }}>Planet</th>
+                              <th style={{ color: 'var(--thead-fg)' }}>Longitude</th>
                               {div === 1 ? (
                                 <>
-                                  <th style={{ color: 'var(--background)' }}>Speed</th>
-                                  <th style={{ color: 'var(--background)' }}>Rasi (D-1)</th>
-                                  <th style={{ color: 'var(--background)' }}>Nakshatra</th>
-                                  <th style={{ color: 'var(--background)' }}>Pada</th>
-                                  <th style={{ color: 'var(--background)' }}>Nak Devta</th>
-                                  <th style={{ color: 'var(--background)' }}>Nak Lord</th>
-                                  <th style={{ color: 'var(--background)' }}>Sub Lord</th>
-                                  <th style={{ color: 'var(--background)' }}>D9 Sign</th>
-                                  <th style={{ color: 'var(--background)' }}>Chara Karaka</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>Speed</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>Rasi (D-1)</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>Nakshatra</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>Pada</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>Nak Devta</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>Nak Lord</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>Sub Lord</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>D9 Sign</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>Chara Karaka</th>
                                 </>
                               ) : (
                                 <>
-                                  <th style={{ color: 'var(--background)' }}>{(info?.key || 'Chalit')} Sign</th>
-                                  <th style={{ color: 'var(--background)' }}>{(info?.key || 'Chalit')} Devta</th>
-                                  {div === 60 && <th style={{ color: 'var(--background)' }}>Nature</th>}
-                                  <th style={{ color: 'var(--background)' }}>Nakshatra</th>
-                                  <th style={{ color: 'var(--background)' }}>Pada</th>
-                                  <th style={{ color: 'var(--background)' }}>Nak Devta</th>
-                                  <th style={{ color: 'var(--background)' }}>Nak Lord</th>
-                                  <th style={{ color: 'var(--background)' }}>Rasi (D-1)</th>
-                                  <th style={{ color: 'var(--background)' }}>Sub Lord</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>{(info?.key || 'Chalit')} Sign</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>{(info?.key || 'Chalit')} Devta</th>
+                                  {div === 60 && <th style={{ color: 'var(--thead-fg)' }}>Nature</th>}
+                                  <th style={{ color: 'var(--thead-fg)' }}>Nakshatra</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>Pada</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>Nak Devta</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>Nak Lord</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>Rasi (D-1)</th>
+                                  <th style={{ color: 'var(--thead-fg)' }}>Sub Lord</th>
                                 </>
                               )}
                             </tr>
@@ -1282,8 +1284,8 @@ export default function Home() {
                               const isSpecial = ['Mandi', 'Gulika', 'Yamaghantak', 'Dhooma', 'Vyatipata', 'Parivesha', 'Indrachapa', 'Upaketu', 'Uranus', 'Neptune', 'Pluto'].includes(p.name);
                               
                               return (
-                                <tr key={p.id || p.name} style={{ background: p.isLagna ? 'rgba(232, 220, 203, 0.5)' : (i % 2 === 0 ? 'transparent' : 'rgba(232, 220, 203, 0.3)') }}>
-                                  <td style={isSpecial ? { color: '#3b82f6', fontSize: '0.85em' } : {}}><strong>{p.name}</strong> {p.retrograde ? <span style={{ color: '#cc0000' }}>(R)</span> : ''}</td>
+                                <tr key={p.id || p.name} style={{ background: p.isLagna ? 'rgba(var(--tint-rgb), 0.5)' : (i % 2 === 0 ? 'transparent' : 'rgba(var(--tint-rgb), 0.3)') }}>
+                                  <td style={isSpecial ? { color: '#3b82f6', fontSize: '0.85em' } : {}}><strong>{p.name}</strong> {p.retrograde ? <span style={{ color: 'var(--c-red)' }}>(R)</span> : ''}</td>
                                   <td>{formatDMS(p.longitude)}</td>
                                   {div === 1 ? (
                                     <>
@@ -1598,7 +1600,7 @@ export default function Home() {
                       )}
                     </div>
                   )}
-                  <pre style={{ background: '#FCFBF8', padding: '1.5rem', borderRadius: '12px', color: '#2E3131', overflowX: 'auto', fontSize: '0.85rem', border: '1px solid var(--border)' }}>
+                  <pre style={{ background: 'var(--background)', padding: '1.5rem', borderRadius: '12px', color: 'var(--foreground)', overflowX: 'auto', fontSize: '0.85rem', border: '1px solid var(--border)' }}>
                     {JSON.stringify(data.yogaState, null, 2)}
                   </pre>
                 </div>

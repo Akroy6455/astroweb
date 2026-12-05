@@ -129,11 +129,11 @@ export default function VimshopakTable({ data }: VimshopakProps) {
 
       <div style={{ overflowX: 'auto', marginTop: '1rem' }}>
         <table className="details-table" style={{ width: '100%', fontSize: '0.82rem' }}>
-          <thead style={{ background: 'var(--text-muted)', color: 'var(--background)' }}>
+          <thead style={{ background: 'var(--thead-bg)', color: 'var(--thead-fg)' }}>
             <tr>
-              <th style={{ color: 'var(--background)' }}>Planet</th>
-              <th style={{ color: 'var(--background)' }}>Total Score</th>
-              <th style={{ color: 'var(--background)' }}>Result</th>
+              <th style={{ color: 'var(--thead-fg)' }}>Planet</th>
+              <th style={{ color: 'var(--thead-fg)' }}>Total Score</th>
+              <th style={{ color: 'var(--thead-fg)' }}>Result</th>
             </tr>
           </thead>
           <tbody>
@@ -148,7 +148,7 @@ export default function VimshopakTable({ data }: VimshopakProps) {
               else if (score >= 5) result = "Average";
 
               return (
-                <tr key={p.full} style={{ background: i % 2 === 0 ? 'transparent' : 'rgba(232, 220, 203, 0.3)' }}>
+                <tr key={p.full} style={{ background: i % 2 === 0 ? 'transparent' : 'rgba(var(--tint-rgb), 0.3)' }}>
                   <td><strong>{p.full}</strong></td>
                   <td style={{ fontWeight: 600, color: 'var(--primary)' }}>{score.toFixed(2)}</td>
                   <td style={{ color: score >= 10 ? '#10b981' : (score >= 5 ? '#f59e0b' : '#ef4444'), fontWeight: 600 }}>{result}</td>

@@ -620,7 +620,7 @@ export default function DashaChart({ data, children }: { data: DashaTimePoint[],
               {currentData.map((d: DashaTimePoint, i: number) => {
                 const tier = getTier(d.percentage);
                 return (
-                  <tr key={i} style={{ background: i % 2 === 0 ? 'transparent' : 'rgba(232, 220, 203, 0.3)' }}>
+                  <tr key={i} style={{ background: i % 2 === 0 ? 'transparent' : 'rgba(var(--tint-rgb), 0.3)' }}>
                     <td style={{ whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>
                       {new Date(d.date).toLocaleDateString(undefined, { year: 'numeric', month: 'short' })}
                     </td>

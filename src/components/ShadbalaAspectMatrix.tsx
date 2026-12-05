@@ -77,7 +77,7 @@ export default function ShadbalaAspectMatrix({ data }: ShadbalaAspectMatrixProps
 
   const getRelationshipStyle = (aspectorName: Planet, targetLord: Planet, targetSign?: string) => {
     if (targetSign && isExaltedSign(aspectorName, targetSign)) return { color: '#ffffff', fontWeight: 'bold' as const };
-    if (aspectorName === targetLord) return { color: '#0000ff', fontWeight: 'bold' as const };
+    if (aspectorName === targetLord) return { color: 'var(--c-blue)', fontWeight: 'bold' as const };
     
     const rel = data.yogaState?.planets[aspectorName]?.compoundRelationship?.[targetLord];
     if (!rel) return {};
@@ -86,8 +86,8 @@ export default function ShadbalaAspectMatrix({ data }: ShadbalaAspectMatrixProps
       case 'Adhimitra': return { color: '#d4a300', fontWeight: 'bold' as const };
       case 'Mitra': return { color: '#d4a300' };
       case 'Sama': return { color: 'var(--foreground)' }; // Adapts to light/dark mode
-      case 'Satru': return { color: '#ff0000' };
-      case 'Adhisatru': return { color: '#ff0000', fontStyle: 'italic' as const, fontWeight: 'bold' as const };
+      case 'Satru': return { color: 'var(--c-red)' };
+      case 'Adhisatru': return { color: 'var(--c-red)', fontStyle: 'italic' as const, fontWeight: 'bold' as const };
       default: return {};
     }
   };
@@ -110,9 +110,9 @@ export default function ShadbalaAspectMatrix({ data }: ShadbalaAspectMatrixProps
   const getAvasthaIcon = (pName: Planet) => {
     const dignity = data.yogaState?.planets[pName]?.dignity;
     if (dignity === 'Exalted') return <span title="Uchcha (exalted)" style={{ color: 'green', fontSize: '0.8em', marginLeft: '2px' }}>↑</span>;
-    if (dignity === 'Debilitated') return <span title="Neecha (debilitated)" style={{ color: 'red', fontSize: '0.8em', marginLeft: '2px' }}>↓</span>;
+    if (dignity === 'Debilitated') return <span title="Neecha (debilitated)" style={{ color: 'var(--c-red)', fontSize: '0.8em', marginLeft: '2px' }}>↓</span>;
     if (dignity === 'Moolatrikona') return <span title="Moolatrikona" style={{ color: 'green', fontSize: '0.8em', marginLeft: '2px' }}>▲</span>;
-    if (dignity === 'Own Sign') return <span title="Swagriha (own house)" style={{ color: 'blue', fontSize: '0.8em', marginLeft: '2px' }}>⌂</span>;
+    if (dignity === 'Own Sign') return <span title="Swagriha (own house)" style={{ color: 'var(--c-blue)', fontSize: '0.8em', marginLeft: '2px' }}>⌂</span>;
     return null;
   };
 
@@ -249,12 +249,12 @@ export default function ShadbalaAspectMatrix({ data }: ShadbalaAspectMatrixProps
                   })}
                   {/* Row Totals on the right */}
                   <td style={{ border: '1px solid var(--border)', padding: '0.3rem 0.5rem', color: '#ffffff', fontWeight: 'bold', fontSize: '0.8rem' }}>{aspectTotals.Exalted > 0 ? aspectTotals.Exalted : '-'}</td>
-                  <td style={{ border: '1px solid var(--border)', padding: '0.3rem 0.5rem', color: '#0000ff', fontSize: '0.8rem' }}>{aspectTotals.Swagriha > 0 ? aspectTotals.Swagriha : '-'}</td>
+                  <td style={{ border: '1px solid var(--border)', padding: '0.3rem 0.5rem', color: 'var(--c-blue)', fontSize: '0.8rem' }}>{aspectTotals.Swagriha > 0 ? aspectTotals.Swagriha : '-'}</td>
                   <td style={{ border: '1px solid var(--border)', padding: '0.3rem 0.5rem', color: '#d4a300', fontWeight: 'bold', fontSize: '0.8rem' }}>{aspectTotals.Adhimitra > 0 ? aspectTotals.Adhimitra : '-'}</td>
                   <td style={{ border: '1px solid var(--border)', padding: '0.3rem 0.5rem', color: '#d4a300', fontSize: '0.8rem' }}>{aspectTotals.Mitra > 0 ? aspectTotals.Mitra : '-'}</td>
                   <td style={{ border: '1px solid var(--border)', padding: '0.3rem 0.5rem', color: 'var(--foreground)', fontSize: '0.8rem' }}>{aspectTotals.Sama > 0 ? aspectTotals.Sama : '-'}</td>
-                  <td style={{ border: '1px solid var(--border)', padding: '0.3rem 0.5rem', color: '#ff0000', fontSize: '0.8rem' }}>{aspectTotals.Satru > 0 ? aspectTotals.Satru : '-'}</td>
-                  <td style={{ border: '1px solid var(--border)', padding: '0.3rem 0.5rem', color: '#ff0000', fontStyle: 'italic', fontWeight: 'bold', fontSize: '0.8rem' }}>{aspectTotals.Adhisatru > 0 ? aspectTotals.Adhisatru : '-'}</td>
+                  <td style={{ border: '1px solid var(--border)', padding: '0.3rem 0.5rem', color: 'var(--c-red)', fontSize: '0.8rem' }}>{aspectTotals.Satru > 0 ? aspectTotals.Satru : '-'}</td>
+                  <td style={{ border: '1px solid var(--border)', padding: '0.3rem 0.5rem', color: 'var(--c-red)', fontStyle: 'italic', fontWeight: 'bold', fontSize: '0.8rem' }}>{aspectTotals.Adhisatru > 0 ? aspectTotals.Adhisatru : '-'}</td>
                   <td style={{ border: '1px solid var(--border)', padding: '0.3rem 0.5rem', fontWeight: 'bold', fontSize: '0.85rem', backgroundColor: 'var(--bg-alt, rgba(0,0,0,0.02))' }}>{aspectTotals.Total > 0 ? aspectTotals.Total : '-'}</td>
                 </tr>
               );
@@ -262,7 +262,7 @@ export default function ShadbalaAspectMatrix({ data }: ShadbalaAspectMatrixProps
             {/* Column Totals Rows */}
             {extraHeaders.map(h => (
               <tr key={h.key} style={{ backgroundColor: h.key === 'Total' ? 'var(--bg-alt, rgba(0,0,0,0.02))' : 'transparent' }}>
-                <td style={{ border: '1px solid var(--border)', padding: '0.3rem 0.5rem', textAlign: 'left', fontWeight: h.key === 'Total' || h.key === 'Adhimitra' || h.key === 'Adhisatru' || h.key === 'Exalted' ? 'bold' : 'normal', fontSize: '0.8rem', color: h.key === 'Exalted' ? '#ffffff' : h.key === 'Swagriha' ? '#0000ff' : h.key === 'Adhimitra' || h.key === 'Mitra' ? '#d4a300' : h.key === 'Satru' || h.key === 'Adhisatru' ? '#ff0000' : 'inherit', fontStyle: h.key === 'Adhisatru' ? 'italic' : 'normal' }}>
+                <td style={{ border: '1px solid var(--border)', padding: '0.3rem 0.5rem', textAlign: 'left', fontWeight: h.key === 'Total' || h.key === 'Adhimitra' || h.key === 'Adhisatru' || h.key === 'Exalted' ? 'bold' : 'normal', fontSize: '0.8rem', color: h.key === 'Exalted' ? '#ffffff' : h.key === 'Swagriha' ? 'var(--c-blue)' : h.key === 'Adhimitra' || h.key === 'Mitra' ? '#d4a300' : h.key === 'Satru' || h.key === 'Adhisatru' ? 'var(--c-red)' : 'inherit', fontStyle: h.key === 'Adhisatru' ? 'italic' : 'normal' }}>
                   {h.label}
                 </td>
                 {cols.map(col => {
@@ -285,9 +285,9 @@ export default function ShadbalaAspectMatrix({ data }: ShadbalaAspectMatrixProps
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><span style={{ color: 'var(--text-muted)' }}>↓ Aspecting planet</span></div>
           <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
             <div><span style={{ color: 'green' }}>↑</span> Uchcha (exalted)</div>
-            <div><span style={{ color: 'red' }}>↓</span> Neecha (debilitated)</div>
+            <div><span style={{ color: 'var(--c-red)' }}>↓</span> Neecha (debilitated)</div>
             <div><span style={{ color: 'green' }}>△</span> Moolatrikona</div>
-            <div><span style={{ color: 'blue' }}>⌂</span> Swagriha (own house)</div>
+            <div><span style={{ color: 'var(--c-blue)' }}>⌂</span> Swagriha (own house)</div>
           </div>
         </div>
         
@@ -301,12 +301,12 @@ export default function ShadbalaAspectMatrix({ data }: ShadbalaAspectMatrixProps
           <div style={{ marginBottom: '0.5rem', fontWeight: 'bold', fontStyle: 'italic' }}>Aspect Legend (color code):</div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.2rem 2rem' }}>
             <div>Exalted <span style={{ float:'right', color:'#ffffff' }}>White</span></div>
-            <div>Swagriha (own house) <span style={{ float:'right', color:'#0000ff' }}>Blue</span></div>
+            <div>Swagriha (own house) <span style={{ float:'right', color: 'var(--c-blue)' }}>Blue</span></div>
             <div>Adhimitra (best friend) <span style={{ float:'right', color:'#d4a300', fontWeight:'bold' }}>Yellow Bold</span></div>
             <div>Mitra (friend) <span style={{ float:'right', color:'#d4a300' }}>Yellow</span></div>
             <div>Sama (neutral) <span style={{ float:'right', color:'var(--foreground)' }}>Black</span></div>
-            <div>Satru (enemy) <span style={{ float:'right', color:'#ff0000' }}>Red</span></div>
-            <div>Adhisatru (worst enemy) <span style={{ float:'right', color:'#ff0000', fontStyle:'italic', fontWeight:'bold' }}>Bold Italic Red</span></div>
+            <div>Satru (enemy) <span style={{ float:'right', color: 'var(--c-red)' }}>Red</span></div>
+            <div>Adhisatru (worst enemy) <span style={{ float:'right', color: 'var(--c-red)', fontStyle:'italic', fontWeight:'bold' }}>Bold Italic Red</span></div>
           </div>
         </div>
       </div>

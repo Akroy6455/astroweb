@@ -96,6 +96,8 @@ for (let r = 0; r < 7; r++) {
   }
 }
 
+const TRANSIT_VIEW_SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
+
 export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, showTransitVedha, showTransitLatta, chartStyle, isPremium }: { mainData: any, ayanamsha?: string, weights?: any, showTransitVedha?: boolean, showTransitLatta?: boolean, chartStyle?: string, isPremium?: boolean }) {
   const [transitData, setTransitData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
@@ -107,6 +109,8 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
       Sun: true, Moon: true, Mars: true, Mercury: true, Jupiter: true, Venus: true, Saturn: true, Rahu: true, Ketu: true
     });
   const [transitChartType, setTransitChartType] = useState('D1');
+  // Which sign the transit chart is drawn from: the transit lagna, a natal point, or any sign 0-11
+  const [transitViewFrom, setTransitViewFrom] = useState<string>('transitLagna');
   const [subTab, setSubTab] = useState<'Overview' | 'SBC' | 'Sahamas' | 'Finder' | 'YogResult' | 'TaraNDF' | 'TaraNDFNatal' | 'AuspiciousTime'>('Overview');
   const [selectedNdfPlanet, setSelectedNdfPlanet] = useState('Sun');
 
@@ -979,7 +983,7 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2rem' }}>
           <div style={{ background: 'var(--card-bg)', padding: '1rem', borderRadius: '12px', border: '1px solid var(--border)', width: '100%', maxWidth: '600px' }}>
              <h3 style={{ textAlign: 'center', marginBottom: '0.5rem', color: 'var(--primary)' }}>Transit Chart</h3>
-             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
+             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
                 <select aria-label="Transit chart type" value={transitChartType} onChange={e => setTransitChartType(e.target.value)} style={{ padding: '0.4rem', borderRadius: '6px', background: 'var(--bg)', color: 'var(--foreground)', border: '1px solid var(--border)', outline: 'none' }}>
                     <option value="D1">D1 Chart</option>
                     <option value="D2">D2 Chart</option>
@@ -998,6 +1002,18 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                     <option value="D45">D45 Chart</option>
                     <option value="D60">D60 Chart</option>
                 </select>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+                  View from
+                  <select aria-label="View transit chart from sign" value={transitViewFrom} onChange={e => setTransitViewFrom(e.target.value)} style={{ padding: '0.4rem', borderRadius: '6px', background: 'var(--bg)', color: 'var(--foreground)', border: '1px solid var(--border)', outline: 'none' }}>
+                    <option value="transitLagna">Transit Lagna</option>
+                    <option value="natalLagna">Natal Lagna</option>
+                    <option value="natalMoon">Natal Moon sign</option>
+                    <option value="natalSun">Natal Sun sign</option>
+                    <optgroup label="Any sign">
+                      {TRANSIT_VIEW_SIGNS.map((name, i) => <option key={name} value={String(i)}>{i + 1}. {name}</option>)}
+                    </optgroup>
+                  </select>
+                </label>
              </div>
              {(() => {
                 let arrows: Arrow[] = [];
@@ -1022,9 +1038,32 @@ export default function TransitTab({ mainData, ayanamsha = 'Raman', weights, sho
                   };
                 });
 
+                // Redraw the chart with the chosen sign as house 1. Sign numbers and planets stay in
+                // their signs; only the house numbering turns.
+                const transitLagnaSign: number | undefined = targetChart.houses.find((h: any) => h.house === 1)?.signIndex;
+                const natalChart = transitChartType === 'D1' ? mainData : (mainData?.divisionalCharts?.[transitChartType] || mainData);
+                const natalSignOf = (planet: string): number | undefined =>
+                  natalChart?.houses?.find((h: any) => h.planets?.some((p: any) => p.name === planet))?.signIndex;
+                const refSign: number | undefined =
+                  transitViewFrom === 'transitLagna' ? transitLagnaSign
+                  : transitViewFrom === 'natalLagna' ? natalChart?.houses?.find((h: any) => h.house === 1)?.signIndex
+                  : transitViewFrom === 'natalMoon' ? natalSignOf('Moon')
+                  : transitViewFrom === 'natalSun' ? natalSignOf('Sun')
+                  : Number(transitViewFrom);
+                const rotated = refSign === undefined || refSign === transitLagnaSign || Number.isNaN(refSign)
+                  ? housesWithSav
+                  : housesWithSav.map((h: any) => ({
+                      ...h,
+                      house: ((h.signIndex - refSign + 12) % 12) + 1,
+                      // House 1 no longer marks the transit ascendant, so show it as a planet
+                      planets: h.signIndex === transitLagnaSign
+                        ? [{ id: 'transit-asc', name: 'Transit Ascendant', short: 'As', retrograde: false }, ...h.planets]
+                        : h.planets,
+                    }));
+
                 return chartStyle === 'South' 
-                  ? <SouthIndianChart data={{ lagna: targetChart.lagna, houses: housesWithSav }} arrows={arrows} />
-                  : <KundliChart data={{ lagna: targetChart.lagna, houses: housesWithSav }} arrows={arrows} />;
+                  ? <SouthIndianChart data={{ lagna: targetChart.lagna, houses: rotated }} arrows={arrows} />
+                  : <KundliChart data={{ lagna: targetChart.lagna, houses: rotated }} arrows={arrows} />;
               })()}
           </div>
           <div style={{ overflowX: 'auto', background: 'var(--card-bg)', padding: '1rem', borderRadius: '12px', border: '1px solid var(--border)', width: '100%' }}>

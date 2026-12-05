@@ -13,12 +13,13 @@ import { db } from '@/lib/firebaseClient';
 import { CHANNELS, SOURCES, USAGE_ZONE, usageDay, type UsageDoc } from '@/lib/usageStats';
 import styles from '../admin.module.css';
 
-// Categorical slots in fixed order (validated on the #FCFBF8 surface; four of them sit below 3:1,
-// so every chart has a legend, a hover tooltip and the daily table).
-const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
-const SURFACE = '#FCFBF8';
-const GRID = 'rgba(46, 49, 49, 0.08)';
-const AXIS = { fontSize: 12, fill: '#5E7C7B' };
+// Categorical slots in fixed order, as CSS variables (globals.css --viz-1..8) so each theme gets its
+// own validated steps. Four light-theme slots sit below 3:1 on the light surface, so every chart has
+// a legend, a hover tooltip and the daily table.
+const SERIES = Array.from({ length: 8 }, (_, i) => `var(--viz-${i + 1})`);
+const SURFACE = 'var(--background)';
+const GRID = 'var(--viz-grid)';
+const AXIS = { fontSize: 12, fill: 'var(--text-muted)' };
 
 const RANGES = [7, 30, 90] as const;
 type Range = (typeof RANGES)[number];
@@ -91,7 +92,7 @@ function StackedBars({ data, series }: { data: Record<string, number | string>[]
         <CartesianGrid vertical={false} stroke={GRID} />
         <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} minTickGap={16} />
         <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} width={44} />
-        <Tooltip cursor={{ fill: 'rgba(46, 49, 49, 0.05)' }} content={(p) => <ChartTooltip {...(p as TipBase)} series={series} showTotal />} />
+        <Tooltip cursor={{ fill: 'var(--viz-grid)' }} content={(p) => <ChartTooltip {...(p as TipBase)} series={series} showTotal />} />
         {series.map((s, i) => (
           <Bar key={s.key} dataKey={s.key} name={s.label} stackId="a" fill={s.color} stroke={SURFACE} strokeWidth={1}
             radius={i === series.length - 1 ? [4, 4, 0, 0] : 0} isAnimationActive={false} />
@@ -108,7 +109,7 @@ function Lines({ data, series }: { data: Record<string, number | string>[]; seri
         <CartesianGrid vertical={false} stroke={GRID} />
         <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={{ stroke: GRID }} minTickGap={16} />
         <YAxis allowDecimals={false} tick={AXIS} tickLine={false} axisLine={false} width={44} />
-        <Tooltip cursor={{ stroke: 'rgba(46, 49, 49, 0.25)' }} content={(p) => <ChartTooltip {...(p as TipBase)} series={series} />} />
+        <Tooltip cursor={{ stroke: 'var(--text-muted)' }} content={(p) => <ChartTooltip {...(p as TipBase)} series={series} />} />
         {series.map((s) => (
           <Line key={s.key} dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} type="linear"
             dot={data.length <= 31 ? { r: 3, strokeWidth: 2, stroke: SURFACE, fill: s.color } : false}
