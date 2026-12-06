@@ -487,6 +487,16 @@ export function calculateChart(year: number, month: number, day: number, hour: n
   const ascLongitude = housePoints ? housePoints[0] : 0;
   // Placidus cusps (sidereal), for the KP significators in the marriage timing
   const placidusCusps: number[] | undefined = (houses as any).houses || (houses as any).data?.houses;
+  // Jupiter's sign every 15 days for 100 years, kept only where it changes: the Bhrigu Nandi Nadi
+  // times events by Jupiter reaching the signs of the natal planets
+  const jupiterIngresses: { jd: number; sign: number }[] = [];
+  try {
+    let last = -1;
+    for (let t = jd; t < jd + 100 * 365.25; t += 15) {
+      const s = Math.floor(sweph.calc_ut(t, sweph.constants.SE_JUPITER, flag).data[0] / 30) % 12;
+      if (s !== last) { jupiterIngresses.push({ jd: Math.round(t * 10) / 10, sign: s }); last = s; }
+    }
+  } catch { /* left out */ }
   
   let lagna = null;
   let d9Lagna = null;
@@ -689,6 +699,7 @@ export function calculateChart(year: number, month: number, day: number, hour: n
     positions,
     houses: housesMap,
     ...(placidusCusps?.length === 12 ? { cusps: placidusCusps } : {}),
+    ...(jupiterIngresses.length ? { jupiterIngresses } : {}),
     d9Houses: d9HousesMap,
       chalitHouses: chalitHousesMap,
     ashtakavarga,

@@ -1,6 +1,7 @@
 import React from 'react';
 import AwasthaResults from './AwasthaResults';
 import ClassicalYogas from './ClassicalYogas';
+import NadiReadings from './NadiReadings';
 import yavanajatakaData from '@/data/yavanajataka_ascendant.json';
 import yavanajatakaMoonNavamsha from '@/data/yavanajataka_moon_navamsha.json';
 
@@ -335,6 +336,7 @@ export default function YogTab({ data }: Props) {
         >
           <option value="All">All Results</option>
           <option value="Classical Yogas">Classical Yogas</option>
+          <option value="Nadi Readings">Nadi Readings</option>
           <option value="Gemstones">Gemstones</option>
           <option value="Yavanajataka">Yavanajataka</option>
           <option value="BPHS Lordship">BPHS Lordship</option>
@@ -345,6 +347,7 @@ export default function YogTab({ data }: Props) {
 
       {/* Classical yogas from BPHS, Phaladeepika, Saravali, Jaimini and Bhavartha Ratnakara */}
       {(selectedFilter === 'All' || selectedFilter === 'Classical Yogas') && <ClassicalYogas data={data} />}
+      {(selectedFilter === 'All' || selectedFilter === 'Nadi Readings') && <NadiReadings data={data} />}
 
       {/* Gemstones Suggestion */}
       {(selectedFilter === 'All' || selectedFilter === 'Gemstones') && gemstoneSuggestions.length > 0 && (
