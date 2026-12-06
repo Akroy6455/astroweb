@@ -21,6 +21,8 @@ import ShadbalaAspectMatrix from '@/components/ShadbalaAspectMatrix';
 import AshtakavargaChart from '@/components/AshtakavargaChart';
 import AshtakavargaTable from '@/components/AshtakavargaTable';
 import ShadbalaTable from '@/components/ShadbalaTable';
+import BhavaBalaTable from '@/components/BhavaBalaTable';
+import HouseActivationChart from '@/components/HouseActivationChart';
 import VimshopakTable from '@/components/VimshopakTable';
 import TransitTab from '@/components/TransitTab';
 import AwasthasTable from '@/components/AwasthasTable';
@@ -196,6 +198,10 @@ export default function Home() {
 
   // A saved custom question, evaluated with the same rule engine as the AI tools
   const transitSeries = taraNirnayData?.transitTimeSeries;
+  // The chart the House activation chart reads, kept stable so it recomputes only for a new chart
+  const activationChart = useMemo(() => (data?.bhavaBala && data.lagna
+    ? { jd: data.jd, lagna: data.lagna, positions: data.positions, bhavaBala: data.bhavaBala, ashtakavarga: data.ashtakavarga }
+    : null), [data]);
   const customTimingResult = useMemo(() => {
     const isLinked = submittedTimingQuestion === 'linked';
     if ((!isLinked && !submittedTimingQuestion?.startsWith('custom:')) || !transitSeries || !data?.lagna) return null;
@@ -1346,8 +1352,9 @@ export default function Home() {
               )}
               {(activeTab === 'Strength' || isPrinting) && (
                 <div className={isPrinting ? 'print-section' : ''}>
-                  {isPrinting && <h2 className="print-only-heading">Strength (Shadbala & Vimshopak)</h2>}
+                  {isPrinting && <h2 className="print-only-heading">Strength (Shadbala, Bhava Bala & Vimshopak)</h2>}
                   <ShadbalaTable data={data.shadbala} />
+                  <BhavaBalaTable data={data.bhavaBala} />
                   <VimshopakTable data={data.vimshopakBala} />
                 </div>
               )}
@@ -1454,6 +1461,9 @@ export default function Home() {
                           <div style={{ marginBottom: '2rem' }}>
                             <TransitChart data={taraNirnayData.transitTimeSeries} weights={ndsWeights} chartTitle="Transit Weighted NDF" />
                           </div>
+                        )}
+                        {taraNirnayData.transitTimeSeries && taraNirnayData.transitTimeSeries.length > 0 && activationChart && (
+                          <HouseActivationChart chart={activationChart} transitSeries={taraNirnayData.transitTimeSeries} />
                         )}
                         <DashaChart data={activeDashaTimeSeries}>
                           <TaraNirnaySettings 

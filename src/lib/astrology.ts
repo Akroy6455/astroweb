@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import { calculateAshtakavarga } from './ashtakavarga';
 import { calculateShadbala } from './shadbala';
+import { birthPeriod, calculateBhavaBala } from './bhavabala';
 import { extractMLFeatures } from './ml_features';
 import { calculateAwasthas, calculateVargaClassifications } from './awasthas';
 import { calculateVimshottariDasha, calculateYoginiDasha, calculateJaminiCharDasha } from './dasha';
@@ -562,6 +563,12 @@ export function calculateChart(year: number, month: number, day: number, hour: n
   // The MC is the 10th bhava madhya that Dig bala measures from (Raman)
   const shadbala = calculateShadbala(positions, lagna, jd, lat, lon, { mc: housePoints ? housePoints[1] : undefined });
   const awasthas = calculateAwasthas(positions, lagna, jd, lat, lon);
+  // Bhava Bala (house strength): madhyas from the Asc and MC (Sripati), lords' Shadbala, aspects
+  const bhavaBala = housePoints ? calculateBhavaBala({
+    asc: ascLongitude, mc: housePoints[1], positions,
+    shadbalaViras: Object.fromEntries(Object.entries(shadbala).map(([k, v]) => [k, v.totalViras])),
+    period: birthPeriod(jd, lat, lon),
+  }) : null;
   
   // Calculate Dasha
   const moon = positions.find((p: any) => p.name === 'Moon');
@@ -683,6 +690,7 @@ export function calculateChart(year: number, month: number, day: number, hour: n
       chalitHouses: chalitHousesMap,
     ashtakavarga,
     shadbala,
+    bhavaBala,
     vimshopakBala,
     awasthas,
     dasha,
