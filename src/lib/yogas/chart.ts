@@ -57,6 +57,14 @@ export interface ChartInput {
   } | null;
   yogaState?: { meta?: { sunrise?: string; sunset?: string; isDayBirth?: boolean } } | null;
   jd?: number;
+  /** For the women's-chart rules (Brihat Jataka ch. 24). */
+  sex?: 'female' | 'male';
+}
+
+/** Natural relationship of `a` towards `b` (BPHS ch. 3): 1 friend, 0 neutral, -1 enemy. */
+export function naturalRelation(a: Seven, b: Seven): number {
+  if (a === b) return 1;
+  return NAT_FRIENDS[a].includes(b) ? 1 : NAT_ENEMIES[a].includes(b) ? -1 : 0;
 }
 
 export const norm360 = (a: number) => ((a % 360) + 360) % 360;

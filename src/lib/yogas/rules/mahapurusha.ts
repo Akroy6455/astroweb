@@ -1,4 +1,4 @@
-import { KENDRA, countFrom, ordinal, type Graha, type YogaChart } from '../chart';
+import { KENDRA, countFrom, listNames, ordinal, type Graha, type YogaChart } from '../chart';
 import type { YogaDef } from '../types';
 
 const MP: { id: string; name: string; planet: Graha; result: string; verses: string }[] = [
@@ -24,10 +24,16 @@ export const MAHAPURUSHA: YogaDef[] = MP.map(m => ({
     const fromLagna = c.p[pl].house;
     const fromMoon = countFrom(c.p.Moon.sign, c.p[pl].sign);
     if (KENDRA.includes(fromLagna)) {
+      // Brihat Samhita 69.6: a malefic aspect makes the "mixed" type
+      const maleficAspects = c.aspectersOf(pl, c.malefics());
+      const caveats = [
+        c.isCombust(pl) ? `${pl} is combust, which dims the yoga.` : '',
+        maleficAspects.length ? `${listNames(maleficAspects)} aspect${maleficAspects.length === 1 ? 's' : ''} ${pl}: Brihat Samhita 69.6 calls this the mixed type, happy in ${pl}’s dasha rather than a ruler.` : '',
+      ].filter(Boolean);
       return {
         why: `${c.describe(pl, { dignity: false })} is in its ${sign} and in a kendra from the Lagna.`,
-        strength: c.isCombust(pl) ? 'partial' : 'full',
-        caveat: c.isCombust(pl) ? `${pl} is combust, which dims the yoga.` : undefined,
+        strength: caveats.length ? 'partial' : 'full',
+        caveat: caveats.join(' ') || undefined,
       };
     }
     if (KENDRA.includes(fromMoon)) {

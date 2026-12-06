@@ -3,7 +3,7 @@ import type { SourceKey } from './sources';
 
 export type YogaCategory =
   | 'Mahapurusha' | 'Raja' | 'Dhana' | 'Lagna' | 'Chandra' | 'Surya' | 'Nabhasa'
-  | 'Parivartana' | 'Viparita' | 'Neecha Bhanga' | 'Jaimini' | 'Named' | 'Pravrajya' | 'Arishta';
+  | 'Parivartana' | 'Viparita' | 'Neecha Bhanga' | 'Jaimini' | 'Named' | 'Dvigraha' | 'Stri' | 'Pravrajya' | 'Arishta';
 
 /** A citation: the text, then chapter.verse (or chapter, rule) as the cited translation numbers it. */
 export interface SourceRef { src: SourceKey; ref: string; note?: string }

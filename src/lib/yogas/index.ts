@@ -14,16 +14,19 @@ import { NAMED } from './rules/named';
 import { JAIMINI } from './rules/jaimini';
 import { PRAVRAJYA } from './rules/pravrajya';
 import { LAGNA } from './rules/lagna';
+import { BRIHAT, withVarahamihira } from './rules/brihat';
+import { BRIHAT_MORE } from './rules/brihatMore';
 
 export { YogaChart } from './chart';
 export type { YogaCategory, YogaDef, YogaResult, Strength } from './types';
 export { SOURCES, sourceUrl, formatRef } from './sources';
 export { CATEGORY_ORDER, CATEGORY_INFO } from './categories';
+export { bjReadings, READING_GROUPS, type Reading, type ReadingGroup } from './bjReadings';
 
 export const ALL_YOGAS: YogaDef[] = [
   ...MAHAPURUSHA, ...RAJA, ...DHANA, ...LAGNA, ...MOON_SUN, ...NABHASA,
-  ...PARIVARTANA, ...VIPARITA, ...NEECHA_BHANGA, ...JAIMINI, ...NAMED, ...PRAVRAJYA,
-];
+  ...PARIVARTANA, ...VIPARITA, ...NEECHA_BHANGA, ...JAIMINI, ...NAMED, ...PRAVRAJYA, ...BRIHAT, ...BRIHAT_MORE,
+].map(withVarahamihira);
 
 const STRENGTH_RANK: Record<Strength, number> = { full: 0, partial: 1, cancelled: 2 };
 

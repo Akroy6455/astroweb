@@ -3,7 +3,7 @@
 
 import type { YogaCategory } from './types';
 
-export const CATEGORY_ORDER: YogaCategory[] = ['Mahapurusha', 'Raja', 'Dhana', 'Lagna', 'Chandra', 'Surya', 'Nabhasa', 'Parivartana', 'Viparita', 'Neecha Bhanga', 'Jaimini', 'Named', 'Pravrajya', 'Arishta'];
+export const CATEGORY_ORDER: YogaCategory[] = ['Mahapurusha', 'Raja', 'Dhana', 'Lagna', 'Chandra', 'Surya', 'Nabhasa', 'Parivartana', 'Viparita', 'Neecha Bhanga', 'Jaimini', 'Named', 'Dvigraha', 'Stri', 'Pravrajya', 'Arishta'];
 
 export const CATEGORY_INFO: Record<YogaCategory, { title: string; blurb: string }> = {
   Mahapurusha: { title: 'Pancha Mahapurusha', blurb: 'Mars, Mercury, Jupiter, Venus or Saturn dignified in a kendra.' },
@@ -18,6 +18,8 @@ export const CATEGORY_INFO: Record<YogaCategory, { title: string; blurb: string 
   'Neecha Bhanga': { title: 'Neecha Bhanga', blurb: 'Debilitated planets whose fall is cancelled.' },
   Jaimini: { title: 'Jaimini yogas', blurb: 'From chara karakas, Arudha padas and special lagnas.' },
   Named: { title: 'Other named yogas', blurb: 'Classical named combinations from BPHS and Phaladeepika.' },
+  Dvigraha: { title: 'Two planets together (Dvigraha)', blurb: 'Varahamihira’s readings of each pair of planets sharing a sign (Brihat Jataka ch. 14).' },
+  Stri: { title: 'Women’s chart (Stri Jataka)', blurb: 'Brihat Jataka ch. 24, read when the chart is marked as a woman’s.' },
   Pravrajya: { title: 'Pravrajya (renunciation) yogas', blurb: 'Pointers to a spiritual or renunciate path.' },
   Arishta: { title: 'Challenging yogas', blurb: 'Combinations that show difficulty, with their cancellations.' },
 };
