@@ -187,7 +187,7 @@ export const QUESTION_HOUSES: Record<(typeof TIMING_QUESTIONS)[number], number[]
 
 export const ACTIVATION_EXPLANATION =
   'House activation, as on the website chart under Net Dasha Flow: each house starts from its Bhava Bala (rupas) and is multiplied by what triggers it at that time ' +
-  '(transits of Jupiter, Saturn, Rahu/Ketu and Mars by sign and aspect, scaled by Ashtakavarga bindus; the Jupiter+Saturn double transit; houses ruled and occupied by the MD/AD/PD lords; ' +
+  '(transits of Jupiter, Saturn, Rahu/Ketu and Mars by sign and aspect, scaled by the planet’s Ashtakavarga bindus and the sign’s Sarvashtakavarga; the Jupiter+Saturn double transit; houses ruled and occupied by the MD/AD/PD lords; ' +
   'the MD lord\'s natal associations; slow planets on sahamas; transits over house lords\' natal nakshatras and SBC vedha; annual and monthly profections). ' +
   'Bonuses add within a group and the groups multiply; share is that house\'s percent of the 12 (8.3% is an even share), rank 1 = most active. ' +
   'Active means the house\'s matters are in focus, not that they go well: read it with the timing score. natalShare is the share from Bhava Bala alone, so share above natalShare means the period lifts that house. ' +

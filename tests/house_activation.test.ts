@@ -20,7 +20,7 @@ const chart = (positions: { name: string; longitude: number }[] = []): Activatio
 });
 // Only one group switched on at a time, so each test sees one rule
 const only = (o: Partial<HouseActivationOptions>): HouseActivationOptions => ({
-  transitJupiter: 1, transitSaturn: 1, transitRahuKetu: 1, transitMars: 1, doubleTransit: 1, ashtakavargaScaling: false,
+  transitJupiter: 1, transitSaturn: 1, transitRahuKetu: 1, transitMars: 1, doubleTransit: 1, ashtakavargaScaling: false, sarvashtakavargaScaling: false,
   dashaMD: 1, dashaAD: 1, dashaPD: 1, dashaOccupied: 1, sambandha: 1, sahama: 1, nakshatraTransit: 1, sbcVedha: 1,
   profectionYear: 1, profectionMonth: 1, ...o,
 });
@@ -128,4 +128,14 @@ test('defaults: shares add to 100 and every score is positive; buckets average b
   for (const b of years) near(`${b.label} sum`, b.shares.reduce((s, v) => s + v, 0), 100, 1e-6);
   const months = bucketActivation(rs.filter(r => r.date.startsWith('2010')), 'month');
   assert.equal(months.length, 12);
+});
+
+test('Phaladeepika 23.20: the sign’s Sarvashtakavarga ÷ 28 also scales a transit', () => {
+  const c = chart();
+  c.ashtakavarga = { bav: { Jupiter: Array(12).fill(4) }, sav337: [35, 21, ...Array(10).fill(28)] };
+  const [strong] = calculateHouseActivation([point({ tJupiter: 5 })], c, only({ transitJupiter: 1.5, ashtakavargaScaling: true, sarvashtakavargaScaling: true }));
+  near('35 SAV', strong.scores[0], 6 * (1 + 0.5 * 35 / 28));
+  assert.ok(strong.triggers[0].some(t => t.text.includes('35 SAV')));
+  const [weak] = calculateHouseActivation([point({ tJupiter: 35 })], c, only({ transitJupiter: 1.5, ashtakavargaScaling: true, sarvashtakavargaScaling: true }));
+  near('21 SAV', weak.scores[1], 6 * (1 + 0.5 * 21 / 28));
 });

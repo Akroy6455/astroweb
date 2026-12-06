@@ -181,3 +181,16 @@ test('get_timing_of_events for marriage: sex changes the reading and the answer 
   const method = describeTimingMethod() as unknown as { builtInQuestions: { marriage: { groups: Record<string, string> } } };
   assert.deepEqual(Object.keys(method.builtInQuestions.marriage.groups), ['A', 'B', 'C', 'D', 'E']);
 });
+
+test('Phaladeepika 23.11 and 23.20: Jupiter’s transit bonus follows its bindus and the sign’s SAV', () => {
+  const sky = { ...quietSky, Jupiter: at(LI, 25) };
+  const withAv = (bav: number, sav: number) => ({ ...BASE, ashtakavarga: { bav: { Jupiter: Array(12).fill(bav) }, sav337: Array(12).fill(sav) } });
+  const jup = (c: MarriageChartInput) => scoreMarriageTiming([point('2020-02-01T00:00:00Z', 'Sun', 'Sun', 'Sun', sky)], c, null)[0].timingBreakdown.find(b => b.key === 'Marriage: Jupiter on 7th')!;
+  assert.equal(jup(BASE).value, 1.3);
+  assert.ok(Math.abs(jup(withAv(4, 28)).value - 1.3) < 1e-9, 'neutral: 4 bindus, 28 SAV');
+  assert.ok(Math.abs(jup(withAv(6, 35)).value - (1 + 0.3 * 1.5 * 1.25)) < 1e-9);
+  assert.ok(Math.abs(jup(withAv(0, 20)).value - (1 + 0.3 * 0.25)) < 1e-9, 'floor at 0.25');
+  assert.match(jup(withAv(6, 35)).name, /6 bindus, sign 35 SAV/);
+  const off = scoreMarriageTiming([point('2020-02-01T00:00:00Z', 'Sun', 'Sun', 'Sun', sky)], withAv(6, 35), { ashtakavarga_transit_scaling: 0 })[0];
+  assert.equal(off.timingBreakdown.find(b => b.key === 'Marriage: Jupiter on 7th')!.value, 1.3);
+});

@@ -15,6 +15,7 @@ Birth details are `date` (YYYY-MM-DD), `time` (local HH:MM) and `place` (or `lat
 | How the coming months will be; best and hardest periods | `get_tara_nirnay` |
 | When: job, wealth, marriage, a good period | `get_timing_of_events` |
 | When: anything else (abroad, property, children...) | `get_timing_method`, then `get_timing_of_custom_question` |
+| Which houses (areas of life) are most active, by month or year | `get_house_activation` |
 | How a score or multiplier is calculated | `get_timing_method` |
 | An auspicious date to begin (wedding, griha pravesha, samskara, travel, business) | `find_muhurta` |
 | Best hours in the coming days by Tara Nirnay's own score | `find_auspicious_time` |
@@ -115,7 +116,7 @@ REST: `GET https://taranirnay.com/api/v1/tara-nirnay-years` with the same parame
 
 ## `get_timing_of_events`: Timing of Events (Uttar)
 
-Answer "when" questions with Tara Nirnay's Uttar method: best months for getting a job or career progress (job), gaining wealth (wealth), a committed relationship or marriage (marriage), or a generally good period (goodTime). Returns the best windows and a month-by-month score. For moving abroad, health or anything else, use get_timing_of_custom_question.
+Answer "when" questions with Tara Nirnay's Uttar method: best months for getting a job or career progress (job), gaining wealth (wealth), a committed relationship or marriage (marriage), or a generally good period (goodTime). Marriage combines classical rules (Phaladeepika, Jataka Parijata, BPHS, Uttara Kalamrita, Dorotheus) with later practice (KP, Nadi, double transit, Western progressions and solar arc), each trigger cited; pass sex, and read the marriage block for the marriage factors of the chart. Returns the best windows and a month-by-month score; each window and month also says how active the question's houses are (house activation: Bhava Bala x the transits, dasha lords, sahamas and other triggers of that time, with rank among the 12 and the main triggers). For moving abroad, health or anything else, use get_timing_of_custom_question.
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
@@ -132,12 +133,14 @@ Answer "when" questions with Tara Nirnay's Uttar method: best months for getting
 | `months` | integer 1–120 |  | Months to search (default 36) |
 | `to` | string |  | Last month to include, YYYY-MM-DD (e.g. "2027-12-31"). Overrides months. Up to 120 months. |
 | `detail` | `summary`, `full` |  | "full": every multiplier and factor per month; "summary": score per month only. Default: full up to 24 months, summary for longer windows. |
+| `houses` | list of integer 1–12 |  | Houses whose activation to report (default: job 10, 6, 2, 11; wealth 2, 11; marriage 7, 2, 11; goodTime the most active houses) |
+| `sex` | `male`, `female` |  | For marriage: whose chart it is. The spouse karakas (Venus; Venus and Jupiter for a woman; Mars in the Nadi rule) and the Lot of Wedding differ. Default male: ask if you do not know. |
 
 REST: `GET https://taranirnay.com/api/v1/timing` with the same parameters.
 
 ## `get_timing_method`: How Tara Nirnay scores and multipliers are made
 
-Explains the method: how the Net Dasha Score and every transit multiplier (Ashtakavarga, Navtara, lordship) are calculated, every rule of the built-in job, wealth, marriage and good-time questions with its multiplier, and the rule format for custom questions (targets, reference types, relations, levels) with an example. Call it before designing a custom question or to explain results in depth.
+Explains the method: how the Net Dasha Score and every transit multiplier (Ashtakavarga, Navtara, lordship) are calculated, how Bhava Bala and house activation are worked out, every rule of the built-in job, wealth, marriage and good-time questions with its multiplier, and the rule format for custom questions (targets, reference types, relations, levels) with an example. Call it before designing a custom question or to explain results in depth.
 
 No parameters.
 
@@ -145,7 +148,7 @@ REST: `GET https://taranirnay.com/api/v1/timing-method` with the same parameters
 
 ## `get_timing_of_custom_question`: Timing of Events for a custom question
 
-Timing of Events for any question you define with rules, in the format of the website's Custom Question Builder (see get_timing_method): use it for every "when" question without a built-in answer, e.g. having a child, passing an exam, moving abroad, property, a vehicle, a business, recognition. Design the rules yourself from house lords (MD/AD/PD), karakas, transits over houses and signs, sahamas and SBC vedha/latta; get_timing_method has a design guide with the classical houses, karakas and sahamas for each life area. Returns the best windows and month-by-month scores with every multiplier and the rules that applied, like get_timing_of_events.
+Timing of Events for any question you define with rules, in the format of the website's Custom Question Builder (see get_timing_method): use it for every "when" question without a built-in answer, e.g. having a child, passing an exam, moving abroad, property, a vehicle, a business, recognition. Design the rules yourself from house lords (MD/AD/PD), karakas, transits over houses and signs, sahamas and SBC vedha/latta; get_timing_method has a design guide with the classical houses, karakas and sahamas for each life area. Returns the best windows and month-by-month scores with every multiplier and the rules that applied, like get_timing_of_events, plus how active the question's houses are in each window and month (house activation).
 
 | Parameter | Type | Required | Meaning |
 |---|---|---|---|
@@ -162,8 +165,31 @@ Timing of Events for any question you define with rules, in the format of the we
 | `months` | integer 1–120 |  | Months to search (default 36) |
 | `to` | string |  | Last month to include, YYYY-MM-DD (e.g. "2027-12-31"). Overrides months. Up to 120 months. |
 | `detail` | `summary`, `full` |  | "full": every multiplier and factor per month; "summary": score per month only. Default: full up to 24 months, summary for longer windows. |
+| `houses` | list of integer 1–12 |  | Houses whose activation to report (default: the houses the rules name: "Lord of Nth" targets, house references and sahamas) |
 
 REST: `GET https://taranirnay.com/api/v1/custom-timing` with the same parameters.
+
+## `get_house_activation`: House activation (which houses are active when)
+
+Which of the 12 houses are most active, month by month or year by year, as on the website chart under Net Dasha Flow: each house's Bhava Bala multiplied by its triggers at the time (transits of Jupiter, Saturn, Rahu/Ketu and Mars with Ashtakavarga scaling, the double transit, MD/AD/PD lords' houses, natal yogas of the MD lord, sahamas, nakshatra transits and SBC vedha, annual and monthly profections). Returns ranked houses with their share, rank and the triggers behind them, and the peak period for any houses you name. Use for "which area of life is in focus" questions and to read a timing answer alongside the houses it concerns. Active means in focus, not good or bad.
+
+| Parameter | Type | Required | Meaning |
+|---|---|---|---|
+| `date` | string | yes | Birth date, YYYY-MM-DD |
+| `time` | string | yes | Local birth time at the birth place, 24-hour HH:MM or HH:MM:SS |
+| `place` | string |  | Birth city, optionally with region/country, e.g. "Delhi", "London, GB". Not needed if lat/lon are given. |
+| `lat` | number -90–90 |  | Birth latitude (decimal degrees). Use with lon instead of place. |
+| `lon` | number -180–180 |  | Birth longitude (decimal degrees, east positive). |
+| `tz` | string |  | IANA timezone such as Asia/Kolkata. Looked up automatically if omitted. |
+| `name` | string |  | Optional name for the chart |
+| `ayanamsha` | `Raman`, `Lahiri`, `TrueCitra`, `KP`, `Pushya`, `SuryaSiddhanta`, `UshaShashi`, `Yukteshwar`, `JNBhasin`, `Fagan`, `Deluce`, `DjwhalKhul`, `Aldebaran15`, `GalCenter0`, `Hipparchos`, `Sassanian`, `Tropical` |  | Ayanamsha (default Raman, as on the website). Lahiri is the most common in India. |
+| `by` | `month`, `year` |  | month (default, up to 120 months) or year (up to 100 years) |
+| `from` | string |  | Start, YYYY-MM-DD (default this month, or this year when by is year) |
+| `to` | string |  | End, YYYY-MM-DD (default 12 months on, or 10 years on when by is year) |
+| `houses` | list of integer 1–12 |  | Houses to follow in every period, e.g. [7] for marriage |
+| `top` | integer 1–12 |  | How many of the most active houses to list per period (default 4) |
+
+REST: `GET https://taranirnay.com/api/v1/house-activation` with the same parameters.
 
 ## `get_panchang`: Panchang
 

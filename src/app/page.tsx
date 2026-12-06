@@ -1356,7 +1356,7 @@ export default function Home() {
                 <div className={isPrinting ? 'print-section' : ''}>
                   {isPrinting && <h2 className="print-only-heading">Strength (Shadbala, Bhava Bala & Vimshopak)</h2>}
                   <ShadbalaTable data={data.shadbala} />
-                  <BhavaBalaTable data={data.bhavaBala} />
+                  <BhavaBalaTable data={data.bhavaBala} sav={data.ashtakavarga?.sav337} />
                   <VimshopakTable data={data.vimshopakBala} />
                 </div>
               )}

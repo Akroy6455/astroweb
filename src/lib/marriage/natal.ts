@@ -58,7 +58,7 @@ export interface MarriageChartInput {
   cusps?: number[];
   bhavaBala?: { houses?: { house: number; madhya: number }[] } | null;
   specialLagnas?: { upapadaLagna?: { rasi?: { index: number } } | null; arudhaPadas?: { house: number; rasi: { index: number } | null }[] | null } | null;
-  ashtakavarga?: { bav?: Record<string, number[]> } | null;
+  ashtakavarga?: { bav?: Record<string, number[]>; sav337?: number[] } | null;
   shadbala?: Record<string, { totalRupas?: number; requiredRupas?: number }> | null;
 }
 
@@ -148,7 +148,7 @@ export function computeMarriageNatal(chart: MarriageChartInput, sex: Sex = 'male
   const pickB = strength('Venus') >= strength('Moon') ? 'Venus' : 'Moon';
   const pd1014 = {
     planets: [...new Set([pickA, pickB])], lord7Sign, lord7Nav,
-    why: `${pickA} (stronger of ${[...new Set(pairA)].join(' and ')}, lords of the 7th lord’s sign and navamsa) and ${pickB} (stronger of Venus and the Moon)`,
+    why: `${pickA} (${pairA[0] === pairA[1] ? 'lord of both the 7th lord’s sign and its navamsa' : `stronger of ${pairA.join(' and ')}, lords of the 7th lord’s sign and navamsa`}) and ${pickB} (stronger of Venus and the Moon)`,
   };
 
   const llSign = signOf(lord1), llNav = navOf(lord1);

@@ -10,8 +10,10 @@
 //     a slow planet in a house, and the houses it aspects (all 7th; Mars 4th/8th; Jupiter, Rahu and
 //     Ketu 5th/9th; Saturn 3rd/10th, as aspects.ts). Each transit's bonus is scaled by the planet's
 //     own Ashtakavarga bindus in the sign it transits, ÷ 4 (4 of 8 is the neutral mark, BPHS
-//     Ashtakavarga chapters: more bindus give fuller results). Rahu and Ketu have no
-//     Ashtakavarga and count as 4.
+//     Ashtakavarga chapters; Phaladeepika 23.11 grades 0-8 bindus from loss to kingdom), and by
+//     the sign's Sarvashtakavarga ÷ 28 (Phaladeepika 23.20: transits over a sign with more than
+//     28 bindus give good results, fewer give trouble "proportionately"). Rahu and Ketu have no
+//     Ashtakavarga of their own and count as 4; the sign's Sarvashtakavarga still applies.
 //     Double transit: Jupiter and Saturn both on a house, by occupation or aspect (K.N. Rao's rule).
 //   Dasha (BPHS: a dasha gives the results of the houses its lord rules and occupies):
 //     the MD, AD and PD lords' houses by lordship and by natal occupation. Rahu and Ketu rule
@@ -38,6 +40,8 @@ export interface HouseActivationOptions {
   doubleTransit: number;
   /** Scale transit bonuses by the planet's Ashtakavarga bindus ÷ 4. */
   ashtakavargaScaling: boolean;
+  /** Also scale them by the transited sign's Sarvashtakavarga ÷ 28 (Phaladeepika 23.20). */
+  sarvashtakavargaScaling: boolean;
   dashaMD: number;
   dashaAD: number;
   dashaPD: number;
@@ -58,6 +62,7 @@ export const DEFAULT_HOUSE_ACTIVATION_OPTIONS: HouseActivationOptions = {
   transitMars: 1.1,
   doubleTransit: 1.5,
   ashtakavargaScaling: true,
+  sarvashtakavargaScaling: true,
   dashaMD: 1.5,
   dashaAD: 1.5,
   dashaPD: 1.5,
@@ -101,7 +106,7 @@ export interface ActivationChart {
   lagna: { longitude: number };
   positions: { name: string; longitude: number }[];
   bhavaBala: BhavaBalaResult;
-  ashtakavarga?: { bav?: Record<string, number[]> };
+  ashtakavarga?: { bav?: Record<string, number[]>; sav337?: number[] };
 }
 
 export interface HouseTrigger { group: Group; text: string; multiplier: number }
@@ -165,9 +170,10 @@ export function calculateHouseActivation(points: TransitPoint[], chart: Activati
     for (const p of slow) {
       const s = sign(p.long);
       const bindus = chart.ashtakavarga?.bav?.[p.name]?.[s];
-      const scale = opts.ashtakavargaScaling && bindus !== undefined ? bindus / 4 : 1;
+      const sav = opts.sarvashtakavargaScaling ? chart.ashtakavarga?.sav337?.[s] : undefined;
+      const scale = (opts.ashtakavargaScaling && bindus !== undefined ? bindus / 4 : 1) * (sav !== undefined ? sav / 28 : 1);
       const m = 1 + (transitMult[p.name] - 1) * scale;
-      const avNote = opts.ashtakavargaScaling && bindus !== undefined ? `, ${bindus} bindus` : '';
+      const avNote = (opts.ashtakavargaScaling && bindus !== undefined ? `, ${bindus} bindus` : '') + (sav !== undefined ? `, sign ${sav} SAV` : '');
       const houses = new Set<number>([houseOfSign(s)]);
       add(houseOfSign(s), 'transit', `${p.name} transits${avNote}`, m);
       for (let t = 0; t < 12; t++) {

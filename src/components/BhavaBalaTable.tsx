@@ -19,7 +19,8 @@ const signed = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).t
 const th: React.CSSProperties = { padding: '0.4rem 0.5rem', textAlign: 'right', fontWeight: 600, whiteSpace: 'nowrap', background: 'var(--thead-bg)', color: 'var(--thead-fg)' };
 const td: React.CSSProperties = { padding: '0.35rem 0.5rem', textAlign: 'right', borderTop: '1px solid var(--border)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' };
 
-export default function BhavaBalaTable({ data }: { data?: BhavaBalaResult | null }) {
+/** `sav` is the Sarvashtakavarga by sign (Aries = 0), shown for the sign of each bhava madhya. */
+export default function BhavaBalaTable({ data, sav }: { data?: BhavaBalaResult | null; sav?: number[] | null }) {
   const [withBphs, setWithBphs] = useState(true);
   const [order, setOrder] = useState<'rank' | 'house'>('rank');
   if (!data?.houses?.length) return null;
@@ -64,6 +65,7 @@ export default function BhavaBalaTable({ data }: { data?: BhavaBalaResult | null
               {withBphs && <th style={th} title={`BPHS: +15 when the sign rises the way that suits a ${PERIOD_LABEL[data.period]} birth`}>Day/night</th>}
               <th style={th}>Total (virupas)</th>
               <th style={th}>Rupas</th>
+              {sav?.length === 12 && <th style={th} title="Sarvashtakavarga bindus of the madhya's sign. Phaladeepika 23.20: transits over a sign with more than 28 give good results, fewer give trouble">SAV</th>}
               <th style={{ ...th, textAlign: 'left', minWidth: 110 }} aria-label="Relative strength"></th>
             </tr>
           </thead>
@@ -92,6 +94,9 @@ export default function BhavaBalaTable({ data }: { data?: BhavaBalaResult | null
                   {withBphs && <td style={td}>{h.dayNightBala ? '+15' : '0'}</td>}
                   <td style={{ ...td, fontWeight: 600 }}>{fmt(total)}</td>
                   <td style={{ ...td, fontWeight: 600 }}>{fmt(total / 60)}</td>
+                  {sav?.length === 12 && (
+                    <td style={{ ...td, fontWeight: 600, color: sav[h.signIndex] > 28 ? 'var(--primary)' : sav[h.signIndex] < 28 ? 'var(--text-muted)' : 'var(--foreground)' }}>{sav[h.signIndex]}</td>
+                  )}
                   <td style={{ ...td, textAlign: 'left' }}>
                     <div style={{ height: 8, background: 'var(--viz-grid)', borderRadius: 4 }}>
                       <div style={{ height: 8, width: `${Math.max(0, total / max) * 100}%`, background: 'var(--viz-1)', borderRadius: 4 }} />
@@ -116,6 +121,13 @@ export default function BhavaBalaTable({ data }: { data?: BhavaBalaResult | null
             BPHS adds two more parts. A house gets +60 for each of Jupiter and Mercury in it and −60 for each of the Sun, Mars and Saturn. It also gets +15 when its sign suits the time of birth: head-rising signs (Ge, Le, Vi, Li, Sc, Aq) by day, back-rising signs (Ar, Ta, Cn, Sg, Cp) by night, and Pisces at twilight.
             {' '}This birth counts as <strong>{PERIOD_LABEL[data.period]}</strong>. Twilight is taken as 24 minutes either side of sunrise and sunset, because BPHS does not define it.
             {' '}Untick the box to see Raman&apos;s three-part total.
+          </p>
+        )}
+        {sav?.length === 12 && (
+          <p style={{ margin: '0 0 0.4rem' }}>
+            <em>SAV</em> is the Sarvashtakavarga of the madhya&apos;s sign: the bindus of the seven planets&apos; Ashtakavargas added up (337 in all, 28 on average). It is not part of Bhava Bala.
+            {' '}Phaladeepika 23.20 says transits over a sign with more than 28 give good results and fewer give trouble in proportion; the house activation chart scales transits by it.
+            {' '}The 30+ / 25-29 / under 25 bands often quoted are later practice (B.V. Raman), not the text.
           </p>
         )}
         <p style={{ margin: 0 }}>

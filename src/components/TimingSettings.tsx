@@ -77,7 +77,8 @@ const DESCRIPTIONS: Record<string, Record<string, string>> = {
     solar_arc_multiplier: "D. Western solar arc directions: directed Venus to the angles or luminaries, or the directed angles to natal Venus or Jupiter.",
     western_orb_degrees: "D. Orb for progressions and solar arcs, in degrees (default 1).",
     profection_multiplier: "E. Annual profection (one sign a year from the Lagna, as the Tajika Muntha moves) reaching the 7th, natal Venus or the 7th lord.",
-    age_yoga_multiplier: "E. The years of life BPHS ch. 18.22-34 and Jataka Parijata 14.32 name for marriage, when the chart has their yoga."
+    age_yoga_multiplier: "E. The years of life BPHS ch. 18.22-34 and Jataka Parijata 14.32 name for marriage, when the chart has their yoga.",
+    ashtakavarga_transit_scaling: "B. 1 = on, 0 = off. Scales the Jupiter (and double transit) bonuses by the planet's bindus in that sign ÷ 4 and the sign's Sarvashtakavarga ÷ 28, between 0.25x and 2x (Phaladeepika 23.11 and 23.20: more than 28 gives good results, fewer gives trouble)."
   }
 };
 

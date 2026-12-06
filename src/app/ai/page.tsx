@@ -14,6 +14,14 @@ export const metadata: Metadata = { title, description, ...socialMeta({ url: '/a
 const h2: React.CSSProperties = { fontSize: '1.8rem', fontFamily: 'var(--font-cormorant), serif', color: 'var(--primary)', margin: '2.5rem 0 1rem' };
 const code: React.CSSProperties = { background: 'var(--card-bg)', padding: '0.15rem 0.4rem', borderRadius: '4px', fontSize: '0.95rem', wordBreak: 'break-all' };
 
+const EXAMPLE_QUESTIONS = [
+  'What are my best and hardest years? Born 15 May 1990, 10:30, Delhi.',
+  'When am I likely to get married? I am a woman, born ...',
+  'When is a good time to change jobs in the next three years?',
+  'Which dasha am I in, and what does it mean for me?',
+  'Find a wedding date in 2027 for us (both birth details).',
+];
+
 const TOOLS = [
   ['get_birth_chart', 'Ascendant and planets with sign, degree, nakshatra, house and navamsha, the Panchang at birth and the running dasha'],
   ['get_dasha_periods', 'Vimshottari Mahadasha and Antardasha dates'],
@@ -89,6 +97,11 @@ export default function AiPage() {
           <li>Name it <em>Tara Nirnay</em> and paste <code style={code}>{MCP_URL}</code> as the URL. No sign-in is needed.</li>
           <li>Start a new chat and ask about your chart. Claude will ask for anything it needs.</li>
         </ol>
+        <p>
+          Not sure what to ask? The connector comes with ready-made prompts (best and worst years, job or wealth timing, a muhurta, Sade Sati, transits now and more).
+          In Claude, click <strong>+</strong> in the message box and look under <em>Tara Nirnay</em>. Or start with one of these:
+        </p>
+        <ul>{EXAMPLE_QUESTIONS.map((q) => <li key={q}>{q}</li>)}</ul>
 
         <h2 style={h2}>Add it to ChatGPT</h2>
         <ol>
@@ -114,12 +127,16 @@ export default function AiPage() {
 
         <h2 style={h2}>Claude Skill</h2>
         <p>
+          The skill is a separate install: adding the connector does not add it, so it won&rsquo;t appear under Skills until you upload it.
+        </p>
+        <p>
           The Tara Nirnay skill teaches Claude when to use these tools and how to explain Net Dasha Flow and Timing of Events
           scores, and what to do when the connector isn&rsquo;t available. It works best together with the connector above.
         </p>
         <ol>
           <li>Download <a href="/downloads/tara-nirnay-claude-skill.zip" style={{ color: 'var(--primary)' }}>tara-nirnay-claude-skill.zip</a>.</li>
           <li>In Claude, open <strong>Settings → Capabilities → Skills</strong> and upload the zip.</li>
+          <li>Make sure the skill is switched on. With it, Claude offers a few questions to choose from when you only say hello or give your birth details.</li>
         </ol>
 
         <h2 style={h2}>Gemini, Grok and other assistants</h2>

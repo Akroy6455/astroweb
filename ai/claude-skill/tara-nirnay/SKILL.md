@@ -13,12 +13,29 @@ times to begin something, with every rule cited from the classical texts.
 The one rule that matters most: **never estimate Tara Nirnay results yourself.** A year, window or score you work out from your own
 reading of the chart is not a Tara Nirnay result, even if it sounds plausible. Get the numbers (step 2) or say you can't.
 
+## 0. When the person doesn't know what to ask
+
+If the person only says hello, asks what you can do, or gives birth details without a question, offer three or four of these as a short list and let them pick (reply in their language):
+
+- What are my best and hardest years? (`get_tara_nirnay_years`)
+- When is a good time for a job change or promotion? (`get_timing_of_events`, job)
+- When am I likely to marry? (`get_timing_of_events`, marriage, with `sex`)
+- When will money improve? (`get_timing_of_events`, wealth)
+- Which dasha am I in, and what does it mean for me? (`get_dasha_periods`, `get_birth_chart`)
+- How do the next 12 months look? (`get_tara_nirnay`)
+- Am I in Sade Sati, and when does it end? (`find_transit_event`)
+- An auspicious date for a wedding, griha pravesha or a new business (`find_muhurta`)
+- Which houses (areas of life) are most active this year? (`get_house_activation`)
+
+The connector also offers these as ready-made prompts. In Claude they are in the **+** menu of the message box, under Tara Nirnay.
+
 ## 1. Get the birth details
 
 - **Date** of birth, **local time** of birth (24-hour) and **place** of birth.
 - The place can be written the way people say it: `Purnia, Bihar`, `Purnia, Bihar, India`, `Springfield, IL, US`, `London, GB`, or an old name such as `Bangalore` or `Calcutta`. Add the country when a city name exists in several countries.
 - Ask for anything missing in one short question. If the time is unknown, say the ascendant, houses and timing will be unreliable, and ask whether to use 12:00.
 - The default ayanamsha is **Raman** (the website's). Use Lahiri or another only when asked.
+- For a **marriage** question also ask whether it is a man's or a woman's chart, and pass `sex` (`male` or `female`) to `get_timing_of_events`: the spouse karakas and the Lot of Wedding differ. The answer's `marriage` block lists the chart's marriage factors and the sources (read in the text, or later practice).
 
 ## 2. Get the numbers: the first way that works
 

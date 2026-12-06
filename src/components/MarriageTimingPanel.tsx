@@ -40,12 +40,12 @@ export default function MarriageTimingPanel({ chart, data, weights, onWeightsCha
 
   // Cheap: a few dozen sign and degree lookups
   const factors = chart.lagna ? describeMarriageNatal(computeMarriageNatal({ ...chart, lagna: chart.lagna }, sex)) : null;
-  // "From today" is fixed when the panel opens
+  // "From today" is fixed when the panel opens, and looks 30 years ahead
   const [now] = React.useState(() => Date.now());
 
   const ranked = React.useMemo(() => {
     return data
-      .filter(p => scope === 'life' || Date.parse(p.date) >= now)
+      .filter(p => { const t = Date.parse(p.date); return scope === 'life' || (t >= now && t < now + 30 * 365.25 * 86400000); })
       .map(p => scoreTransitPoint(p, weights))
       .sort((a, b) => b.M - a.M);
   }, [data, weights, scope, now]);
@@ -83,7 +83,7 @@ export default function MarriageTimingPanel({ chart, data, weights, onWeightsCha
           <h4 style={h4}>Period lords that give marriage</h4>
           <p style={body}><strong>{factors.periodLords.main.join(', ')}</strong>: 7th lord {factors.seventhLord} and the karaka{factors.karakas.length > 1 ? 's' : ''}.</p>
           {factors.periodLords.seventh.length > 0 && <p style={body}><strong>{factors.periodLords.seventh.join(', ')}</strong>: in, aspecting or with the 7th lord, the Darakaraka{factors.darakaraka ? ` (${factors.darakaraka})` : ''}, the 2nd lord’s dispositor.</p>}
-          <p style={body}><strong>{factors.periodLords.phaladeepika1014.planets.join(', ')}</strong>: Phaladeepika 10.14, the {factors.periodLords.phaladeepika1014.why}.</p>
+          <p style={body}><strong>{factors.periodLords.phaladeepika1014.planets.join(', ')}</strong>: Phaladeepika 10.14: {factors.periodLords.phaladeepika1014.why}.</p>
           <p style={muted}>Lords of 2, 5 and 11: {factors.periodLords.lords2511.join(', ')}.</p>
         </div>
         <div style={tile}>
@@ -131,13 +131,13 @@ export default function MarriageTimingPanel({ chart, data, weights, onWeightsCha
             {(['ahead', 'life'] as const).map(s => (
               <button key={s} type="button" aria-pressed={scope === s} onClick={() => { setScope(s); setShown(10); }}
                 style={{ padding: '0.35rem 0.8rem', borderRadius: '6px', cursor: 'pointer', fontSize: '0.85rem', border: '1px solid var(--border)', background: scope === s ? 'var(--primary)' : 'transparent', color: scope === s ? 'var(--card-bg)' : 'var(--foreground)' }}>
-                {s === 'ahead' ? 'From today' : 'Whole life (check a known date)'}
+                {s === 'ahead' ? 'Next 30 years' : 'Whole life (check a known date)'}
               </button>
             ))}
           </div>
         </div>
         <p style={{ ...muted, marginBottom: '0.6rem' }}>
-          Each 15-day point. The timing multiplier is the product of the five groups ({GROUPS.map(g => `${g} ${GROUP_NAMES[g].toLowerCase()}`).join(', ')}); M adds it to the transit multipliers.
+          Each 15-day point. The timing multiplier is the product of the five groups ({GROUPS.map(g => `${g} ${GROUP_NAMES[g]}`).join(', ')}); M adds it to the transit multipliers.
         </p>
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem', color: 'var(--foreground)' }}>

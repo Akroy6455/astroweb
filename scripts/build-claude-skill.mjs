@@ -33,6 +33,7 @@ const ROUTES = [
   ['How the coming months will be; best and hardest periods', 'get_tara_nirnay'],
   ['When: job, wealth, marriage, a good period', 'get_timing_of_events'],
   ['When: anything else (abroad, property, children...)', 'get_timing_method, then get_timing_of_custom_question'],
+  ['Which houses (areas of life) are most active, by month or year', 'get_house_activation'],
   ['How a score or multiplier is calculated', 'get_timing_method'],
   ['An auspicious date to begin (wedding, griha pravesha, samskara, travel, business)', 'find_muhurta'],
   ['Best hours in the coming days by Tara Nirnay\'s own score', 'find_auspicious_time'],

@@ -46,6 +46,8 @@ export interface MarriageOptions {
   // E. Year of life
   profection_multiplier: number;
   age_yoga_multiplier: number;
+  /** 1 scales the Jupiter and Saturn sign transits by their Ashtakavarga bindus ÷ 4 and the sign's Sarvashtakavarga ÷ 28 (Phaladeepika 23.11, 23.20); 0 turns it off. */
+  ashtakavarga_transit_scaling: number;
   /** Whose chart it is: the karakas and the Lot of Wedding differ. */
   chartSex?: Sex;
 }
@@ -82,6 +84,7 @@ export const DEFAULT_MARRIAGE_OPTIONS: MarriageOptions = {
   western_orb_degrees: 1,
   profection_multiplier: 1.2,
   age_yoga_multiplier: 1.15,
+  ashtakavarga_transit_scaling: 1,
   chartSex: 'male',
 };
 
@@ -294,27 +297,43 @@ export function scoreMarriageTiming<T extends Point>(
 
     // ── B. Sign transits ───────────────────────────────────────────────────
     const satSign = tl.Saturn !== undefined ? signOfLon(tl.Saturn) : null;
+    // Phaladeepika 23.11 and 23.20: a transit gives more where the planet has more bindus of its own
+    // (4 of 8 is neutral) and the sign more Sarvashtakavarga bindus (28 is the line)
+    const avFactor = (planet: string, sign: number | null) => {
+      if (!o.ashtakavarga_transit_scaling || sign === null) return { f: 1, note: '' };
+      const b = chart.ashtakavarga?.bav?.[planet]?.[sign];
+      const sv = chart.ashtakavarga?.sav337?.[sign];
+      if (b === undefined && sv === undefined) return { f: 1, note: '' };
+      const f = Math.min(2, Math.max(0.25, (b !== undefined ? b / 4 : 1) * (sv !== undefined ? sv / 28 : 1)));
+      return { f, note: `; ${[b !== undefined ? `${planet} ${b} bindus` : '', sv !== undefined ? `sign ${sv} SAV` : ''].filter(Boolean).join(', ')}, x${f.toFixed(2)} (${cite('PD', '23.11, 23.20')})` };
+    };
+    const jAv = avFactor('Jupiter', jupSign);
+    const jv = (m: number) => scaled(m, jAv.f);
     if (jupSign !== null) {
-      if (touches('Jupiter', jupSign, natal.house7Sign)) add('B', 'Jupiter on 7th', `Jupiter in or aspecting the 7th house, ${SIGN_NAMES[natal.house7Sign]}`, o.jupiter_7th_multiplier, 'common practice');
+      if (touches('Jupiter', jupSign, natal.house7Sign)) add('B', 'Jupiter on 7th', `Jupiter in or aspecting the 7th house, ${SIGN_NAMES[natal.house7Sign]}${jAv.note}`, jv(o.jupiter_7th_multiplier), 'common practice');
       const onLord = touches('Jupiter', jupSign, plan.lord7Sign);
       const onVenus = jupSign === plan.venusSign;
       if (onLord || onVenus) {
-        add('B', 'Jupiter on 7th Lord', onLord
+        add('B', 'Jupiter on 7th Lord', (onLord
           ? `Jupiter in or aspecting the 7th lord ${plan.lord7}’s sign, ${SIGN_NAMES[plan.lord7Sign]}`
-          : `Jupiter in natal Venus’s sign, ${SIGN_NAMES[plan.venusSign]}`, o.jupiter_7th_lord_multiplier, onVenus ? `${cite('JP', '14.31')}, ${cite('DOR', 'II.5')}` : cite('JP', '14.31'));
+          : `Jupiter in natal Venus’s sign, ${SIGN_NAMES[plan.venusSign]}`) + jAv.note, jv(o.jupiter_7th_lord_multiplier), onVenus ? `${cite('JP', '14.31')}, ${cite('DOR', 'II.5')}` : cite('JP', '14.31'));
       }
       if (satSign !== null) {
         const onHouse = touches('Jupiter', jupSign, natal.house7Sign) && touches('Saturn', satSign, natal.house7Sign);
         const onL = touches('Jupiter', jupSign, plan.lord7Sign) && touches('Saturn', satSign, plan.lord7Sign);
-        if (onHouse || onL) add('B', 'Double Transit', `Jupiter and Saturn both on the ${onHouse ? '7th house' : `7th lord ${plan.lord7}`}`, o.double_transit_multiplier, cite('KNR'));
+        if (onHouse || onL) {
+          const sAv = avFactor('Saturn', satSign);
+          const f = (jAv.f + sAv.f) / 2;
+          add('B', 'Double Transit', `Jupiter and Saturn both on the ${onHouse ? '7th house' : `7th lord ${plan.lord7}`}${jAv.note ? `; Ashtakavarga x${f.toFixed(2)}, the average of the two (${cite('PD', '23.11, 23.20')})` : ''}`, scaled(o.double_transit_multiplier, f), cite('KNR'));
+        }
       }
       const sums = plan.sumPoints.filter(p => signOfLon(p.longitude) === jupSign);
       if (sums.length) {
         const nav = sums.some(p => tl.Jupiter !== undefined && navamsaOfLon(p.longitude) === navamsaOfLon(tl.Jupiter));
-        add('B', 'Jupiter on sum point', `Jupiter in ${SIGN_NAMES[jupSign]}, the sign of ${sums.map(s => s.label).join(' and of ')}${nav ? ', in its navamsa too' : ''}`, o.sum_point_jupiter_multiplier, cite('JP', '14.27'));
+        add('B', 'Jupiter on sum point', `Jupiter in ${SIGN_NAMES[jupSign]}, the sign of ${sums.map(s => s.label).join(' and of ')}${nav ? ', in its navamsa too' : ''}${jAv.note}`, jv(o.sum_point_jupiter_multiplier), cite('JP', '14.27'));
       }
-      if (jupSign === natal.jpNavLord2nd) add('B', 'Jupiter 2nd from navamsa lord', `Jupiter in ${SIGN_NAMES[jupSign]}, 2nd from where the lord of the Lagna lord’s navamsa sits (the Moon there too picks the day)`, o.navamsa_lord_2nd_jupiter_multiplier, cite('JP', '14.31'));
-      if (touches('Jupiter', jupSign, plan.karakaSign)) add('B', 'Nadi Jupiter on karaka', `Jupiter in or aspecting natal ${natal.nadiKaraka}, the ${o.chartSex === 'female' ? 'husband' : 'wife'} karaka of the Nadi school`, o.nadi_jupiter_karaka_multiplier, cite('NADI'));
+      if (jupSign === natal.jpNavLord2nd) add('B', 'Jupiter 2nd from navamsa lord', `Jupiter in ${SIGN_NAMES[jupSign]}, 2nd from where the lord of the Lagna lord’s navamsa sits (the Moon there too picks the day)${jAv.note}`, jv(o.navamsa_lord_2nd_jupiter_multiplier), cite('JP', '14.31'));
+      if (touches('Jupiter', jupSign, plan.karakaSign)) add('B', 'Nadi Jupiter on karaka', `Jupiter in or aspecting natal ${natal.nadiKaraka}, the ${o.chartSex === 'female' ? 'husband' : 'wife'} karaka of the Nadi school${jAv.note}`, jv(o.nadi_jupiter_karaka_multiplier), cite('NADI'));
     }
     if (tl.Venus !== undefined) {
       const vSign = signOfLon(tl.Venus);
@@ -479,7 +498,7 @@ export const MARRIAGE_METHOD = {
   combination: 'Five groups: A dasha, B sign transits, C exact degrees, D Western directions, E year of life. Within a group the bonuses add (1 + the sum of (multiplier - 1)); the groups multiply into the timing multiplier, which joins the transit multipliers in M.',
   groups: {
     A: 'Periods of the 7th lord and the spouse karakas, of planets in, aspecting or with the 7th lord, the Darakaraka, the 2nd lor’ dispositor, the lords of 2, 5 and 11; Phaladeepika 10.14 (the stronger lords, with Jupiter trine the 7th lord); the BPHS antardashas that name marriage; Uttara Kalamrit’ Jupiter-Venus and Mars-Jupiter periods; KP significators of 2, 7, 11; the part of the period Jataka Parijata 14.30 names. A pratyantardasha lord alone counts 0.6.',
-    B: 'Jupiter on the 7th, the 7th lord, natal Venus, the Jataka Parijata sum points (Lagna lord + 7th lord; Moo’ star lord + 7th lord) and the sign 2nd from the Lagna lor’ navamsa lord; Jupiter and Saturn together (double transit); Venus or the 7th lord trine the Lagna lord; the Lagna lord through the 7th; Venus in signs with 5+ bindus of its Ashtakavarga; Venus or Mars aspecting the Lot of Wedding; Saturn aspecting the Lot (weakens); Mars through the 7th (weakens); Jupiter on the Nadi karaka.',
+    B: 'Jupiter on the 7th, the 7th lord, natal Venus, the Jataka Parijata sum points (Lagna lord + 7th lord; Moo’ star lord + 7th lord) and the sign 2nd from the Lagna lor’ navamsa lord; Jupiter and Saturn together (double transit); Venus or the 7th lord trine the Lagna lord; the Lagna lord through the 7th; Venus in signs with 5+ bindus of its Ashtakavarga; Venus or Mars aspecting the Lot of Wedding; Saturn aspecting the Lot (weakens); Mars through the 7th (weakens); Jupiter on the Nadi karaka. The Jupiter and double-transit bonuses are scaled by the planet’s Ashtakavarga bindus ÷ 4 and the sign’s Sarvashtakavarga ÷ 28 (Phaladeepika 23.11, 23.20).',
     C: 'Jupiter, Saturn and the nodes within the orb of the char’ marriage points (sum points, Lot of Wedding, Vivaha Saham, Bhrigu Bindu, 7th bhava madhya, natal Venus, the 7th lord, the Darakaraka); the bonus shrinks with distance.',
     D: 'Secondary progressions (progressed Venus, Moon, Sun, Mars on natal Venus, the angles, the luminaries) and solar arc directions, orb 1 degree by default.',
     E: 'Annual profection (the Tajika Muntha moves the same way) onto the 7th, natal Venus or the 7th lord; the years of life BPHS ch. 18 and Jataka Parijata 14.32 name.',
