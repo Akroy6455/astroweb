@@ -14,7 +14,7 @@ const grid: React.CSSProperties = { display: 'grid', gridTemplateColumns: 'repea
 const ORD = ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th'];
 
 export default function NadiReadings({ data }: { data: NadiChartInput }) {
-  const [done, setDone] = React.useState<{ data: NadiChartInput; r: Result; urls: { bs: string; bnn: string } } | null>(null);
+  const [done, setDone] = React.useState<{ data: NadiChartInput; r: Result; urls: { bs: string; bnn: string; dk: string } } | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [female, setFemale] = React.useState(false);
@@ -23,8 +23,8 @@ export default function NadiReadings({ data }: { data: NadiChartInput }) {
     setBusy(true);
     setError(null);
     try {
-      const { nadiReadings, BHRIGU_SUTRAS_SOURCE, BNN_SOURCE } = await import('@/lib/nadi');
-      setDone({ data, r: nadiReadings(data, asFemale ? 'female' : 'male'), urls: { bs: BHRIGU_SUTRAS_SOURCE.url, bnn: BNN_SOURCE.url } });
+      const { nadiReadings, BHRIGU_SUTRAS_SOURCE, BNN_SOURCE, DEVA_KERALAM_SOURCE } = await import('@/lib/nadi');
+      setDone({ data, r: nadiReadings(data, asFemale ? 'female' : 'male'), urls: { bs: BHRIGU_SUTRAS_SOURCE.url, bnn: BNN_SOURCE.url, dk: DEVA_KERALAM_SOURCE.url } });
     } catch {
       setError('The Nadi readings could not be worked out for this chart. Please try again.');
     } finally {
@@ -46,7 +46,7 @@ export default function NadiReadings({ data }: { data: NadiChartInput }) {
           <h3 style={title}>Nadi readings</h3>
           <p style={{ ...body, marginTop: '0.75rem' }}>
             The Bhrigu Sutras&apos; result for each planet&apos;s house, with the variations this chart meets, and the Bhrigu Nandi Nadi way of reading a chart:
-            each karaka with the planets beside and opposite it, and the ages at which transiting Jupiter reaches each natal planet.
+            each karaka with the planets beside and opposite it, and the ages at which transiting Jupiter reaches each natal planet. Then the verses of Deva Keralam (Chandra Kala Nadi) that this chart meets.
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -107,6 +107,69 @@ export default function NadiReadings({ data }: { data: NadiChartInput }) {
         <p style={muted}>
           The book&apos;s rule: take the karaka of the matter, then read the planets in its sign, in the signs next to it (the one before stands for what came earlier, the one after for what comes next) and opposite it.
           This is a later teacher&apos;s method (R.G. Rao, 20th century), not a verse of the Nadi itself.
+        </p>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap', borderBottom: '1px solid var(--border)', paddingBottom: '0.35rem' }}>
+          <h4 style={h4}>Deva Keralam (Chandra Kala Nadi)</h4>
+          <span style={muted}>{r.devaKeralam.rules.length} verses met · <a href={urls.dk} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-muted)', textDecoration: 'underline' }}>source</a></span>
+        </div>
+        {r.devaKeralam.rules.length > 0 ? (
+          <div style={grid}>
+            {r.devaKeralam.rules.map((d, i) => (
+              <article key={`${d.vol}-${d.ref}-${i}`} style={tile}>
+                <header style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <h5 style={{ margin: 0, fontSize: '0.98rem', color: 'var(--foreground)', fontWeight: 700 }}>{d.title}</h5>
+                  <span style={{ marginLeft: 'auto', fontSize: '0.8rem', fontStyle: 'italic', color: 'var(--text-muted)' }}>vol. {d.vol}, v. {d.ref}</span>
+                </header>
+                <p style={{ ...body, fontSize: '0.92rem' }}>{d.text}</p>
+                {d.applies.map((a, j) => <p key={j} style={{ ...body, fontSize: '0.88rem', color: 'var(--primary)' }}>{a}</p>)}
+              </article>
+            ))}
+          </div>
+        ) : <p style={muted}>None of the encoded standalone verses is formed in this chart.</p>}
+
+        <h5 style={{ margin: '0.4rem 0 0', fontSize: '0.98rem', color: 'var(--foreground)' }}>Points made by adding the house lords&apos; longitudes</h5>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.86rem', color: 'var(--foreground)' }}>
+            <thead>
+              <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--border)' }}>
+                <th style={{ padding: '0.4rem' }}>Lords added</th>
+                <th style={{ padding: '0.4rem' }}>Point</th>
+                <th style={{ padding: '0.4rem' }}>When</th>
+                <th style={{ padding: '0.4rem' }}>Brings</th>
+                <th style={{ padding: '0.4rem' }}>Verse</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.devaKeralam.points.map(pt => (
+                <tr key={`${pt.vol}-${pt.ref}`} style={{ borderBottom: '1px solid var(--border)' }}>
+                  <td style={{ padding: '0.4rem' }}>{pt.lords}</td>
+                  <td style={{ padding: '0.4rem', fontWeight: 600, whiteSpace: 'nowrap' }}>{pt.position}</td>
+                  <td style={{ padding: '0.4rem' }}>{pt.planets.join(' or ')} transits it{pt.trines ? ' or a trine to it' : ''}</td>
+                  <td style={{ padding: '0.4rem' }}>{pt.text}</td>
+                  <td style={{ padding: '0.4rem', color: 'var(--text-muted)' }}>vol. {pt.vol}, {pt.ref}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {r.devaKeralam.dashas.length > 0 && (
+          <>
+            <h5 style={{ margin: '0.4rem 0 0', fontSize: '0.98rem', color: 'var(--foreground)' }}>Dashas that begin with their lord in its natal sign (vol. 3, v. 2512)</h5>
+            <p style={{ ...body, fontSize: '0.9rem' }}>
+              {r.devaKeralam.dashas.filter(d => d.good).length
+                ? r.devaKeralam.dashas.filter(d => d.good).map(d => `${d.planet} (from ${d.start.slice(0, 4)})`).join(', ')
+                : 'None of the mahadashas after birth begins this way.'}
+            </p>
+            <p style={muted}>The verse: a dasha whose lord, when it begins, transits the sign it held at birth turns out well. Checked for each mahadasha after birth.</p>
+          </>
+        )}
+        <p style={muted}>
+          Most of Deva Keralam reads particular charts by Lagna and nadiamsa (1/150 of a sign, about a minute of birth time); those verses are not used here.
+          Volume 3 is read from its text online; volumes 1 and 2 were re-read (OCR) from the scans. From all three only the verses that stand on their own are encoded, and each volume numbers its verses separately. Wording is paraphrased and softened; verses that predict death are left out.
         </p>
       </div>
 

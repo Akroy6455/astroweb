@@ -4,8 +4,10 @@
 // transit over the natal planets). Pure functions, loaded only when asked for.
 import { isAspecting } from '../aspects';
 import { BHRIGU_SUTRAS, type Cond, type SutraEntry } from './bhriguSutras';
+import { DK_POINTS, DK_RULES, type DkCtx } from './devaKeralam';
 
 export { BHRIGU_SUTRAS_SOURCE } from './bhriguSutras';
+export { DEVA_KERALAM_SOURCE } from './devaKeralam';
 
 export const BNN_SOURCE = {
   title: 'Bhrigu Nandi Nadi',
@@ -18,6 +20,8 @@ export interface NadiChartInput {
   positions?: { name: string; longitude: number }[];
   jd?: number;
   jupiterIngresses?: { jd: number; sign: number }[];
+  specialLagnas?: { arudhaLagna?: { rasi?: { index: number } } | null } | null;
+  dasha?: { planet: string; start: string; pravesh?: { rasi?: { index: number } } }[];
 }
 
 const SIGNS = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
@@ -31,7 +35,13 @@ export interface SutraReading { id: string; planet: string; house: number; sign:
 
 export interface KarakaLink { karaka: string; role: string; sign: string; with: string[]; second: string[]; twelfth: string[]; seventh: string[]; text: string }
 export interface JupiterContact { planet: string; role: string; sign: string; ages: number[] }
-export interface NadiReadings { sutras: SutraReading[]; karakas: KarakaLink[]; jupiter: JupiterContact[]; sex: 'male' | 'female' }
+export interface DkReading { vol: number; ref: string; title: string; text: string; applies: string[] }
+export interface DkPoint { vol: number; ref: string; lords: string; position: string; planets: string[]; text: string; trines: boolean }
+export interface DkDasha { planet: string; start: string; natalSign: string; transitSign: string; good: boolean }
+export interface NadiReadings {
+  sutras: SutraReading[]; karakas: KarakaLink[]; jupiter: JupiterContact[]; sex: 'male' | 'female';
+  devaKeralam: { rules: DkReading[]; points: DkPoint[]; dashas: DkDasha[] };
+}
 
 /** What each planet stands for in the Bhrigu Nandi Nadi readings of R.G. Rao's book. */
 export function nadiRoles(sex: 'male' | 'female'): Record<string, string> {
@@ -51,7 +61,7 @@ export function nadiRoles(sex: 'male' | 'female'): Record<string, string> {
 export function nadiReadings(chart: NadiChartInput, sex: 'male' | 'female' = 'male'): NadiReadings {
   const lon: Record<string, number> = {};
   for (const p of chart.positions ?? []) lon[p.name] = ((p.longitude % 360) + 360) % 360;
-  const empty = { sutras: [], karakas: [], jupiter: [], sex };
+  const empty = { sutras: [], karakas: [], jupiter: [], sex, devaKeralam: { rules: [], points: [], dashas: [] } };
   if (chart.lagna?.longitude === undefined || lon.Sun === undefined) return empty;
   const lagna = Math.floor((((chart.lagna.longitude % 360) + 360) % 360) / 30);
   const signOf = (p: string) => Math.floor(lon[p] / 30);
@@ -141,7 +151,39 @@ export function nadiReadings(chart: NadiChartInput, sex: 'male' | 'female' = 'ma
       jupiter.push({ planet: p, role: p === 'Jupiter' ? 'its own natal place' : roles[p], sign: SIGNS[signOf(p)], ages });
     }
   }
-  return { sutras, karakas, jupiter, sex };
+  // Deva Keralam
+  const nav = (p: string) => Math.floor(lon[p] / (30 / 9)) % 12;
+  const ctx: DkCtx = {
+    lagna, sign: signOf, nav, house: houseOf, lord: lordOf, has: p => lon[p] !== undefined,
+    with: withP, aspectedBy: aspectsP,
+    isMalefic: p => malefics.includes(p), isBenefic: p => benefics.includes(p),
+    exalted: p => dignity(p) === 'exalted', debilitated: p => dignity(p) === 'debilitated',
+    strong: p => dignity(p) === 'exalted' || dignity(p) === 'own',
+    arudhaLagna: chart.specialLagnas?.arudhaLagna?.rasi?.index ?? null,
+    signLord: x => LORD[x], aspectsSign: (p, x) => lon[p] !== undefined && isAspecting(p, signOf(p), x),
+    nak: p => Math.floor(lon[p] / (360 / 27)),
+    navLagna: Math.floor((((chart.lagna!.longitude! % 360) + 360) % 360) / (30 / 9)) % 12,
+  };
+  const rules: DkReading[] = [];
+  for (const rule of DK_RULES) {
+    let ok = false;
+    try { ok = rule.test(ctx); } catch { ok = false; }
+    if (!ok) continue;
+    const applies = (rule.extra ?? []).filter(e => { try { return e.test(ctx); } catch { return false; } }).map(e => e.text);
+    rules.push({ vol: rule.vol, ref: rule.ref, title: rule.title, text: rule.text, applies });
+  }
+  const fmt = (l: number) => { const x = ((l % 360) + 360) % 360; const d = x % 30; return `${Math.floor(d)}°${String(Math.floor((d % 1) * 60)).padStart(2, '0')}′ ${SIGNS[Math.floor(x / 30)]}`; };
+  const points: DkPoint[] = DK_POINTS.map(pt => ({
+    vol: pt.vol, ref: pt.ref, lords: pt.lords.map(h => `${ORD[h]} (${lordOf(h)})`).join(' + '),
+    position: fmt(pt.lords.reduce((a, h) => a + (lon[lordOf(h)] ?? 0), 0)),
+    planets: pt.planets, text: pt.text, trines: !!pt.trines,
+  }));
+  const birthMs = chart.jd ? (chart.jd - 2440587.5) * 86400000 : null;
+  const dashas: DkDasha[] = (chart.dasha ?? [])
+    .filter(md => md.pravesh?.rasi && lon[md.planet] !== undefined && (birthMs === null || Date.parse(md.start) > birthMs + 86400000))
+    .map(md => ({ planet: md.planet, start: md.start, natalSign: SIGNS[signOf(md.planet)], transitSign: SIGNS[md.pravesh!.rasi!.index], good: md.pravesh!.rasi!.index === signOf(md.planet) }));
+
+  return { sutras, karakas, jupiter, sex, devaKeralam: { rules, points, dashas } };
 }
 
 export const houseOrdinal = (h: number) => ORD[h];
