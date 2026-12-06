@@ -115,6 +115,24 @@ export default function MarriageTimingPanel({ chart, data, weights, onWeightsCha
         </div>
       </div>
 
+      {factors.chara && (
+        <div>
+          <h4 style={h4}>Chara dasha (Jaimini sign periods), running {factors.chara.direction}</h4>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+            {factors.chara.periods.map((p, i) => (
+              <span key={i} title={p.marriage.length ? `Gives marriage (K.N. Rao): it ${p.marriage.join(', ')}` : `Lord used: ${p.lord}`}
+                style={{ fontSize: '0.82rem', padding: '0.2rem 0.5rem', borderRadius: '6px', border: '1px solid var(--border)', color: p.marriage.length ? 'var(--primary)' : 'var(--text-muted)', fontWeight: p.marriage.length ? 700 : 400 }}>
+                {p.sign} {p.from}-{p.to}
+              </span>
+            ))}
+          </div>
+          <p style={{ ...muted, marginTop: '0.4rem' }}>
+            Highlighted periods hold the Darakaraka or {factors.karakas.join(' or ')}, or are the Upapada or its 7th (K.N. Rao, later practice); hover one for the reason.
+            Years by Jaimini Sutras 1.1.27-28. A sub-period alone counts 0.6.
+          </p>
+        </div>
+      )}
+
       {(factors.notes.length > 0) && (
         <div>
           <h4 style={h4}>Notes</h4>

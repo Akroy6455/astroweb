@@ -55,6 +55,7 @@ const DESCRIPTIONS: Record<string, Record<string, string>> = {
     bphs_antardasha_multiplier: "A. The antardashas BPHS ch. 52-60 say bring marriage (for example Sun-Venus, Saturn-Venus, Jupiter-Mars), when the antardasha lord is well placed as the verse requires.",
     jupiter_venus_dasha_multiplier: "A. Uttara Kalamrita: Jupiter and Venus in each other's periods, or Mars and Jupiter, both strong and out of the 6th, 8th and 12th.",
     kp_significator_multiplier: "A. Krishnamurti Paddhati (later practice): the mahadasha and antardasha lords signify houses 2, 7 or 11 (by star lord, occupation and ownership, Placidus cusps) more than 1, 6 or 10. One of the two counts 0.6.",
+    chara_dasha_multiplier: "A. Jaimini Chara dasha (sign periods, years by Jaimini Sutras 1.1.27-28): the period sign holds the Darakaraka or the spouse karaka, or is the Upapada or its 7th. K.N. Rao's rule, later practice. A sub-period sign alone counts 0.6.",
     dasha_portion_multiplier: "A. Jataka Parijata 14.30: a benefic in a benefic's sign gives marriage early in its period, in a malefic's sign in the middle; a malefic in a malefic's sign at the end; with a benefic, the whole period.",
     jupiter_7th_multiplier: "B. Transiting Jupiter in or aspecting the 7th house. Common practice.",
     jupiter_7th_lord_multiplier: "B. Transiting Jupiter in or aspecting the 7th lord's sign, or in natal Venus's sign (Jataka Parijata 14.31; Dorotheus II.5 for Venus).",

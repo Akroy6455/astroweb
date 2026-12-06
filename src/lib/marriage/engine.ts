@@ -8,6 +8,7 @@ import {
   type MarriageChartInput, type MarriageNatal, type Sex,
 } from './natal';
 import { isAspecting } from '../aspects';
+import { computeCharaDasha, charaAt } from './charaDasha';
 
 export interface MarriageOptions {
   enabled: boolean;
@@ -20,6 +21,7 @@ export interface MarriageOptions {
   jupiter_venus_dasha_multiplier: number;
   kp_significator_multiplier: number;
   dasha_portion_multiplier: number;
+  chara_dasha_multiplier: number;
   // B. Sign transits
   jupiter_7th_multiplier: number;
   jupiter_7th_lord_multiplier: number;
@@ -62,6 +64,7 @@ export const DEFAULT_MARRIAGE_OPTIONS: MarriageOptions = {
   jupiter_venus_dasha_multiplier: 1.2,
   kp_significator_multiplier: 1.3,
   dasha_portion_multiplier: 1.15,
+  chara_dasha_multiplier: 1.3,
   jupiter_7th_multiplier: 1.3,
   jupiter_7th_lord_multiplier: 1.2,
   double_transit_multiplier: 1.5,
@@ -202,6 +205,24 @@ export function marriagePlan(natal: MarriageNatal) {
   };
 }
 
+/** Jaimini Chara dasha (sign periods), and why a sign gives marriage in it (K.N. Rao). */
+export function charaForNatal(natal: MarriageNatal) {
+  const chara = natal.birthMs !== null ? computeCharaDasha(natal.lagnaSign, p => (natal.lon[p] !== undefined ? natal.signOf(p) : undefined), natal.birthMs) : null;
+  const charaReasons = (s: number) => {
+    const why: string[] = [];
+    const dk = natal.darakaraka;
+    // Occupation only: with Jaimini sign aspects as well, nearly every sign would qualify
+    if (dk && natal.signOf(dk) === s) why.push(`holds the Darakaraka ${dk}`);
+    for (const k of natal.karakas) if (k !== dk && natal.signOf(k) === s) why.push(`holds ${k}`);
+    if (natal.upapada !== null) {
+      if (s === natal.upapada) why.push('is the Upapada');
+      else if (s === (natal.upapada + 6) % 12) why.push('is 7th from the Upapada');
+    }
+    return why;
+  };
+  return { chara, charaReasons };
+}
+
 export function scoreMarriageTiming<T extends Point>(
   transitData: T[],
   chart: MarriageChartInput,
@@ -211,6 +232,7 @@ export function scoreMarriageTiming<T extends Point>(
   const natal = computeMarriageNatal(chart, o.chartSex);
   const plan = marriagePlan(natal);
   const runs = periodRuns(transitData);
+  const { chara, charaReasons } = charaForNatal(natal);
   const orbC = Math.max(0.1, o.exact_orb_degrees);
   const orbD = Math.max(0.05, o.western_orb_degrees);
   const touches = (planet: string, from: number, to: number) => from === to || isAspecting(planet, from, to);
@@ -278,6 +300,20 @@ export function scoreMarriageTiming<T extends Point>(
         const kw = mdOk && adOk ? 1 : 0.6;
         const names = [mdOk ? md : null, adOk ? ad : null].filter(Boolean).join(' and ');
         add('A', 'KP significators', `${names} signif${mdOk && adOk ? 'y' : 'ies'} houses 2, 7 or 11 more than 1, 6 or 10${kw < 1 ? ' (one of the two period lords)' : ''}`, scaled(o.kp_significator_multiplier, kw), cite('KP'));
+      }
+    }
+
+    // Jaimini Chara dasha: the sign period, or else its sub-period, connected to the spouse
+    if (chara) {
+      const ms = point.date ? Date.parse(point.date) : NaN;
+      const at = Number.isNaN(ms) ? null : charaAt(chara, ms);
+      if (at) {
+        const mdWhy = charaReasons(at.md), adWhy = charaReasons(at.ad);
+        const w = mdWhy.length ? 1 : adWhy.length ? 0.6 : 0;
+        if (w) {
+          const [s, why, level] = mdWhy.length ? [at.md, mdWhy, 'period'] as const : [at.ad, adWhy, 'sub-period'] as const;
+          add('A', 'Chara dasha', `Chara dasha ${SIGN_NAMES[at.md]}/${SIGN_NAMES[at.ad]}: the ${level} sign ${SIGN_NAMES[s]} ${why.join(', ')}`, scaled(o.chara_dasha_multiplier, w), `${cite('KNRC')}; dasha by ${cite('JAI', '1.1.27-28')}`);
+        }
       }
     }
 
@@ -491,13 +527,24 @@ export function describeMarriageNatal(natal: MarriageNatal) {
     ages: natal.ages,
     notes: natal.notes,
     signLordOf7: SIGN_LORD[natal.house7Sign],
+    chara: (() => {
+      const { chara: c, charaReasons } = charaForNatal(natal);
+      if (!c || natal.birthMs === null) return null;
+      const yearOf = (ms: number) => new Date(ms).getUTCFullYear();
+      return {
+        direction: c.forward ? 'forward' : 'backward',
+        periods: c.periods.filter(p => p.start < natal.birthMs! + 100 * 365.2422 * 86400000).map(p => ({
+          sign: SIGN_NAMES[p.sign], from: yearOf(p.start), to: yearOf(p.end), years: p.years, lord: c.lordUsed[p.sign], marriage: charaReasons(p.sign),
+        })),
+      };
+    })(),
   };
 }
 
 export const MARRIAGE_METHOD = {
   combination: 'Five groups: A dasha, B sign transits, C exact degrees, D Western directions, E year of life. Within a group the bonuses add (1 + the sum of (multiplier - 1)); the groups multiply into the timing multiplier, which joins the transit multipliers in M.',
   groups: {
-    A: 'Periods of the 7th lord and the spouse karakas, of planets in, aspecting or with the 7th lord, the Darakaraka, the 2nd lor’ dispositor, the lords of 2, 5 and 11; Phaladeepika 10.14 (the stronger lords, with Jupiter trine the 7th lord); the BPHS antardashas that name marriage; Uttara Kalamrit’ Jupiter-Venus and Mars-Jupiter periods; KP significators of 2, 7, 11; the part of the period Jataka Parijata 14.30 names. A pratyantardasha lord alone counts 0.6.',
+    A: 'Periods of the 7th lord and the spouse karakas, of planets in, aspecting or with the 7th lord, the Darakaraka, the 2nd lor’ dispositor, the lords of 2, 5 and 11; Phaladeepika 10.14 (the stronger lords, with Jupiter trine the 7th lord); the BPHS antardashas that name marriage; Uttara Kalamrit’ Jupiter-Venus and Mars-Jupiter periods; KP significators of 2, 7, 11; the part of the period Jataka Parijata 14.30 names; Jaimini Chara dasha periods of signs holding the Darakaraka or a karaka, or of the Upapada or its 7th (K.N. Rao). A pratyantardasha lord alone counts 0.6.',
     B: 'Jupiter on the 7th, the 7th lord, natal Venus, the Jataka Parijata sum points (Lagna lord + 7th lord; Moo’ star lord + 7th lord) and the sign 2nd from the Lagna lor’ navamsa lord; Jupiter and Saturn together (double transit); Venus or the 7th lord trine the Lagna lord; the Lagna lord through the 7th; Venus in signs with 5+ bindus of its Ashtakavarga; Venus or Mars aspecting the Lot of Wedding; Saturn aspecting the Lot (weakens); Mars through the 7th (weakens); Jupiter on the Nadi karaka. The Jupiter and double-transit bonuses are scaled by the planet’s Ashtakavarga bindus ÷ 4 and the sign’s Sarvashtakavarga ÷ 28 (Phaladeepika 23.11, 23.20).',
     C: 'Jupiter, Saturn and the nodes within the orb of the char’ marriage points (sum points, Lot of Wedding, Vivaha Saham, Bhrigu Bindu, 7th bhava madhya, natal Venus, the 7th lord, the Darakaraka); the bonus shrinks with distance.',
     D: 'Secondary progressions (progressed Venus, Moon, Sun, Mars on natal Venus, the angles, the luminaries) and solar arc directions, orb 1 degree by default.',

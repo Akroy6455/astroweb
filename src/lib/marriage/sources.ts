@@ -19,6 +19,8 @@ export const MARRIAGE_SOURCES: Record<string, MarriageSource> = {
   PTOL: { id: 'PTOL', title: 'Tetrabiblos (Ptolemy)', edition: 'F.E. Robbins, Loeb 1940, IV.5 (early or late marriage)', url: 'https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Ptolemy/Tetrabiblos/4B*.html', checked: true },
   TAJ: { id: 'TAJ', title: 'Tajika (annual charts): Vivaha Saham and Muntha', edition: 'Tajika Neelakanthi tradition', checked: false },
   KP: { id: 'KP', title: 'Krishnamurti Paddhati', edition: 'K.S. Krishnamurti, KP Readers: houses 2, 7, 11 for marriage', checked: false },
+  JAI: { id: 'JAI', title: 'Jaimini Sutras', edition: 'B. Suryanarain Rao, 1955 ed., 1.1.27-28 (Chara dasha years)', url: 'https://archive.org/details/Jaiminisutras1955EditionByBSRao', checked: true },
+  KNRC: { id: 'KNRC', title: 'K.N. Rao on Chara dasha for marriage', edition: 'Predicting through Jaimini’s Chara Dasha: periods of signs holding the Darakaraka or Venus, or of the Upapada and its 7th', checked: false },
   NADI: { id: 'NADI', title: 'Bhrigu Nandi Nadi', edition: 'as taught by R.G. Rao: Jupiter with Venus (men) or Mars (women); Bhrigu Bindu', checked: false },
   KNR: { id: 'KNR', title: 'Double transit (K.N. Rao)', edition: 'Jupiter and Saturn together on the 7th house or 7th lord', checked: false },
   WEST: { id: 'WEST', title: 'Western predictive astrology', edition: 'secondary progressions, solar arc directions, annual profections', checked: false },

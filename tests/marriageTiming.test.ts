@@ -7,6 +7,7 @@ import sweph from 'sweph';
 import { computeMarriageNatal, kpSubLord, type MarriageChartInput } from '../src/lib/marriage/natal';
 import { marriageOptions, scoreMarriageTiming, BPHS_MARRIAGE_ANTARDASHAS } from '../src/lib/marriage/engine';
 import { MARRIAGE_SOURCES } from '../src/lib/marriage/sources';
+import { computeCharaDasha, charaAt, countSigns } from '../src/lib/marriage/charaDasha';
 import { calculateChart, calculateTaraNirnayData } from '../src/lib/astrology';
 import { calculateTimingOfEvents, DEFAULT_TIMING_OPTIONS } from '../src/lib/timing_engine';
 import { AI_TOOLS, runTool } from '../src/lib/aiTools';
@@ -193,4 +194,41 @@ test('Phaladeepika 23.11 and 23.20: Jupiter’s transit bonus follows its bindus
   assert.match(jup(withAv(6, 35)).name, /6 bindus, sign 35 SAV/);
   const off = scoreMarriageTiming([point('2020-02-01T00:00:00Z', 'Sun', 'Sun', 'Sun', sky)], withAv(6, 35), { ashtakavarga_transit_scaling: 0 })[0];
   assert.equal(off.timingBreakdown.find(b => b.key === 'Marriage: Jupiter on 7th')!.value, 1.3);
+});
+
+test('Chara dasha: counting direction, years, dual lords and sub-periods', () => {
+  assert.equal(countSigns(AR, LE), 5);
+  assert.equal(countSigns(CN, VI), 11, 'Cancer counts backward');
+  const ms = Date.UTC(1990, 0, 1);
+  const pos: Record<string, number> = { Sun: PI, Moon: VI, Mars: LE, Mercury: AQ, Jupiter: GE, Venus: TA, Saturn: LI, Rahu: AR, Ketu: LI };
+  const d = computeCharaDasha(AR, p => pos[p], ms);
+  const yrs = (s: number) => d.periods.find(p => p.sign === s)!.years;
+  assert.equal(yrs(AR), 4, 'Mars 5th from Aries: 5 - 1');
+  assert.equal(yrs(TA), 12, 'Venus in its own sign');
+  assert.equal(yrs(CP), 4, 'Saturn exalted in Libra, 4th counting back: 3 + 1');
+  // Aquarius: Saturn and Rahu outside it, neither in a sign it owns, no companions but Ketu with Saturn: Saturn
+  assert.equal(d.lordUsed[AQ], 'Saturn');
+  // The 9th from Aries is Sagittarius, a forward sign: Aries, Taurus, Gemini...
+  assert.equal(d.forward, true);
+  assert.deepEqual(d.periods.slice(0, 3).map(p => p.sign), [AR, TA, GE]);
+  const at = charaAt(d, ms + 1)!;
+  assert.equal(at.md, AR);
+  assert.equal(at.ad, TA, 'the first sub-period is the next sign');
+  // Second cycle: 12 minus the first
+  assert.equal(d.periods.filter(p => p.sign === AR)[1].years, 8);
+});
+
+test('Chara dasha in marriage scoring: a period sign holding the Darakaraka scores, with its reason', () => {
+  const c = { ...BASE, jd: 2447892.5 }; // 1990-01-01
+  const m = computeMarriageNatal(c);
+  const d = computeCharaDasha(m.lagnaSign, p => m.signOf(p), m.birthMs!);
+  const dkSign = m.signOf(m.darakaraka!);
+  const period = d.periods.find(p => p.sign === dkSign)!;
+  const mid = new Date((period.start + period.end) / 2).toISOString();
+  const [pt] = scoreMarriageTiming([point(mid, 'Sun', 'Sun', 'Sun', quietSky)], c, null);
+  const hit = pt.timingBreakdown.find(b => b.key === 'Marriage: Chara dasha')!;
+  assert.ok(hit, 'fires');
+  assert.equal(hit.value, 1.3);
+  assert.match(hit.name, new RegExp(`holds the Darakaraka ${m.darakaraka}`));
+  assert.match(hit.ref, /K\.N\. Rao/);
 });
