@@ -16,10 +16,12 @@ function buildSpec() {
     const schema = z.toJSONSchema(tool.input, { io: 'input' }) as JsonSchema & Record<string, unknown>;
     const required = new Set(schema.required ?? []);
     // Tools with nested inputs (the custom question) take a JSON body; the rest use query parameters
-    const nested = Object.values(schema.properties ?? {}).some((p) => p.type === 'object' || p.type === 'array');
+    // (a plain list of numbers, like houses, still fits a query string: houses=7,2,11)
+    const nested = Object.values(schema.properties ?? {}).some((p) =>
+      p.type === 'object' || (p.type === 'array' && (p.items as { type?: string } | undefined)?.type !== 'integer' && (p.items as { type?: string } | undefined)?.type !== 'number'));
     const parameters = Object.entries(schema.properties ?? {}).map(([name, prop]) => {
       const { description, ...rest } = prop;
-      return { name, in: 'query', required: required.has(name), description, schema: rest };
+      return { name, in: 'query', required: required.has(name), description, schema: rest, ...(rest.type === 'array' ? { style: 'form', explode: false } : {}) };
     });
     const { $schema: _ignored, ...bodySchema } = schema;
     void _ignored;

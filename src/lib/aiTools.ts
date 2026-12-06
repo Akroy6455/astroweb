@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { customQuestionSchema, withIds, type QuestionInput } from '@/lib/questionLink';
 import {
   AYANAMSHAS, TIMING_QUESTIONS, UserFacingError, chartLinkFor, getChart, getTaraNirnay, placeText,
-  resolveLocation, summarizeChart, summarizeCustomTiming, summarizeDasha, summarizePanchang, summarizeTaraNirnay, summarizeTaraNirnayYears, summarizeTiming,
+  resolveLocation, summarizeChart, summarizeCustomTiming, summarizeHouseActivation, summarizeDasha, summarizePanchang, summarizeTaraNirnay, summarizeTaraNirnayYears, summarizeTiming,
   type BirthInput,
 } from '@/lib/astroService';
 import { resolvePlace } from '@/lib/places';
@@ -35,7 +35,8 @@ How to use:
 6. Keep answers small: for "best and worst years" use the byYear, bestYear and hardestYear fields, and set "to" (e.g. "2027-12-31") instead of a long "months". Windows over 24 months default to detail "summary" (score per month only); ask for detail "full" on a shorter window when you need every multiplier.
 7. In apps that support MCP Apps, get_tara_nirnay and the timing tools also show an interactive chart to the person; still summarise the result in words.
 8. Choosing a moment to begin something (a wedding, a house entry, a samskara, travel, a business start) is find_muhurta: classical muhurta rules with every rule cited; it needs only the event place, and birth details add tara and chandra bala. get_tara_nirnay and get_timing_of_events instead predict when life events happen, and find_auspicious_time is Tara Nirnay's own hourly score from the birth chart.
-9. Other tools: find_transit_event (when a planet enters a sign or nakshatra, returns to a natal point, or Sade Sati dates) and get_transits_for_date (where the planets are on a date, read against the birth chart).
+9. House activation: the timing tools also report how active the question\'s houses are in each window (houseActivation: share of the 12, rank, main triggers). A window where the score is high and the question\'s houses rank high is the strongest answer; say which houses you read. get_house_activation ranks all 12 houses month by month or year by year ("which area of life is in focus"). Active means in focus, not good: judge good or bad from the score. get_birth_chart includes each house's Bhava Bala (strength), ranked.
+10. Other tools: find_transit_event (when a planet enters a sign or nakshatra, returns to a natal point, or Sade Sati dates) and get_transits_for_date (where the planets are on a date, read against the birth chart).
 Results are astrological indications, not certainties. Default ayanamsha is Raman (the website's default); others can be chosen.`;
 
 const windowFields = {
@@ -91,7 +92,9 @@ export type AiTool = {
   run: (args: Record<string, unknown>) => unknown | Promise<unknown>;
 };
 
-const windowOpts = (a: Record<string, unknown>) => ({ to: a.to as string | undefined, detail: a.detail as 'summary' | 'full' | undefined });
+const windowOpts = (a: Record<string, unknown>) => ({ to: a.to as string | undefined, detail: a.detail as 'summary' | 'full' | undefined, houses: a.houses as number[] | undefined });
+
+const HOUSES = z.array(z.number().int().min(1).max(12)).max(12);
 
 export const AI_TOOLS: AiTool[] = [
   {
@@ -176,13 +179,14 @@ export const AI_TOOLS: AiTool[] = [
     chartApp: true,
     path: 'timing',
     title: 'Timing of Events (Uttar)',
-    description: 'Answer "when" questions with Tara Nirnay\'s Uttar method: best months for getting a job or career progress (job), gaining wealth (wealth), a committed relationship or marriage (marriage), or a generally good period (goodTime). Returns the best windows and a month-by-month score. For moving abroad, health or anything else, use get_timing_of_custom_question.',
+    description: 'Answer "when" questions with Tara Nirnay\'s Uttar method: best months for getting a job or career progress (job), gaining wealth (wealth), a committed relationship or marriage (marriage), or a generally good period (goodTime). Returns the best windows and a month-by-month score; each window and month also says how active the question\'s houses are (house activation: Bhava Bala x the transits, dasha lords, sahamas and other triggers of that time, with rank among the 12 and the main triggers). For moving abroad, health or anything else, use get_timing_of_custom_question.',
     input: z.object({
       ...birthFields,
       question: z.enum(TIMING_QUESTIONS).describe('job, wealth, marriage (relationship or marriage) or goodTime'),
       from: DATE.optional().describe('First month to search, YYYY-MM-DD (default this month)'),
       months: z.number().int().min(1).max(120).optional().describe('Months to search (default 36)'),
       ...windowFields,
+      houses: HOUSES.optional().describe('Houses whose activation to report (default: job 10, 6, 2, 11; wealth 2, 11; marriage 7, 2, 11; goodTime the most active houses)'),
     }),
     run: (a) => {
       const b = asBirth(a);
@@ -194,7 +198,7 @@ export const AI_TOOLS: AiTool[] = [
     output: OUTPUT_SCHEMAS.get_timing_method,
     path: 'timing-method',
     title: 'How Tara Nirnay scores and multipliers are made',
-    description: 'Explains the method: how the Net Dasha Score and every transit multiplier (Ashtakavarga, Navtara, lordship) are calculated, every rule of the built-in job, wealth, marriage and good-time questions with its multiplier, and the rule format for custom questions (targets, reference types, relations, levels) with an example. Call it before designing a custom question or to explain results in depth.',
+    description: 'Explains the method: how the Net Dasha Score and every transit multiplier (Ashtakavarga, Navtara, lordship) are calculated, how Bhava Bala and house activation are worked out, every rule of the built-in job, wealth, marriage and good-time questions with its multiplier, and the rule format for custom questions (targets, reference types, relations, levels) with an example. Call it before designing a custom question or to explain results in depth.',
     input: z.object({}),
     run: () => describeTimingMethod(),
   },
@@ -204,19 +208,36 @@ export const AI_TOOLS: AiTool[] = [
     chartApp: true,
     path: 'custom-timing',
     title: 'Timing of Events for a custom question',
-    description: 'Timing of Events for any question you define with rules, in the format of the website\'s Custom Question Builder (see get_timing_method): use it for every "when" question without a built-in answer, e.g. having a child, passing an exam, moving abroad, property, a vehicle, a business, recognition. Design the rules yourself from house lords (MD/AD/PD), karakas, transits over houses and signs, sahamas and SBC vedha/latta; get_timing_method has a design guide with the classical houses, karakas and sahamas for each life area. Returns the best windows and month-by-month scores with every multiplier and the rules that applied, like get_timing_of_events.',
+    description: 'Timing of Events for any question you define with rules, in the format of the website\'s Custom Question Builder (see get_timing_method): use it for every "when" question without a built-in answer, e.g. having a child, passing an exam, moving abroad, property, a vehicle, a business, recognition. Design the rules yourself from house lords (MD/AD/PD), karakas, transits over houses and signs, sahamas and SBC vedha/latta; get_timing_method has a design guide with the classical houses, karakas and sahamas for each life area. Returns the best windows and month-by-month scores with every multiplier and the rules that applied, like get_timing_of_events, plus how active the question\'s houses are in each window and month (house activation).',
     input: z.object({
       ...birthFields,
       question: customQuestionSchema,
       from: DATE.optional().describe('First month to search, YYYY-MM-DD (default this month)'),
       months: z.number().int().min(1).max(120).optional().describe('Months to search (default 36)'),
       ...windowFields,
+      houses: HOUSES.optional().describe('Houses whose activation to report (default: the houses the rules name: "Lord of Nth" targets, house references and sahamas)'),
     }),
     run: (a) => {
       const b = asBirth(a);
       const question = withIds(a.question as QuestionInput, 'ai');
       return summarizeCustomTiming(b, getTaraNirnay(b), question, a.from as string | undefined, (a.months as number | undefined) ?? 36, windowOpts(a));
     },
+  },
+  {
+    name: 'get_house_activation',
+    output: OUTPUT_SCHEMAS.get_house_activation,
+    path: 'house-activation',
+    title: 'House activation (which houses are active when)',
+    description: 'Which of the 12 houses are most active, month by month or year by year, as on the website chart under Net Dasha Flow: each house\'s Bhava Bala multiplied by its triggers at the time (transits of Jupiter, Saturn, Rahu/Ketu and Mars with Ashtakavarga scaling, the double transit, MD/AD/PD lords\' houses, natal yogas of the MD lord, sahamas, nakshatra transits and SBC vedha, annual and monthly profections). Returns ranked houses with their share, rank and the triggers behind them, and the peak period for any houses you name. Use for "which area of life is in focus" questions and to read a timing answer alongside the houses it concerns. Active means in focus, not good or bad.',
+    input: z.object({
+      ...birthFields,
+      by: z.enum(['month', 'year']).optional().describe('month (default, up to 120 months) or year (up to 100 years)'),
+      from: DATE.optional().describe('Start, YYYY-MM-DD (default this month, or this year when by is year)'),
+      to: DATE.optional().describe('End, YYYY-MM-DD (default 12 months on, or 10 years on when by is year)'),
+      houses: HOUSES.optional().describe('Houses to follow in every period, e.g. [7] for marriage'),
+      top: z.number().int().min(1).max(12).optional().describe('How many of the most active houses to list per period (default 4)'),
+    }),
+    run: (a) => summarizeHouseActivation(asBirth(a), (a.by as 'month' | 'year' | undefined) ?? 'month', a.from as string | undefined, a.to as string | undefined, (a.houses as number[] | undefined) ?? [], (a.top as number | undefined) ?? 4),
   },
   {
     name: 'get_panchang',

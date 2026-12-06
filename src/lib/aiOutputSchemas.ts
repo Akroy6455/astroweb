@@ -50,6 +50,18 @@ const bestWindow = loose({
   mainFactors: z.array(str).optional(),
 });
 
+const activationHouse = loose({
+  house: num, meaning: str,
+  share: num.describe('Percent of the 12 houses\' activation (8.3 is an even share)'),
+  natalShare: num.describe('Share from Bhava Bala alone'),
+  rank: num.describe('1 = most active of the 12'),
+  triggers: z.array(str),
+});
+const questionActivation = loose({
+  combinedShare: num.optional(), combinedNatalShare: num.optional(), note: strOpt,
+  houses: z.array(activationHouse),
+});
+
 const timingCommon = {
   explanation: str,
   multipliersInScore: loose({}),
@@ -57,8 +69,15 @@ const timingCommon = {
   detail,
   detailNote: strOpt,
   ...yearly,
-  bestWindows: z.array(bestWindow),
+  bestWindows: z.array(bestWindow.extend({ houseActivation: questionActivation.optional() })),
   monthlyScore: z.array(month),
+  houseActivation: loose({
+    explanation: str,
+    questionHouses: z.array(num),
+    housesFrom: str,
+    wholeWindow: questionActivation.optional(),
+    perMonth: str,
+  }).optional().describe('How active the question\'s houses are (Bhava Bala x transit, dasha, sahama, nakshatra and profection triggers)'),
   chartLink: str,
 };
 
@@ -77,6 +96,11 @@ export const OUTPUT_SCHEMAS = {
     planets: z.array(loose({ planet: str, sign: str, degree: str, nakshatra: str, house: num, retrograde: z.boolean() })),
     birthPanchang: loose({}).optional(),
     currentDasha: runningDasha,
+    bhavaBala: loose({
+      method: str,
+      birthPeriod: str,
+      houses: z.array(loose({ rank: num, house: num, meaning: str, sign: str, lord: str, rupas: num, virupas: num, parts: loose({}), ramanRank: num })),
+    }).optional().describe('Bhava Bala of the 12 houses, strongest first'),
     notes: z.array(str).optional(),
     chartLink: str,
   }),
@@ -125,6 +149,23 @@ export const OUTPUT_SCHEMAS = {
   get_timing_of_events: loose({ question: str, ...timingCommon }),
 
   get_timing_method: loose({}),
+
+  get_house_activation: loose({
+    explanation: str,
+    by: z.enum(['month', 'year']),
+    range: loose({ from: str, to: str }),
+    natalBhavaBalaRanking: z.array(loose({ house: num, natalShare: num })),
+    wholeRange: z.array(activationHouse).describe('All 12 houses over the whole range, most active first'),
+    focusHouses: z.array(num).optional(),
+    peakPeriodForEachFocusHouse: z.array(loose({ house: num, period: str, share: num })).optional(),
+    periods: z.array(loose({
+      period: str, dasha: strOpt,
+      mostActive: z.array(activationHouse),
+      focus: z.array(activationHouse).optional(),
+      focusCombinedShare: num.optional(),
+    })),
+    chartLink: str,
+  }),
 
   get_timing_of_custom_question: loose({
     question: str,

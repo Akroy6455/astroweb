@@ -6,6 +6,7 @@
 import { DEFAULT_NDS_WEIGHTS } from '@/lib/nds_engine';
 import { DASHA_LEVELS, RASI_VALUES, REFERENCE_TYPES, TARGETS } from '@/lib/customTiming';
 import { SAHAMA_RULE_NAMES } from '@/lib/sahamas';
+import { DEFAULT_HOUSE_ACTIVATION_OPTIONS as A } from '@/lib/house_activation';
 
 const w = DEFAULT_NDS_WEIGHTS;
 const t = w.timingOptions!;
@@ -23,6 +24,26 @@ export function describeTimingMethod() {
         `Shadbala: an MD or AD lord whose Shadbala is below 100% of its required rupas loses ${w.shadbalaPoints} points, above 100% gains ${w.shadbalaPoints} (Rahu and Ketu follow their dispositor). ` +
         'The lords are combined by weight, then expressed as a percentage of the maximum possible.',
       lordWeights: { mahadasha: `${w.mdWeightPercentage}%`, antardasha: `${w.adWeightPercentage}%`, pratyantardasha: `${w.pdWeightPercentage}%` },
+    },
+
+    houseActivation: {
+      description:
+        'Shown with every timing answer (houseActivation) and by get_house_activation. Each house starts from its Bhava Bala in rupas and is multiplied by the triggers of the moment; ' +
+        'bonuses add within a group (1 + the sum of (m - 1)) and the groups multiply. share = the house\'s percent of the 12 (8.3% is even); rank 1 = most active. ' +
+        'Activation says which houses are in focus, not whether they go well: judge that from the score. The classical texts name the triggers but give no weights, so the weights are Tara Nirnay\'s model.',
+      bhavaBala:
+        'Raman, Graha and Bhava Balas ch. IX: the Shadbala of the house lord + bhava digbala (by the sign type of the bhava madhya) + bhava drishti (aspects on the madhya; Jupiter and Mercury in full, others a quarter, + benefic / - malefic), ' +
+        'plus BPHS ch. 27: +60 for each Jupiter or Mercury in the house, -60 for each Sun, Mars or Saturn, and +15 when the sign rises the way that suits a day or night birth. Madhyas by Sripati (Asc = 1st, MC = 10th).',
+      groups: {
+        transit: `Jupiter x${A.transitJupiter}, Saturn x${A.transitSaturn}, Rahu/Ketu x${A.transitRahuKetu}, Mars x${A.transitMars} on the house they occupy and the houses they aspect (sign aspects), the bonus scaled by Bhinna Ashtakavarga bindus / 4 in that sign; Jupiter and Saturn both on a house (double transit) x${A.doubleTransit}.`,
+        dasha: `Houses ruled by the Mahadasha, Antardasha and Pratyantardasha lords x${A.dashaMD} / x${A.dashaAD} / x${A.dashaPD}; the house each lord sits in x${A.dashaOccupied}. Rahu and Ketu use their dispositor.`,
+        yoga: `Natal sambandha of the Mahadasha lord (same sign, mutual aspect, sign exchange): the associate's houses x${A.sambandha}.`,
+        sahama: `A slow planet on a sahama activates the house that sahama signifies x${A.sahama} (e.g. Vivaha 7, Karma 10, Artha 2, Putra 5).`,
+        nakshatra: `A slow planet transiting a house lord's natal nakshatra x${A.nakshatraTransit}; SBC vedha on it x${A.sbcVedha}.`,
+        profection: `Hellenistic annual profection (one house a year from the Ascendant) x${A.profectionYear}; monthly profection within it x${A.profectionMonth}.`,
+      },
+      questionHouses: 'job 10, 6, 2, 11; wealth 2, 11; marriage 7, 2, 11; goodTime: the most active houses. Custom questions: the houses the helping rules name ("Lord of Nth", house references, sahamas), or the houses passed in.',
+      howToRead: 'Prefer windows where the timing score is high and the question\'s houses rank high (share above natalShare means the period lifts them). A high score with the houses quiet, or the houses active with a low score, is a weaker answer.',
     },
 
     transitMultipliers: [

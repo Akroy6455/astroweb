@@ -24,7 +24,7 @@ const json = (body: unknown, status = 200, extra: Record<string, string> = {}) =
   });
 
 // Query strings are text; turn numeric fields into numbers before validating.
-const NUMERIC = new Set(['lat', 'lon', 'years', 'months', 'days', 'count', 'degree', 'eventLat', 'eventLon', 'fromYear', 'toYear', 'partnerLat', 'partnerLon']);
+const NUMERIC = new Set(['lat', 'lon', 'years', 'months', 'days', 'count', 'degree', 'eventLat', 'eventLon', 'fromYear', 'toYear', 'partnerLat', 'partnerLon', 'top']);
 const BOOLEAN = new Set(['strict']);
 
 async function prepare(req: Request, params: Promise<{ tool: string }>): Promise<{ tool: AiTool } | { error: Response }> {
@@ -46,6 +46,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ tool: st
     if (value === '') continue;
     if (key === 'question' && value.trim().startsWith('{')) {
       try { args[key] = JSON.parse(value); } catch { return json({ error: 'question must be valid JSON' }, 400); }
+      continue;
+    }
+    if (key === 'houses') {
+      // houses=7,2,11
+      args[key] = value.split(',').map((h) => Number(h.trim()));
       continue;
     }
     if (BOOLEAN.has(key) && (value === 'true' || value === 'false')) {

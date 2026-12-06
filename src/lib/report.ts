@@ -53,6 +53,13 @@ type CustomTiming = Timing & { warnings?: string[] };
 const tool = (name: string) => AI_TOOLS.find((t) => t.name === name)!;
 const m2 = (x: number | undefined) => (x === undefined || Number.isNaN(x) ? '' : x.toFixed(2));
 const signed = (x: number) => (x > 0 ? `+${x}` : String(x));
+/** "7th 14.2% (#1), 2nd 9.0% (#5)": how active the question's houses were in a window. */
+const activeCell = (w: Timing['bestWindows'][number]) => {
+  const a = 'houseActivation' in w ? w.houseActivation : undefined;
+  if (!a) return '';
+  const ord = (h: number) => `${h}${h === 1 ? 'st' : h === 2 ? 'nd' : h === 3 ? 'rd' : 'th'}`;
+  return a.houses.map((h) => `${ord(h.house)} ${h.share}% (#${h.rank})`).join(', ');
+};
 
 /** Reads the query string into tool arguments (numbers where the tools expect them). */
 export function readParams(sp: URLSearchParams): Record<string, unknown> {
@@ -206,7 +213,11 @@ function compose(
       tables: [{
         columns: ['Planet', 'Sign', 'Degree', 'House', 'Nakshatra', 'Nakshatra lord', 'Navamsha', 'Retrograde'],
         rows: chart.planets.map((p) => [p.planet, p.sign, p.degree, p.house, p.nakshatra, p.nakshatraLord, p.navamsha ?? '', p.retrograde ? 'yes' : '']),
-      }],
+      }, ...(chart.bhavaBala ? [{
+        caption: `Bhava Bala (house strength), strongest first. ${chart.bhavaBala.method}`,
+        columns: ['Rank', 'House', 'Sign', 'Lord', 'Rupas', "Lord's strength", 'Digbala', 'Drishti', 'Occupants', 'Day/night'],
+        rows: chart.bhavaBala.houses.map((h) => [h.rank, h.house, h.sign, h.lord, m2(h.rupas), m2(h.parts.lordStrength), h.parts.digBala, m2(h.parts.drishti), h.parts.occupation, h.parts.dayNight]),
+      }] : [])],
     },
     {
       id: 'dasha',
@@ -272,12 +283,12 @@ function compose(
     ...timing.map(({ q, r }) => ({
       id: `timing-${q.toLowerCase()}`,
       heading: `Timing of Events (Uttar): ${QUESTION_LABEL[q]}, ${r.window.from} to ${r.window.to}`,
-      notes: [`Question: ${r.question}. ${r.explanation}`],
+      notes: [`Question: ${r.question}. ${r.explanation}`, ...(r.houseActivation ? [`House activation of houses ${r.houseActivation.questionHouses.join(', ') || '(the most active)'}: ${r.houseActivation.explanation}`] : [])],
       tables: [
         {
           caption: 'Best windows',
-          columns: ['From', 'To', 'Avg score', 'Avg uncapped score', 'Peak uncapped score', 'Avg multiplier', 'Dasha', 'Main factors'],
-          rows: r.bestWindows.map((w) => [w.from, w.to, w.averageScore, w.averageUncappedScore, w.peakUncappedScore, m2(w.averageMultiplier), w.dasha, (w.mainFactors ?? []).join('; ')]),
+          columns: ['From', 'To', 'Avg score', 'Avg uncapped score', 'Peak uncapped score', 'Avg multiplier', 'Dasha', 'Main factors', 'House activation (share, rank of 12)'],
+          rows: r.bestWindows.map((w) => [w.from, w.to, w.averageScore, w.averageUncappedScore, w.peakUncappedScore, m2(w.averageMultiplier), w.dasha, (w.mainFactors ?? []).join('; '), activeCell(w)]),
         },
         {
           caption: 'Every month',
@@ -330,8 +341,8 @@ function customSection({ q, r }: { q: QuestionInput; r: CustomTiming }): Section
     tables: [
       {
         caption: 'Best windows',
-        columns: ['From', 'To', 'Avg score', 'Avg uncapped score', 'Peak uncapped score', 'Avg multiplier', 'Dasha', 'Main factors'],
-        rows: r.bestWindows.map((w) => [w.from, w.to, w.averageScore, w.averageUncappedScore, w.peakUncappedScore, m2(w.averageMultiplier), w.dasha, (w.mainFactors ?? []).join('; ')]),
+        columns: ['From', 'To', 'Avg score', 'Avg uncapped score', 'Peak uncapped score', 'Avg multiplier', 'Dasha', 'Main factors', 'House activation (share, rank of 12)'],
+        rows: r.bestWindows.map((w) => [w.from, w.to, w.averageScore, w.averageUncappedScore, w.peakUncappedScore, m2(w.averageMultiplier), w.dasha, (w.mainFactors ?? []).join('; '), activeCell(w)]),
       },
       {
         caption: 'By year',

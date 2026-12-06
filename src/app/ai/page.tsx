@@ -18,6 +18,7 @@ const TOOLS = [
   ['get_birth_chart', 'Ascendant and planets with sign, degree, nakshatra, house and navamsha, the Panchang at birth and the running dasha'],
   ['get_dasha_periods', 'Vimshottari Mahadasha and Antardasha dates'],
   ['get_tara_nirnay', 'Net Dasha Flow: how favourable the coming months are (uncapped scores, so the best months stand out), with best and hardest periods'],
+  ['get_house_activation', 'Which houses (areas of life) are most active, month by month or year by year: Bhava Bala multiplied by transits, dasha lords, sahamas and other triggers, ranked with reasons'],
   ['get_tara_nirnay_years', 'Tara Nirnay year by year over the whole life, ranked by the transit multiplier: the best and worst years'],
   ['get_timing_of_events', 'Uttar: best months for a job, wealth, a relationship or marriage, or a generally good period'],
   ['get_timing_of_custom_question', 'Timing of Events for any other question (travel, property, children...) using rules the assistant designs in the Custom Question Builder format'],
@@ -135,7 +136,7 @@ export default function AiPage() {
         </p>
         <p><code style={code}>{`${SITE_URL}/api/v1/timing?date=1990-05-15&time=14:30&place=Delhi&question=job`}</code></p>
         <p style={{ fontSize: '0.95rem', color: 'var(--text-muted)' }}>
-          Endpoints: chart, dasha, tara-nirnay, tara-nirnay-years, timing, panchang, place and chart-link. Up to 60 requests a minute; no key needed.
+          Endpoints: chart, dasha, tara-nirnay, tara-nirnay-years, timing, house-activation, panchang, place and chart-link. Up to 60 requests a minute; no key needed.
         </p>
 
         <h2 style={h2}>Privacy</h2>
