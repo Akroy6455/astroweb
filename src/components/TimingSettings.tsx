@@ -48,14 +48,36 @@ const DESCRIPTIONS: Record<string, Record<string, string>> = {
     vedha_malefic_multiplier: "Multiplier penalty (0.8x) when any natural malefic gives Vedha to any of the tracked Nakshatras."
   },
   marriage: {
-    lord7_venus_multiplier: "Added multiplier bonus for periods (Dasha, Antardasha, Pratyantar Dasha) of the 7th lord or Venus, the natural significator of partners.",
-    occupant7_dk_multiplier: "Added multiplier bonus for periods of a planet placed in the 7th house, or of the Darakaraka (DK, the planet with the lowest degrees).",
-    lord2_5_11_multiplier: "Added multiplier bonus for periods of the 2nd (family), 5th (romance) or 11th (fulfilment of desires) lord.",
-    jupiter_7th_multiplier: "Added multiplier bonus when transiting Jupiter occupies or aspects the 7th house.",
-    jupiter_7th_lord_multiplier: "Added multiplier bonus when transiting Jupiter occupies or aspects the sign holding the natal 7th lord.",
-    double_transit_multiplier: "Added multiplier bonus for the double transit: Jupiter and Saturn both occupy or aspect the 7th house, or both the 7th lord's sign.",
-    venus_vivaha_multiplier: "Added multiplier bonus when transiting Venus is in the 7th house or in the sign of the Vivaha (marriage) Sahama.",
-    mars_7th_multiplier: "Multiplier penalty (0.8x) when Mars transits the 7th house, a classical source of friction in partnerships."
+    lord7_venus_multiplier: "A. Periods of the 7th lord or the spouse karaka: Venus, and Jupiter too in a woman's chart (Phaladeepika 10.13, Jataka Parijata 14.29). A pratyantar lord alone counts 0.6 of the bonus, as for every dasha rule here.",
+    occupant7_dk_multiplier: "A. Periods of a planet in or aspecting the 7th house, with the 7th lord, the Darakaraka (lowest degrees) or the lord of the sign the 2nd lord is in (Phaladeepika 10.13, Jataka Parijata 14.29).",
+    lord2_5_11_multiplier: "A. Periods of the 2nd (family), 5th (romance) or 11th (fulfilment) lord. Common practice, not found in the texts read.",
+    phaladeepika_dasha_transit_multiplier: "A. Phaladeepika 10.14: the period of the stronger of the lords of the 7th lord's sign and navamsa, or of the stronger of Venus and the Moon, while Jupiter is trine to the 7th lord's sign or navamsa.",
+    bphs_antardasha_multiplier: "A. The antardashas BPHS ch. 52-60 say bring marriage (for example Sun-Venus, Saturn-Venus, Jupiter-Mars), when the antardasha lord is well placed as the verse requires.",
+    jupiter_venus_dasha_multiplier: "A. Uttara Kalamrita: Jupiter and Venus in each other's periods, or Mars and Jupiter, both strong and out of the 6th, 8th and 12th.",
+    kp_significator_multiplier: "A. Krishnamurti Paddhati (later practice): the mahadasha and antardasha lords signify houses 2, 7 or 11 (by star lord, occupation and ownership, Placidus cusps) more than 1, 6 or 10. One of the two counts 0.6.",
+    dasha_portion_multiplier: "A. Jataka Parijata 14.30: a benefic in a benefic's sign gives marriage early in its period, in a malefic's sign in the middle; a malefic in a malefic's sign at the end; with a benefic, the whole period.",
+    jupiter_7th_multiplier: "B. Transiting Jupiter in or aspecting the 7th house. Common practice.",
+    jupiter_7th_lord_multiplier: "B. Transiting Jupiter in or aspecting the 7th lord's sign, or in natal Venus's sign (Jataka Parijata 14.31; Dorotheus II.5 for Venus).",
+    double_transit_multiplier: "B. Jupiter and Saturn both on the 7th house or both on the 7th lord's sign (K.N. Rao's double transit, later practice).",
+    venus_vivaha_multiplier: "B. Transiting Venus in the 7th house or in the Vivaha Saham's sign (Tajika).",
+    mars_7th_multiplier: "B. Penalty when Mars transits the 7th house. Common practice.",
+    sum_point_jupiter_multiplier: "B. Jataka Parijata 14.27: add the longitudes of the Lagna lord and the 7th lord (and of the Moon's nakshatra lord and the 7th lord); Jupiter transiting the sign of the sum.",
+    navamsa_lord_2nd_jupiter_multiplier: "B. Jataka Parijata 14.31: Jupiter in the sign 2nd from where the lord of the Lagna lord's navamsa sits (the Moon there too picks the day).",
+    venus_trine_lagna_lord_multiplier: "B. Phaladeepika 10.12, Jataka Parijata 14.28: Venus or the 7th lord transiting a sign trine to the Lagna lord's sign or navamsa.",
+    lagna_lord_in_7th_multiplier: "B. Phaladeepika 10.13: the Lagna lord transiting the 7th house.",
+    venus_ashtakavarga_multiplier: "B. BPHS 70.34: Venus transiting a sign with many (5 or more) bindus in its own Ashtakavarga.",
+    lot_of_wedding_multiplier: "B. Dorotheus II.5: Venus or Mars square, opposite or trine the Lot of Wedding (Saturn to Venus for a man by day, reversed by night and for a woman).",
+    saturn_on_lot_multiplier: "B. Penalty: Saturn square or trine the Lot of Wedding, which Dorotheus says blocks the marriage or makes it short.",
+    nadi_jupiter_karaka_multiplier: "B. Bhrigu Nandi Nadi (later practice): Jupiter in or aspecting natal Venus in a man's chart, natal Mars in a woman's.",
+    exact_jupiter_multiplier: "C. Jupiter on, opposite or trine one of the chart's marriage points by degree (sum points, Lot, Vivaha Saham, Bhrigu Bindu, 7th madhya, natal Venus, 7th lord, Darakaraka). Shrinks to nothing at the orb.",
+    exact_saturn_multiplier: "C. Saturn on or opposite one of those points by degree.",
+    exact_nodes_multiplier: "C. Rahu or Ketu on one of those points by degree.",
+    exact_orb_degrees: "C. Orb for the exact-degree contacts, in degrees (default 3).",
+    progression_multiplier: "D. Western secondary progressions: progressed Venus, Moon, Sun or Mars on natal Venus, the angles or the luminaries.",
+    solar_arc_multiplier: "D. Western solar arc directions: directed Venus to the angles or luminaries, or the directed angles to natal Venus or Jupiter.",
+    western_orb_degrees: "D. Orb for progressions and solar arcs, in degrees (default 1).",
+    profection_multiplier: "E. Annual profection (one sign a year from the Lagna, as the Tajika Muntha moves) reaching the 7th, natal Venus or the 7th lord.",
+    age_yoga_multiplier: "E. The years of life BPHS ch. 18.22-34 and Jataka Parijata 14.32 name for marriage, when the chart has their yoga."
   }
 };
 
@@ -70,8 +92,8 @@ export default function TimingSettings({ weights, onSave, question }: Props) {
   }
   const q = question as Supported;
 
-  // Settings saved before a question was added have no block for it: show the defaults
-  const configFor = (w: NDSWeights) => w.timingOptions?.[q] ?? DEFAULT_TIMING_OPTIONS[q];
+  // Settings saved before a question or a key was added lack it: fill in the defaults
+  const configFor = (w: NDSWeights) => ({ ...DEFAULT_TIMING_OPTIONS[q], ...(w.timingOptions?.[q] ?? {}) });
   const questionConfig = configFor(localWeights);
 
   if (!questionConfig) return null;
@@ -90,7 +112,12 @@ export default function TimingSettings({ weights, onSave, question }: Props) {
   };
 
   const handleSave = () => {
-    onSave(localWeights);
+    // Choices made outside the tuners (whose chart it is, for marriage) are kept from the live settings
+    const kept = Object.fromEntries(Object.entries(configFor(weights)).filter(([, v]) => typeof v === 'string'));
+    onSave({
+      ...localWeights,
+      timingOptions: { ...localWeights.timingOptions, [q]: { ...configFor(localWeights), ...kept } },
+    } as NDSWeights);
   };
 
   const descriptions = DESCRIPTIONS[question] || {};
@@ -119,7 +146,7 @@ export default function TimingSettings({ weights, onSave, question }: Props) {
       {isOpen && (
         <div id={panelId} style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1rem' }}>
-            {Object.entries(questionConfig).filter(([k]) => k !== 'enabled').map(([key, value]) => {
+            {Object.entries(questionConfig).filter(([k, v]) => k !== 'enabled' && typeof v === 'number').map(([key, value]) => {
               const desc = descriptions[key];
               const inputId = `${panelId}-${key}`;
               

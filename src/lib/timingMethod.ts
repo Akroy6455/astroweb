@@ -7,6 +7,7 @@ import { DEFAULT_NDS_WEIGHTS } from '@/lib/nds_engine';
 import { DASHA_LEVELS, RASI_VALUES, REFERENCE_TYPES, TARGETS } from '@/lib/customTiming';
 import { SAHAMA_RULE_NAMES } from '@/lib/sahamas';
 import { DEFAULT_HOUSE_ACTIVATION_OPTIONS as A } from '@/lib/house_activation';
+import { MARRIAGE_METHOD } from '@/lib/marriage/engine';
 
 const w = DEFAULT_NDS_WEIGHTS;
 const t = w.timingOptions!;
@@ -77,7 +78,7 @@ export function describeTimingMethod() {
     ],
 
     builtInQuestions: {
-      combination: 'Timing multiplier = (1 + sum of dasha-rule bonuses) x max(0.1, 1 + sum of transit-rule bonuses), where a bonus is (multiplier - 1). Transit rules count once per transiting planet that meets them. Good time uses 1 + the sum of all its bonuses.',
+      combination: 'Timing multiplier = (1 + sum of dasha-rule bonuses) x max(0.1, 1 + sum of transit-rule bonuses), where a bonus is (multiplier - 1). Transit rules count once per transiting planet that meets them. Good time uses 1 + the sum of all its bonuses. Marriage uses five groups that multiply (see marriage).',
       sbcNakshatras: 'SBC (Sarvatobhadra Chakra, 28 nakshatras incl. Abhijit) counted from the birth star: Janma 1, Sampat 2, Naidhana 7, Karma 10, Aadhana 19, Vainasika 23, Abhisheka 28. Vedha and Latta follow the Sarvatobhadra Chakra.',
       job: [
         { rule: 'MD, AD or PD lord is the lord of the 6th or 10th house', multiplier: t.job.lord6_10_multiplier },
@@ -105,16 +106,12 @@ export function describeTimingMethod() {
         { rule: 'Latta on Naidhana / Vainasika', multiplier: `${t.goodTime!.latta_naidhana_multiplier} / ${t.goodTime!.latta_vainasika_multiplier}` },
         { rule: 'A benefic / malefic casts Vedha on any of these five nakshatras', multiplier: `${t.goodTime!.vedha_benefic_multiplier} / ${t.goodTime!.vedha_malefic_multiplier}` },
       ],
-      marriage: [
-        { rule: 'MD, AD or PD lord is the lord of the 7th house or Venus', multiplier: t.marriage!.lord7_venus_multiplier },
-        { rule: 'MD, AD or PD lord occupies the natal 7th house or is the Darakaraka (DK)', multiplier: t.marriage!.occupant7_dk_multiplier },
-        { rule: 'MD, AD or PD lord is the lord of the 2nd, 5th or 11th house', multiplier: t.marriage!.lord2_5_11_multiplier },
-        { rule: 'Transiting Jupiter occupies or aspects the 7th house', multiplier: t.marriage!.jupiter_7th_multiplier },
-        { rule: 'Transiting Jupiter occupies or aspects the sign of the natal 7th lord', multiplier: t.marriage!.jupiter_7th_lord_multiplier },
-        { rule: 'Double transit: Jupiter and Saturn both occupy or aspect the 7th house, or both the 7th lord\'s sign', multiplier: t.marriage!.double_transit_multiplier },
-        { rule: 'Transiting Venus is in the 7th house or in the sign of the Vivaha Sahama', multiplier: t.marriage!.venus_vivaha_multiplier },
-        { rule: 'Transiting Mars is in the 7th house', multiplier: t.marriage!.mars_7th_multiplier },
-      ],
+      marriage: {
+        note: 'Marriage has its own engine (src/lib/marriage): pass sex to get_timing_of_events, and its answer carries a marriage block with this chart’s factors and the sources. Every trigger names its source; "later practice" marks rules not found in the classical texts read.',
+        combination: MARRIAGE_METHOD.combination,
+        groups: MARRIAGE_METHOD.groups,
+        multipliers: Object.fromEntries(Object.entries(t.marriage!).filter(([, v]) => typeof v === 'number')),
+      },
     },
 
     customQuestions: {

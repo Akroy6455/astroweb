@@ -179,7 +179,7 @@ export const AI_TOOLS: AiTool[] = [
     chartApp: true,
     path: 'timing',
     title: 'Timing of Events (Uttar)',
-    description: 'Answer "when" questions with Tara Nirnay\'s Uttar method: best months for getting a job or career progress (job), gaining wealth (wealth), a committed relationship or marriage (marriage), or a generally good period (goodTime). Returns the best windows and a month-by-month score; each window and month also says how active the question\'s houses are (house activation: Bhava Bala x the transits, dasha lords, sahamas and other triggers of that time, with rank among the 12 and the main triggers). For moving abroad, health or anything else, use get_timing_of_custom_question.',
+    description: 'Answer "when" questions with Tara Nirnay\'s Uttar method: best months for getting a job or career progress (job), gaining wealth (wealth), a committed relationship or marriage (marriage), or a generally good period (goodTime). Marriage combines classical rules (Phaladeepika, Jataka Parijata, BPHS, Uttara Kalamrita, Dorotheus) with later practice (KP, Nadi, double transit, Western progressions and solar arc), each trigger cited; pass sex, and read the marriage block for the marriage factors of the chart. Returns the best windows and a month-by-month score; each window and month also says how active the question\'s houses are (house activation: Bhava Bala x the transits, dasha lords, sahamas and other triggers of that time, with rank among the 12 and the main triggers). For moving abroad, health or anything else, use get_timing_of_custom_question.',
     input: z.object({
       ...birthFields,
       question: z.enum(TIMING_QUESTIONS).describe('job, wealth, marriage (relationship or marriage) or goodTime'),
@@ -187,10 +187,11 @@ export const AI_TOOLS: AiTool[] = [
       months: z.number().int().min(1).max(120).optional().describe('Months to search (default 36)'),
       ...windowFields,
       houses: HOUSES.optional().describe('Houses whose activation to report (default: job 10, 6, 2, 11; wealth 2, 11; marriage 7, 2, 11; goodTime the most active houses)'),
+      sex: z.enum(['male', 'female']).optional().describe('For marriage: whose chart it is. The spouse karakas (Venus; Venus and Jupiter for a woman; Mars in the Nadi rule) and the Lot of Wedding differ. Default male: ask if you do not know.'),
     }),
     run: (a) => {
       const b = asBirth(a);
-      return summarizeTiming(b, getTaraNirnay(b), a.question as (typeof TIMING_QUESTIONS)[number], a.from as string | undefined, (a.months as number | undefined) ?? 36, windowOpts(a));
+      return summarizeTiming(b, getTaraNirnay(b), a.question as (typeof TIMING_QUESTIONS)[number], a.from as string | undefined, (a.months as number | undefined) ?? 36, { ...windowOpts(a), sex: a.sex as 'male' | 'female' | undefined });
     },
   },
   {

@@ -33,6 +33,7 @@ import TransitChart from '@/components/TransitChart';
 import TransitMultiplierChart from '@/components/TransitMultiplierChart';
 import TransitBreakdownTable from '@/components/TransitBreakdownTable';
 import TimingSettings from '@/components/TimingSettings';
+import MarriageTimingPanel from '@/components/MarriageTimingPanel';
 import { calculateTimingOfEvents } from '@/lib/timing_engine';
 import TaraNirnaySettings from '@/components/TaraNirnaySettings';
 import { generateDashaTimeSeries, DEFAULT_NDS_WEIGHTS, NDSWeights } from '@/lib/nds_engine';
@@ -238,7 +239,8 @@ export default function Home() {
         data.lagna as PlanetPosition,
         isDay,
         currentTimingOptions,
-        submittedTimingQuestion as 'job' | 'wealth' | 'goodTime' | 'marriage'
+        submittedTimingQuestion as 'job' | 'wealth' | 'goodTime' | 'marriage',
+        { jd: data.jd, cusps: data.cusps, bhavaBala: data.bhavaBala, specialLagnas: data.specialLagnas, ashtakavarga: data.ashtakavarga, shadbala: data.shadbala }
       );
     } catch (e) {
       console.error("Failed to calculate timing of events", e);
@@ -1571,6 +1573,9 @@ export default function Home() {
                               <TransitChart data={timingModifiedTransitData} weights={ndsWeights} chartTitle={customTimingResult ? `Timing of Events: ${customTimingResult.question.name}` : undefined} />
                               <TransitMultiplierChart data={timingModifiedTransitData} weights={ndsWeights} />
                               <TransitBreakdownTable data={timingModifiedTransitData} weights={ndsWeights} />
+                              {submittedTimingQuestion === 'marriage' && data?.lagna && (
+                                <MarriageTimingPanel chart={data} data={timingModifiedTransitData} weights={ndsWeights} onWeightsChange={setNdsWeights} />
+                              )}
                               {!submittedTimingQuestion.startsWith('custom:') && submittedTimingQuestion !== 'linked' && (
                                 <TimingSettings weights={ndsWeights} onSave={setNdsWeights} question={submittedTimingQuestion as 'job' | 'wealth' | 'goodTime' | 'marriage'} />
                               )}

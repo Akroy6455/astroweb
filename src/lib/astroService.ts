@@ -10,8 +10,10 @@ import { DateTime } from 'luxon';
 import tzlookup from 'tz-lookup';
 import { calculateChart, calculateTaraNirnayData } from '@/lib/astrology';
 import { DEFAULT_NDS_WEIGHTS } from '@/lib/nds_engine';
-import { calculateTimingOfEvents, type CustomQuestion } from '@/lib/timing_engine';
+import { calculateTimingOfEvents, type CustomQuestion, type TimingOptions } from '@/lib/timing_engine';
 import { evaluateCustomQuestion } from '@/lib/customTiming';
+import { marriageMethodSummary } from '@/lib/marriage/engine';
+import type { Sex } from '@/lib/marriage/natal';
 import { isDayBirth } from '@/lib/sahamas';
 import { scoreTransitPoint, type TransitDataPoint } from '@/lib/transitScore';
 import { resolvePlace, similarPlaces, type Place } from '@/lib/places';
@@ -806,9 +808,14 @@ export function summarizeTiming(
   question: (typeof TIMING_QUESTIONS)[number],
   fromIso?: string,
   months = 36,
-  opts: WindowOptions = {},
+  opts: WindowOptions & { sex?: Sex } = {},
 ) {
   const { chart } = c;
+  const baseOptions: Partial<TimingOptions> = DEFAULT_NDS_WEIGHTS.timingOptions ?? {};
+  // Marriage reads the chart differently for a man and a woman (karakas, the Lot of Wedding)
+  const timingOptions = question === 'marriage'
+    ? { ...baseOptions, marriage: { ...baseOptions.marriage, chartSex: opts.sex ?? 'male' } }
+    : baseOptions;
   // Same day/night test as the website's Uttar tab and Sahamas
   const sunLong = chart.positions?.find((p: any) => p.name === 'Sun')?.longitude;
   const isDay = chart.lagna && sunLong !== undefined ? isDayBirth(sunLong, chart.lagna.longitude) : true;
@@ -817,8 +824,9 @@ export function summarizeTiming(
     chart.positions || [],
     chart.lagna || { longitude: 0 },
     isDay,
-    (DEFAULT_NDS_WEIGHTS.timingOptions ?? {}) as any,
+    timingOptions as any,
     question,
+    { jd: chart.jd, cusps: chart.cusps, bhavaBala: chart.bhavaBala, specialLagnas: chart.specialLagnas, ashtakavarga: chart.ashtakavarga, shadbala: chart.shadbala },
   ) as TransitDataPoint[];
   const labels = { job: 'getting a job or career progress', wealth: 'gaining wealth', goodTime: 'a generally good period', marriage: 'a committed relationship or marriage' };
 
@@ -829,6 +837,7 @@ export function summarizeTiming(
       points: getActivationFor(c), natal: natalShares(chart), houses,
       source: opts.houses?.length ? 'the houses passed in' : question === 'goodTime' ? 'none for goodTime: the most active houses are shown' : `the classical houses for ${question}`,
     }),
+    ...(question === 'marriage' && chart.lagna ? { marriage: marriageMethodSummary(chart, opts.sex ?? 'male', !opts.sex) } : {}),
     chartLink: chartLinkFor(b, c.location, 'Uttar', question),
   };
 }

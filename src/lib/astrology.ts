@@ -485,6 +485,8 @@ export function calculateChart(year: number, month: number, day: number, hour: n
   const houses = sweph.houses_ex(jd, flag, lat, lon, 'P');
   const housePoints = (houses as any).points || (houses as any).data?.points;
   const ascLongitude = housePoints ? housePoints[0] : 0;
+  // Placidus cusps (sidereal), for the KP significators in the marriage timing
+  const placidusCusps: number[] | undefined = (houses as any).houses || (houses as any).data?.houses;
   
   let lagna = null;
   let d9Lagna = null;
@@ -686,6 +688,7 @@ export function calculateChart(year: number, month: number, day: number, hour: n
     d9Lagna,
     positions,
     houses: housesMap,
+    ...(placidusCusps?.length === 12 ? { cusps: placidusCusps } : {}),
     d9Houses: d9HousesMap,
       chalitHouses: chalitHousesMap,
     ashtakavarga,
@@ -775,7 +778,7 @@ export function calculateTaraNirnayData(chartData: any, customWeights?: any) {
   let transitTimeSeries: any[] = [];
   try {
     if (dashaTimeSeries.length > 0 && ashtakavarga?.bav) {
-      transitTimeSeries = generateMonthlyTransitTimeSeries(dashaTimeSeries, ashtakavarga, panchang, positions, lagna, baseNakIndex);
+      transitTimeSeries = generateMonthlyTransitTimeSeries(dashaTimeSeries, ashtakavarga, panchang, positions, lagna, baseNakIndex, chartData.jd);
     }
   } catch (e) {
     console.warn('Transit time series generation failed:', e);
@@ -790,7 +793,9 @@ export function generateMonthlyTransitTimeSeries(
   panchang?: any,
   positions?: any[],
   lagna?: any,
-  baseNakIndex: number = 0
+  baseNakIndex: number = 0,
+  /** Birth Julian day: adds secondary-progressed Sun, Moon, Venus and Mars to each point (marriage timing). */
+  natalJd?: number
 ) {
   if (!dashaTimeSeries || dashaTimeSeries.length === 0 || !ashtakavarga?.bav) {
     return [];
@@ -876,6 +881,15 @@ export function generateMonthlyTransitTimeSeries(
       currentPlanetNakshatras[p] = nakIndex;
       currentPlanetLongitudes[p] = lon;
       currentPlanetSpeeds[p] = speed;
+    }
+
+    // Secondary progressions: one day after birth for each year of life
+    const progressed: Record<string, number> = {};
+    if (natalJd && jd > natalJd) {
+      const progJd = natalJd + (jd - natalJd) / 365.2422;
+      for (const p of ['Sun', 'Moon', 'Venus', 'Mars'] as const) {
+        try { progressed[`p${p}`] = sweph.calc_ut(progJd, planetIds[p], flag).data[0]; } catch { /* left out */ }
+      }
     }
 
     // Ashtakavarga Average (7 planets)
@@ -1066,7 +1080,8 @@ const signLords: Record<string, string> = {
       tRahu: currentPlanetLongitudes['Rahu'],
       tRahuSpeed: currentPlanetSpeeds['Rahu'],
       tKetu: currentPlanetLongitudes['Ketu'],
-      tKetuSpeed: currentPlanetSpeeds['Ketu']
+      tKetuSpeed: currentPlanetSpeeds['Ketu'],
+      ...progressed
     });
 
     currentDateTs += 15 * 24 * 60 * 60 * 1000;

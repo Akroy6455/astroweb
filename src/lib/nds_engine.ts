@@ -18,6 +18,7 @@ import {
 } from './yoga_engine/constants';
 import type { YogaState } from './yoga_engine/types';
 import type { TimingOptions, CustomQuestion } from './timing_engine';
+import { DEFAULT_MARRIAGE_OPTIONS } from './marriage/engine';
 import { getD60Nature } from './vargaDevtas';
 
 function isExalted(planet: Planet, sign: Sign): boolean {
@@ -237,17 +238,7 @@ export const DEFAULT_NDS_WEIGHTS: NDSWeights = {
       vedha_benefic_multiplier: 1.2,
       vedha_malefic_multiplier: 0.8
     },
-    marriage: {
-      enabled: true,
-      lord7_venus_multiplier: 1.5,
-      occupant7_dk_multiplier: 1.2,
-      lord2_5_11_multiplier: 1.2,
-      jupiter_7th_multiplier: 1.3,
-      jupiter_7th_lord_multiplier: 1.2,
-      double_transit_multiplier: 1.5,
-      venus_vivaha_multiplier: 1.2,
-      mars_7th_multiplier: 0.8
-    }
+    marriage: { ...DEFAULT_MARRIAGE_OPTIONS }
   },
   mdWeightPercentage: 50,
   adWeightPercentage: 45,

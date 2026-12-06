@@ -20,7 +20,7 @@ const TOOLS = [
   ['get_tara_nirnay', 'Net Dasha Flow: how favourable the coming months are (uncapped scores, so the best months stand out), with best and hardest periods'],
   ['get_house_activation', 'Which houses (areas of life) are most active, month by month or year by year: Bhava Bala multiplied by transits, dasha lords, sahamas and other triggers, ranked with reasons'],
   ['get_tara_nirnay_years', 'Tara Nirnay year by year over the whole life, ranked by the transit multiplier: the best and worst years'],
-  ['get_timing_of_events', 'Uttar: best months for a job, wealth, a relationship or marriage, or a generally good period'],
+  ['get_timing_of_events', 'Uttar: best months for a job, wealth, a relationship or marriage (classical and later rules, each cited; pass sex), or a generally good period'],
   ['get_timing_of_custom_question', 'Timing of Events for any other question (travel, property, children...) using rules the assistant designs in the Custom Question Builder format'],
   ['get_timing_method', 'How every score and multiplier is calculated, the built-in rules, and the custom question format'],
   ['get_panchang', 'Tithi, nakshatra, yoga and karana for any date and place'],
