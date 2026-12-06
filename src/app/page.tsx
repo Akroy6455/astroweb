@@ -1462,10 +1462,12 @@ export default function Home() {
                             <TransitChart data={taraNirnayData.transitTimeSeries} weights={ndsWeights} chartTitle="Transit Weighted NDF" />
                           </div>
                         )}
-                        {taraNirnayData.transitTimeSeries && taraNirnayData.transitTimeSeries.length > 0 && activationChart && (
-                          <HouseActivationChart chart={activationChart} transitSeries={taraNirnayData.transitTimeSeries} />
-                        )}
-                        <DashaChart data={activeDashaTimeSeries}>
+                        <DashaChart
+                          data={activeDashaTimeSeries}
+                          belowChart={taraNirnayData.transitTimeSeries && taraNirnayData.transitTimeSeries.length > 0 && activationChart
+                            ? <HouseActivationChart chart={activationChart} transitSeries={taraNirnayData.transitTimeSeries} />
+                            : null}
+                        >
                           <TaraNirnaySettings 
                             weights={ndsWeights} 
                             onSave={handleSaveNdsWeights}

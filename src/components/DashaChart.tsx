@@ -20,7 +20,8 @@ function getNdsColor(pct: number): string {
   }
 }
 
-export default function DashaChart({ data, children }: { data: DashaTimePoint[], children?: React.ReactNode }) {
+/** `belowChart` renders directly under the chart card, before the clicked period's breakdown. */
+export default function DashaChart({ data, children, belowChart }: { data: DashaTimePoint[], children?: React.ReactNode, belowChart?: React.ReactNode }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [hoveredPoint, setHoveredPoint] = useState<DashaTimePoint | null>(null);
@@ -568,6 +569,8 @@ export default function DashaChart({ data, children }: { data: DashaTimePoint[],
             </div>
         </div>
       </div>
+
+      {belowChart}
 
       {/* Clicked Point Breakdown */}
       {clickedPoint && (
